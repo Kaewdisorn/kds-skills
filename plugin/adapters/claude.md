@@ -41,7 +41,7 @@ Quirks (`ran`):
 ## 4. Permission & safety limits
 
 - Never pass `--dangerously-skip-permissions` or `bypassPermissions` by default.
-- Frontmatter exception (D5): `allowed-tools: Read` is allowed on read-only skills so headless `-p` can read plugin files from outside the plugin directory (`ran`).
+- Frontmatter exception (D5): `allowed-tools: Read` is allowed on skills that read plugin files from outside the plugin directory (`kds-help`, `kds-setup`, `kds-mode`) so headless `-p` does not deny plugin-file reads (`ran` on `kds-help`).
 - Verify actual tool actions in `permission_denials` when running headless reviews.
 
 ## 5. Untested / gaps

@@ -1,6 +1,6 @@
 # State and config format
 
-Shared contract loaded by `kds-setup`, `kds-mode` and `kds-help`. Plain markdown only — no wikilinks or tool-specific syntax (D12). Keep tool names out of this file (D5).
+Shared contract loaded by `kds-setup` and `kds-mode` (and followed by `kds-help`). Plain markdown only — no wikilinks or tool-specific syntax (D12).
 
 ## Store locations (D6–D8)
 

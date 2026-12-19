@@ -28,9 +28,9 @@ agy --mode plan --output-format json --print-timeout <duration> -p "<review prom
 ```
 
 Optional resume, streaming and model overrides:
-- Resume a prior run: add `--conversation <id>` (alias `-r` / `--resume`) (`ran`).
+- Resume a prior run: add `--conversation <id>` (`ran`; `--help` aliases `-r` / `--resume` are `not tested`).
 - Inspect subagent/tool events: use `--output-format stream-json` (`ran`).
-- Model / effort overrides (only when set in `~/.config/kds/config`): `--model <model>`, `--effort <level>` (`--effort` per model is `not tested`).
+- Model / effort overrides (only when set in `~/.config/kds/config`): `--model <model>`, `--effort <level>` (both `not tested`).
 - Timeout: `--print-timeout <duration>` exits `1` with JSON `status: "ERROR"` and `finished_reason: "print_timeout"` (`DEADLINE_EXCEEDED`); `--help` default is `0s` (`ran`).
 - Output fields to inspect (`--output-format json`, `ran`): `conversation_id`, `status`, `response`, `duration_seconds`, `num_turns`, `usage`, `finished_reason`.
 
@@ -47,6 +47,5 @@ Quirks (`ran`):
 ## 5. Untested / gaps
 
 - Write-permission modes in headless `-p` (`--sandbox`, `--input-format stream-json`).
-- `--effort` behaviour per model.
-- Copying top-level `plugin/adapters/` and `plugin/references/` during `agy plugin install` (verify in P4).
+- `--model` and `--effort` flags in headless mode.
 - Long multi-turn autonomous worker runs (D16, P5).

@@ -12,8 +12,8 @@ Run a normal `kds` session from start to close: pick a task, write a checkable `
 
 ## Role tier
 
-- Default: **Tier 0** for tiny, easily reversible edits (typos, minor docs/state tweaks) or **Tier 1** for shipped files (`plugin/`, manifests), scripts/guards, or architecture docs.
-- Never silently downgrade a Tier 1 task. Until automated cross-tool review ships in P5, produce a self-contained manual review prompt (changed files/diff scope, `done-when`, rules including D13, numbered findings format) when review is warranted, or ask if the user wants to run review manually before committing.
+- Default: **Tier 0** for tiny, easily reversible edits (typos, minor docs/state tweaks) or **Tier 1** for non-trivial code, package/plugin files, manifests, scripts/CI/guards, or architecture docs (respecting `review_tier_default` and `reviewer` from config).
+- Never silently downgrade a Tier 1 task. Until automated cross-tool review ships in P5, when review is required emit a self-contained manual review prompt (changed files/diff scope, `done-when`, rules including D13, numbered findings format, verdict) and stop unless the user explicitly opts out.
 - Record any user decision to skip review in the daily log.
 
 ## Steps
@@ -28,25 +28,26 @@ Run a normal `kds` session from start to close: pick a task, write a checkable `
 5. Make small, reversible changes. Make minor reversible choices without asking and note why for the log.
 6. Verify each claim with concrete evidence: `read` (file/page read), `ran` (command/test output seen), or `live` (seen working in the real product). Anything not run is reported as `not tested`.
 7. Check D13 (public repos): no secrets, tokens, IPs, host names, customer names, local paths, session IDs or private notes in any file.
-8. Commit locally when a logical step passes: single-line conventional commit (`type(scope): subject`, no body, no attribution lines, never skip hooks). Do **not** push unless the user asks in this turn (D14).
+8. **Tier 1 review (when required by tier/`review_tier_default`, unless the user explicitly opts out):** emit the self-contained manual review prompt and stop until findings are pasted back (log any explicit opt-out). Fix accepted findings and re-verify before closing.
 
 ### Close
 9. Update `<store>/state.md`: only lines checked; current facts only (not history); keep ≤80 lines and preserve all five required headings.
 10. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence tags (`read`/`ran`/`live`), `not tested`, choices made, and what is left.
-11. Report clearly in the user's language: outcome, evidence, commit hash(es), `not tested`, and next items.
+11. Commit locally when files changed (including updated `.kds/state.md` and `.kds/log/<YYYY-MM-DD>.md` when `store: repo`, so the working tree ends clean): single-line conventional commit (`type(scope): subject`, no body, no attribution lines, never skip hooks). Do **not** push unless the user asks in this turn (D14).
+12. Report clearly in the user's language: outcome, evidence, commit hash(es), `not tested`, and next items.
 
 ## Done-when
 
-- Task changes verified against the agreed `done-when` with evidence tags.
-- Local commit created (if files changed) with clean working tree, or paused cleanly with a note.
+- Task changes verified against the agreed `done-when` with evidence tags (and Tier 1 review passed or explicitly skipped and logged).
 - `<store>/state.md` and `<store>/log/<YYYY-MM-DD>.md` updated.
+- Local commit created (if files changed) with a clean working tree, or paused cleanly with a note.
 
 ## Stop triggers
 
-In addition to `kds-mode` §6 (D16):
+In addition to `kds-mode` step 6 (D16):
 - `git pull` fails or working tree has unexpected conflicting changes.
 - A Tier 1 change needs review and no reviewer result has been provided (unless the user explicitly opts out).
-- Any step requires modifying shipped files before a push without remembering the version bump rule.
+- Any repo-specific release or pre-push rule in `AGENTS.md` (such as version bumps or changelog updates) has not been satisfied.
 
 ## Output / Hand-off
 

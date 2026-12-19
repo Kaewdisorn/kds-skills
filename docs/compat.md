@@ -1,11 +1,11 @@
 # Compatibility
 
-> Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-20, plugin 0.0.2 (layout D18: plugin in `plugin/`)
+> Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-20, plugin 0.1.0 (layout D18: plugin in `plugin/`)
 
 | Tool | Version | Install | Command name | Updates | Subagents & resume (headless) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | foreground and background `Explore` subagents work under `--permission-mode plan` · `--resume <session_id>` works (ran) | works: local and GitHub, 0.0.2 `plugin/` layout · update 0.0.1 → 0.0.2 works (ran) |
-| Antigravity (`agy`) | 1.6.1 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | `research` subagent works under `--mode plan` (confirmed in `stream-json`) · `--conversation <id>` and `--print-timeout` work (ran) | works: local and GitHub URL, 0.0.2 `plugin/` layout (ran) |
+| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | foreground and background `Explore` subagents work under `--permission-mode plan` · `--resume <session_id>` works (ran) | works: local and GitHub (`0.0.2`), P4 skills tested headless (`plan`) (ran) |
+| Antigravity (`agy`) | 1.6.1 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | `research` subagent works under `--mode plan` (confirmed in `stream-json`) · `--conversation <id>` and `--print-timeout` work (ran) | works: local copies `adapters/` + `references/` + 3 skills; P4 skills tested headless (`plan`) (ran) |
 | Codex | — | not installed on the first machine | — | — | not tested | not tested |
 
 ## Notes
@@ -26,8 +26,9 @@
 ### Antigravity
 
 - `agy plugin validate` looks for `plugin.json` at the root or in `.antigravity-plugin/` / `.gemini-plugin/`, not `.claude-plugin/` (ran before D18). `install` still works and writes its own root `plugin.json` into the installed copy.
-- Install copies only `plugin/` (`.claude-plugin/`, `skills/`, `LICENSE`, `README.md`) (ran).
-- Headless (`agy -p`) auto-denies shell tools; skills run headless must use file-reading tools, not shell commands (ran).
+- Install copies only `plugin/` (`.claude-plugin/`, `adapters/`, `references/`, `skills/`, `LICENSE`, `README.md`) (ran).
+- Headless (`agy -p`) auto-denied shell tools in `1.5.30` (`ran`); skills intended to run headless must still rely on file-reading tools, not shell commands.
+- P4 skills (`/kds:kds-help`, `/kds:kds-mode`) in `1.6.1` `--mode plan`: both read `adapters/index.md` + `agy.md` and reported state cleanly (`ran`); `/kds:kds-mode` also ran `git pull` on this machine (do not assume shell access on other machines/modes).
 - In Git Bash, a leading `/` in an argument is rewritten to a Windows path: run with `MSYS_NO_PATHCONV=1` (ran).
 - The relative path `../../.claude-plugin/plugin.json` from the skill folder works in the installed copy (ran).
 - Subagents in headless `-p` (`--mode plan`): `invoke_subagent` spawned the built-in `research` subagent, confirmed via `--output-format stream-json` (`step_type: "subagent"`, `tool_name: "invoke_subagent"`, `type_name: "research"`, then a `system_message` wakeup and final answer `0.0.2`) (ran). `agy agents` returned empty with no custom agents configured (ran).

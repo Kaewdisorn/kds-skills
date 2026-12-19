@@ -7,11 +7,11 @@ allowed-tools: Read
 
 # kds-help
 
-Answer in the user's language. Read only: use file-reading tools, run no shell command, change no file. Do not name specific tools inline (D5).
+Answer in the user's language. Read only: use file-reading tools, run no shell command, change no file.
 
 ## Steps
 
-1. **Tool.** Read `../../adapters/index.md` to match the agent tool you are running in and name it (plus its version if visible; otherwise `"unknown"`). If no entry matches, report `"unknown"`.
+1. **Tool.** Read `../../adapters/index.md` (relative to the folder of this `SKILL.md`) to match the agent tool you are running in and name it (plus its version if visible; otherwise `"unknown"`). If the file cannot be read, say so and give the path you tried; if no entry matches, report `"unknown"`.
 2. **Plugin version.** Read `../../.claude-plugin/plugin.json`, relative to the folder of this `SKILL.md`. Report its `name` and `version`. If the file cannot be read, say so and give the path you tried.
 3. **This repo.** In the current working repo, look for `.kds/config` and `.kds/state.md`.
    - Neither: `"not set up for kds"`.
