@@ -86,7 +86,7 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P1 Compatibility (rest) | mid | Claude Code and `agy` install/update done (`docs/compat.md`) · left: Codex install, command, update and `.claude-plugin/` check · subagent support and long runs per tool | `docs/compat.md` covers Codex, subagents and long runs with evidence |
+| P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume and `agy` timeout done (`docs/compat.md`) · left: Codex · write-mode, worktree/background and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
 | P2 Design | mid | `docs/design.md`: playbook format and routing, roles and hand-off, how the reviewer runs on another model family (a second tool from the command line, or the user hands it over), headless permission limits per tool, autonomy and stop list (D16), state format (`state.md`, `log/`, resume note, decision log), config (D6–D9), adapter contract and how a skill finds adapters and shared references, guard list | the user approves it |
 | P3 CI and guards | mid | CI: `claude plugin validate .` and `claude plugin validate plugin --strict`, lint (frontmatter, file size caps, broken links, the plugin's `skills` array matches `plugin/skills/`), a scan for private data and secrets (D13) · `guards/`: the same checks as optional git hooks | CI green on main |
 | P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |

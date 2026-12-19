@@ -2,11 +2,11 @@
 
 > Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-20, plugin 0.0.2 (layout D18: plugin in `plugin/`)
 
-| Tool | Version | Install | Command name | Updates | Result |
-| --- | --- | --- | --- | --- | --- |
-| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | works: local and GitHub, 0.0.2 `plugin/` layout · update 0.0.1 → 0.0.2 works (ran) |
-| Antigravity (`agy`) | 1.5.30 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | works: local and GitHub URL, 0.0.2 `plugin/` layout (ran) |
-| Codex | — | not installed on the first machine | — | — | not tested |
+| Tool | Version | Install | Command name | Updates | Subagents & resume (headless) | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | foreground and background `Explore` subagents work under `--permission-mode plan` · `--resume <session_id>` works (ran) | works: local and GitHub, 0.0.2 `plugin/` layout · update 0.0.1 → 0.0.2 works (ran) |
+| Antigravity (`agy`) | 1.6.1 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | `research` subagent works under `--mode plan` (confirmed in `stream-json`) · `--conversation <id>` and `--print-timeout` work (ran) | works: local and GitHub URL, 0.0.2 `plugin/` layout (ran) |
+| Codex | — | not installed on the first machine | — | — | not tested | not tested |
 
 ## Notes
 
@@ -17,6 +17,11 @@
 - Update a GitHub install: `claude plugin marketplace update kds-skills` first, then `claude plugin update kds@kds-skills`, then restart. `plugin update` alone says "already at the latest version" because the marketplace copy is stale (ran, 0.0.1 → 0.0.2). Old versions stay in the cache folder.
 - The tool's own version is not visible to the skill; it reports "unknown".
 - The relative path `../../.claude-plugin/plugin.json` from the skill folder works, in place for a local install and in the version cache for a GitHub install (ran).
+- Subagents in headless `-p` (`--permission-mode plan`): foreground `Explore` subagent ran and returned `0.0.2` (`permission_denials: []`); background `Explore` subagent with `--permission-prompts none` also completed — headless mode waited for its `task-notification` and emitted the final result (`result_index: 1`) (ran).
+- `--output-format json` includes `session_id`, `subagent_stats` (`spawned`, `max_depth`, `spawned_by_subagents`, `refused`, `by_type`), `permission_denials`, `terminal_reason`, `total_cost_usd` and `num_turns` (ran).
+- Session resume: `--resume <session_id>` kept context across headless `-p` turns (ran). Headless `claude -p` waits ~3s on stdin if not redirected; redirect stdin (`< /dev/null`) in scripts to skip the delay (ran).
+- `--model haiku` reported `claude-sonnet-5-5` in `modelUsage` on this machine (ran); read `modelUsage` rather than assuming an alias maps literally.
+- Seen in `--help` (not tested): `--bg`/`--background` with `claude agents` (`attach`, `logs`, `stop`, `rm`, `--json`), `-w`/`--worktree`, `--max-budget-usd`, `--agents <json-or-file>`, `--forward-subagent-text`.
 
 ### Antigravity
 
@@ -25,6 +30,10 @@
 - Headless (`agy -p`) auto-denies shell tools; skills run headless must use file-reading tools, not shell commands (ran).
 - In Git Bash, a leading `/` in an argument is rewritten to a Windows path: run with `MSYS_NO_PATHCONV=1` (ran).
 - The relative path `../../.claude-plugin/plugin.json` from the skill folder works in the installed copy (ran).
+- Subagents in headless `-p` (`--mode plan`): `invoke_subagent` spawned the built-in `research` subagent, confirmed via `--output-format stream-json` (`step_type: "subagent"`, `tool_name: "invoke_subagent"`, `type_name: "research"`, then a `system_message` wakeup and final answer `0.0.2`) (ran). `agy agents` returned empty with no custom agents configured (ran).
+- CLI flag quirk: `-p` consumes the next argument as its prompt, so `-p --output-format json "..."` fails; put flags before `-p "..."` or use `-p="..."` (ran).
+- Long runs / resume: `--output-format json` returns `conversation_id`, `status`, `response`, `duration_seconds`, `num_turns` and `usage` (ran). `--conversation <id>` kept context across headless turns (ran). `--print-timeout 1s` aborted cleanly with exit code `1` and JSON `status: "ERROR"`, `finished_reason: "print_timeout"` (`DEADLINE_EXCEEDED`); `--help` gives default `0s` (wait until turn completes) (ran).
+- Seen in `--help` (not tested): `--input-format stream-json`, `--json-schema`, `--sandbox`, `--dangerously-skip-permissions`, `--remote-agent`.
 
 ### Codex
 
@@ -33,4 +42,4 @@
 ## Not tested yet
 
 - Codex.
-- Subagent support and long runs per tool (needed for D16, P5).
+- Write-permission modes (`acceptEdits`, `auto`, `--sandbox`), worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), and multi-turn/long autonomous worker runs (needed for D16, P5).
