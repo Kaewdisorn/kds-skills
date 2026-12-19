@@ -4,18 +4,17 @@
 
 ## In progress
 
-- P1 Compatibility: Claude Code and `agy` work from a local path and from GitHub (`docs/compat.md`)
+- (none)
 
 ## Next
 
-- [mid] P1 Compatibility, rest: Codex · subagents and long runs per tool · see `docs/compat.md`
+- [mid] P1 Compatibility (rest): subagents and long runs in Claude Code and `agy` · Codex once installed · see `docs/compat.md`
 - [mid] P2 Design: `docs/design.md`
 - [mid] P3 CI and guards: `claude plugin validate .` plus lint (`--strict` on `plugin/`)
 
 ## Waiting on the user
 
-- Install Codex on the work machine before P1
-- Push to GitHub: only on the user's OK, each time (D14)
+- Install Codex on the work machine before P1 (Codex)
 
 ## Status
 
@@ -27,4 +26,4 @@
 ## Log
 
 - `log/2026-12-19.md` — research and decisions that led to the plan
-- `log/2026-12-20.md` — pstack and mattpocock/skills read (not every skill in full) · plan revised · P0 · P1 Claude Code and `agy` · review by `agy` (Gemini Neon High)
+- `log/2026-12-20.md` — pstack and mattpocock/skills read (not every skill in full) · plan revised · P0 · P1 Claude Code and `agy` · review by `agy` (Gemini Neon High) · moved to `plugin/` (D18) and 0.0.2 on GitHub · docs cleanup

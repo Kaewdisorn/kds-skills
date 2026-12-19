@@ -43,7 +43,7 @@ Non-goals:
 | D7 | The repo's `.kds/config` names the store, never an absolute path · each machine's user config (`~/.config/kds/config`) holds its vault path | a public repo leaks no local path |
 | D8 | A project set to `store: vault` whose vault is not found stops and asks · it never falls back to `.kds/` | otherwise state splits between two places |
 | D9 | Config resolution: repo config → user config → defaults in the skill | runs with no config at all |
-| D10 | Three user-invoked skills (`disable-model-invocation: true`): `kds-mode` (entry), `kds-setup` (once per repo, writes `.kds/`), `kds-help` (commands, loaded tool and plugin version, repo config; replaces a separate probe skill) · everything else is a playbook file inside `kds-mode`, never a skill · a user-invoked skill never calls another one | one entry, nothing to hide from the `/` menu, small context |
+| D10 | Three user-invoked skills (`disable-model-invocation: true`): `kds-mode` (entry), `kds-setup` (once per repo, writes `.kds/`), `kds-help` (commands, loaded tool and plugin version, repo config) · everything else is a playbook file inside `kds-mode`, never a skill · a user-invoked skill never calls another one | one entry, nothing to hide from the `/` menu, small context |
 | D11 | This repo uses its own state format in `.kds/` (dogfooding) | the format is tested on real work from day one |
 | D12 | Files in English · plain markdown, no tool-specific syntax (no wikilinks) | readable in any tool and in Obsidian |
 | D13 | The repo is public: no secrets, IPs, host names, customer names, local paths or private notes in any file, `.kds/` included · private data goes to the user's private vault | everything committed here is published |
@@ -82,12 +82,11 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
+Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`, `claude plugin validate .` and `plugin --strict` pass).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P0 Skeleton | tiny | `README.md`, `LICENSE`, `.gitignore`, `plugin.json` + `marketplace.json`, a first `kds-help` skill that replies which tool and plugin version loaded it | `claude plugin validate .` passes |
-| P1 Compatibility | mid | install in Claude Code (local path and GitHub), `agy`, Codex · record install command, command names, update behaviour, subagent support, how a skill finds its own folder | `docs/compat.md` has a row per tool with evidence |
+| P1 Compatibility (rest) | mid | Claude Code and `agy` install/update done (`docs/compat.md`) · left: Codex install, command, update and `.claude-plugin/` check · subagent support and long runs per tool | `docs/compat.md` covers Codex, subagents and long runs with evidence |
 | P2 Design | mid | `docs/design.md`: playbook format and routing, roles and hand-off, how the reviewer runs on another model family (a second tool from the command line, or the user hands it over), headless permission limits per tool, autonomy and stop list (D16), state format (`state.md`, `log/`, resume note, decision log), config (D6–D9), adapter contract and how a skill finds adapters and shared references, guard list | the user approves it |
 | P3 CI and guards | mid | CI: `claude plugin validate .` and `claude plugin validate plugin --strict`, lint (frontmatter, file size caps, broken links, the plugin's `skills` array matches `plugin/skills/`), a scan for private data and secrets (D13) · `guards/`: the same checks as optional git hooks | CI green on main |
 | P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |
@@ -98,7 +97,6 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 
 ## 7. Open questions
 
-- Codex is not installed on the first machine yet: needed for P1.
 - The D1 fallback (copy `skills/` only) leaves out `adapters/`: keep the fallback or drop it (P2).
 - `kds-mode` in a repo with no `.kds/`: tell the user to run `kds-setup`, or share the setup steps as a reference both skills load (D10 forbids one calling the other).
 - `retro` stays a playbook; promote it to a user-invoked skill only if it is used often.

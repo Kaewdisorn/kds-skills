@@ -20,9 +20,9 @@
 
 ### Antigravity
 
-- `agy plugin validate` looks for `plugin.json` at the root or in `.antigravity-plugin/` / `.gemini-plugin/`, not `.claude-plugin/` (ran, root layout). `install` still works and writes its own root `plugin.json` into the installed copy.
-- Install copies the plugin folder: with the root layout that was the whole repo (`.git/`, `.kds/`, `docs/`); with `plugin/` (D18) it is only `.claude-plugin/`, `skills/`, `LICENSE`, `README.md` (ran).
-- Headless (`agy -p`) auto-denies shell tools; a skill that needs one gives no output. `kds-help` now says "use file-reading tools, run no shell command" and works (ran).
+- `agy plugin validate` looks for `plugin.json` at the root or in `.antigravity-plugin/` / `.gemini-plugin/`, not `.claude-plugin/` (ran before D18). `install` still works and writes its own root `plugin.json` into the installed copy.
+- Install copies only `plugin/` (`.claude-plugin/`, `skills/`, `LICENSE`, `README.md`) (ran).
+- Headless (`agy -p`) auto-denies shell tools; skills run headless must use file-reading tools, not shell commands (ran).
 - In Git Bash, a leading `/` in an argument is rewritten to a Windows path: run with `MSYS_NO_PATHCONV=1` (ran).
 - The relative path `../../.claude-plugin/plugin.json` from the skill folder works in the installed copy (ran).
 
