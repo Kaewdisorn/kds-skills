@@ -84,12 +84,11 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`, `claude plugin validate .` and `plugin --strict` pass), P2 Design (`docs/design.md`, approved 2026-12-20), P3 CI and guards (CI green on `main`, `guards/` hooks and `check.py`).
+Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`), P2 Design (`docs/design.md`, approved 2026-12-20), P3 CI and guards (CI green on `main`, `guards/` hooks and `check.py`), P4 Core (`kds` `0.1.0` live on `main`; E2E write+close verified headless on Claude Code & `agy`, Codex pending P1).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume and `agy` timeout done (`docs/compat.md`) · left: Codex · write-mode, worktree/background and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
-| P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |
+| P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume, `agy` timeout, and `acceptEdits`/`accept-edits` E2E done (`docs/compat.md`) · left: Codex · `auto`/`--sandbox`, worktree/background, `--effort` and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
 | P5 Hand-off | hard | needs the P1 write-mode and long autonomous run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
 | P6 Engineering | hard | read the source skills in full, then write `plan`, `architecture`, `implement`, `debug`, `review`, `pr` (D15) | each playbook used on one real task |
 | P7 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |

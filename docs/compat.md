@@ -21,6 +21,7 @@
 - `--output-format json` includes `session_id`, `subagent_stats` (`spawned`, `max_depth`, `spawned_by_subagents`, `refused`, `by_type`), `permission_denials`, `terminal_reason`, `total_cost_usd` and `num_turns` (ran).
 - Session resume: `--resume <session_id>` kept context across headless `-p` turns (ran). Headless `claude -p` waits ~3s on stdin if not redirected; redirect stdin (`< /dev/null`) in scripts to skip the delay (ran).
 - `--model haiku` reported `claude-sonnet-5-5` in `modelUsage` on this machine (ran); read `modelUsage` rather than assuming an alias maps literally.
+- Headless write-mode E2E (`--permission-mode acceptEdits`, no bypass, fresh repo): `/kds:kds-setup` explored read-only (1 `Bash` denied, fell back to file tools), proposed 4 files, created them on `--resume` (`permission_denials: []`); `/kds:kds-mode` created `hello.txt`, updated `.kds/state.md` + `log/`, and committed `feat: add hello.txt and kds state` (clean tree) (`ran`).
 - Seen in `--help` (not tested): `--bg`/`--background` with `claude agents` (`attach`, `logs`, `stop`, `rm`, `--json`), `-w`/`--worktree`, `--max-budget-usd`, `--agents <json-or-file>`, `--forward-subagent-text`.
 
 ### Antigravity
@@ -34,6 +35,8 @@
 - Subagents in headless `-p` (`--mode plan`): `invoke_subagent` spawned the built-in `research` subagent, confirmed via `--output-format stream-json` (`step_type: "subagent"`, `tool_name: "invoke_subagent"`, `type_name: "research"`, then a `system_message` wakeup and final answer `0.0.2`) (ran). `agy agents` returned empty with no custom agents configured (ran).
 - CLI flag quirk: `-p` consumes the next argument as its prompt, so `-p --output-format json "..."` fails; put flags before `-p "..."` or use `-p="..."` (ran).
 - Long runs / resume: `--output-format json` returns `conversation_id`, `status`, `response`, `duration_seconds`, `num_turns` and `usage` (ran). `--conversation <id>` kept context across headless turns (ran). `--print-timeout 1s` aborted cleanly with exit code `1` and JSON `status: "ERROR"`, `finished_reason: "print_timeout"` (`DEADLINE_EXCEEDED`); `--help` gives default `0s` (wait until turn completes) (ran).
+- Headless write-mode E2E (`--mode accept-edits`, no bypass, fresh repo): `agy` GitHub `0.1.0` copies all 14 plugin files (`ran`). `/kds:kds-setup` read `adapters/`, `references/`, `README.md`, and checked `~/.config/kds/config`, then aborted with `denied_actions: ["read_file"]` specifically when attempting to read `.git/config` (`ran`, `stream-json`). Without reading `.git/config`, `/kds:kds-setup` created `.kds/state.md` + `log/` cleanly; `/kds:kds-mode` added `hello.txt` + updated `.kds/state.md` + `log/` before `git commit` was auto-denied (`denied_actions: ["command"]`) (`ran`).
+- Note for next plugin release (`plugin/adapters/agy.md`): instruct `agy` not to read `.git/config` directly during explore.
 - Seen in `--help` (not tested): `--input-format stream-json`, `--json-schema`, `--sandbox`, `--dangerously-skip-permissions`, `--remote-agent`.
 
 ### Codex
@@ -43,4 +46,4 @@
 ## Not tested yet
 
 - Codex.
-- Write-permission modes (`acceptEdits`, `auto`, `--sandbox`), worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, and multi-turn/long autonomous worker runs (needed for D16, P5).
+- `auto` write mode, `--sandbox`, worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, interactive (TTY) `agy` `git commit`, and multi-turn/long autonomous worker runs (needed for D16, P5).
