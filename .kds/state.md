@@ -19,7 +19,7 @@
 
 ## Status
 
-- Plugin `kds` 0.0.1 on GitHub (`main`) · `/kds:kds-help` works in Claude Code and `agy`, local and GitHub installs (`docs/compat.md`)
+- Plugin `kds` 0.0.1 on GitHub (`main`) · 0.0.2 committed locally, not pushed · `/kds:kds-help` works in Claude Code and `agy`, local and GitHub installs (`docs/compat.md`)
 - This machine: Claude Code uses the local install (repo in place); `agy` has a GitHub copy
 - `claude plugin validate .` passes with 2 warnings (root `CLAUDE.md`, no icon); `--strict` fails on them
 - Tools on the first machine: Claude Code 2.1.346, `agy` 1.5.30, Codex not installed
