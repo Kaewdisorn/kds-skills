@@ -4,11 +4,11 @@
 
 ## In progress
 
-- P4 Core: Chunk A done (`plugin/adapters/` + `plugin/references/`) · next: Chunk B (`kds-setup`, `kds-mode`, `lead.md`, `kds-help`, manifests, READMEs)
+- P4 Core: Chunks A & B done (`adapters/`, `references/`, `kds-setup`, `kds-mode` + `lead.md`, `kds-help`, manifests, READMEs) · next: Chunk C (tests, `agy` copy check, Neon High review, bump `0.1.0`)
 
 ## Next
 
-- [hard] P4 Core (rest): `kds-setup`, `kds-mode` (`lead.md`), `kds-help` update, manifests, READMEs, end-to-end test, review, bump `0.1.0`
+- [hard] P4 Core (Chunk C): test on a fresh repo (Claude Code + `agy`), verify `agy` copies `adapters/` and `references/`, Tier 1 review, `chore(release): 0.1.0`
 - [mid] P1 Compatibility (rest): Codex once installed · write-mode, worktree/background, `--effort` and long autonomous runs (`docs/compat.md`)
 
 ## Waiting on the user
@@ -25,4 +25,4 @@
 ## Log
 
 - `log/2026-12-19.md` — research and decisions that led to the plan
-- `log/2026-12-20.md` — plan revised · P0 · P1 Claude Code and `agy` · D18 `plugin/` (0.0.2) · P2 `docs/design.md` approved · P3 CI and guards (green on `main`, hooks `live`) · P4 Chunk A done (`adapters/`, `references/`)
+- `log/2026-12-20.md` — plan revised · P0 · P1 Claude Code and `agy` · D18 `plugin/` (0.0.2) · P2 `docs/design.md` approved · P3 CI and guards (green on `main`, hooks `live`) · P4 Chunks A & B done

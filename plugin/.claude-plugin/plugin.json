@@ -1,11 +1,11 @@
 {
   "name": "kds",
   "version": "0.0.2",
-  "description": "Early draft: ships kds-help only. Planned: one entry command (kds-mode) for working with AI agents, with lead / worker / reviewer and engineering playbooks and plain-markdown state.",
+  "description": "Portable agent-skills plugin for working with AI agents across sessions, machines and tools: kds-mode entry, kds-setup repo setup, kds-help status, tool adapters and plain-markdown state.",
   "author": { "name": "Nane" },
   "homepage": "https://github.com/Kaewdisorn/kds-skills",
   "repository": "https://github.com/Kaewdisorn/kds-skills",
   "license": "MIT",
   "keywords": ["agents", "workflow", "state", "playbooks"],
-  "skills": ["./skills/kds-help"]
+  "skills": ["./skills/kds-help", "./skills/kds-setup", "./skills/kds-mode"]
 }

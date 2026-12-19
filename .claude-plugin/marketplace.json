@@ -6,7 +6,7 @@
     {
       "name": "kds",
       "source": "./plugin",
-      "description": "Early draft: ships kds-help only. Planned: one entry command for working with AI agents, with playbooks and plain-markdown state."
+      "description": "Portable agent-skills plugin: kds-mode entry, kds-setup repo setup, kds-help status, tool adapters and plain-markdown state."
     }
   ]
 }

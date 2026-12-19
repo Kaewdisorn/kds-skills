@@ -2,17 +2,17 @@
 
 `kds` is an agent-skills plugin for Claude Code, Codex and Antigravity (`agy`). It gives any repo a way of working with AI agents that survives across sessions, machines and tools: one entry command, a lead / worker / reviewer flow, engineering playbooks, and state kept as plain markdown.
 
-> Status: early draft. Only `kds-help` exists so far. See [docs/plan.md](docs/plan.md).
+> Status: P4 Core in progress (`kds-help`, `kds-setup`, `kds-mode` with `lead` playbook). See [docs/plan.md](docs/plan.md).
 
 ## Commands
 
 | Command | What it does | Status |
 | --- | --- | --- |
-| `kds-help` | Shows the loaded tool, plugin version, this repo's kds setup and the commands | available |
-| `kds-setup` | Sets up a repo for kds once (writes `.kds/`) | planned |
-| `kds-mode` | The entry: start a session, pick a task, work it to done | planned |
+| `kds-help` | Shows the loaded tool, plugin version, this repo's kds setup, active task, next items, and the commands | available |
+| `kds-setup` | Sets up a repo for kds once (writes `.kds/` after confirmation) | available |
+| `kds-mode` | The entry: start a session, pick a task, work it to done (`lead` playbook; P5/P6 playbooks planned) | available |
 
-Commands carry the plugin prefix: type `/kds:kds-help` (Claude Code and Antigravity).
+Commands carry the plugin prefix: `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode`.
 
 ## Install
 
