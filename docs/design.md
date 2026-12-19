@@ -1,8 +1,8 @@
 # Design
 
-> Status: approved 2026-12-20 (P2) · aligned with [plan.md](plan.md) (D1–D18) and [compat.md](compat.md) (`kds` 0.0.2, 2026-12-20)
+> Status: approved 2026-12-20 (P2) · aligned with [plan.md](plan.md) (D1–D18) and [compat.md](compat.md) (`kds` 0.1.0, 2026-12-20)
 
-This document specifies how `kds` works before P4–P5 (core plugin and hand-off) are built. Claims about tool behaviour carry the evidence tags from `AGENTS.md` (`read`, `ran`, `live`, or `not tested`).
+This document specifies how `kds` works across P4 (core, shipped in `0.1.0`) and P5 (hand-off, next). Claims about tool behaviour carry the evidence tags from `AGENTS.md` (`read`, `ran`, `live`, or `not tested`).
 
 ---
 
@@ -39,11 +39,11 @@ plugin/
 
 Relative lookup rules:
 - Plugin manifest: `../../.claude-plugin/plugin.json` (verified in Claude Code and `agy`, `ran`).
-- Tool adapter index and file: `../../adapters/index.md` then `../../adapters/<file>` (`not tested` with `claude plugin validate plugin --strict` and `agy plugin install`; verify in P4).
-- Shared references: `../../references/<file>.md` (reachable from all three skills without duplicating text; `not tested` for strict validate/install — verify in P4).
+- Tool adapter index and file: `../../adapters/index.md` then `../../adapters/<file>` (verified with `claude plugin validate plugin --strict` and `agy plugin install`, `ran`).
+- Shared references: `../../references/<file>.md` (reachable from all three skills; verified with `validate --strict` and `agy plugin install`, `ran`).
 - Playbooks inside `kds-mode`: `playbooks/<name>.md` and `worker.md` relative to `kds-mode/SKILL.md`.
 
-Tool names appear only inside `plugin/adapters/`, never in skills, playbooks or references (D5). Tool-specific frontmatter fields ignored by other tools (e.g. `allowed-tools: Read`) are allowed per D5 and recorded in `docs/compat.md`. Note: shipped `plugin/skills/kds-help/SKILL.md` currently includes inline tool-name examples (line 14); clean that up in P4.
+Tool names appear only inside `plugin/adapters/`, never in skills, playbooks or references (D5). Tool-specific frontmatter fields ignored by other tools (e.g. `allowed-tools: Read`) are allowed per D5 and recorded in `docs/compat.md`.
 
 ---
 
@@ -148,12 +148,12 @@ Grounded in [compat.md](compat.md) (`ran` unless marked `not tested`). Adapters 
 | Capability | Claude Code (`2.1.346`) | Antigravity (`agy` `1.6.1`) | Codex |
 | --- | --- | --- | --- |
 | Read-only headless review | `-p --permission-mode plan --permission-prompts none` (`ran`) | `--mode plan -p "..."` (`ran`) | `not tested` |
-| Shell tools in headless mode | shell-tool execution `not tested`; reading plugin files from outside the plugin dir requires `allowed-tools: Read` in skill frontmatter (`ran`) | auto-denied; skills run headless must use file-reading tools only (`ran`) | `not tested` |
+| Shell tools in headless mode | governed by permission mode (`acceptEdits` denied one `Bash` call, allowed `git commit`, `ran`); reading plugin files outside the plugin dir requires `allowed-tools: Read` (`ran`) | auto-denied in `1.5.30` and for `git commit` in `1.6.1 --mode accept-edits` (`ran`); `read_file` on `.git/config` also denied (`ran`) | `not tested` |
 | Subagents in headless mode | foreground and background `Explore` work under `--permission-mode plan` (`ran`) | built-in `research` works via `invoke_subagent` under `--mode plan` (`ran`, `stream-json`) | `not tested` |
 | Resume handle | `--output-format json` → `session_id`; `--resume <id>` (`ran`) | `--output-format json` → `conversation_id`; `--conversation <id>` (`ran`) | `not tested` |
 | Timeout control | none verified (`not tested`); wrap with caller timeout | `--print-timeout <dur>` exits `1`, JSON `finished_reason: "print_timeout"` (`ran`) | `not tested` |
 | CLI quirks | redirect stdin (`< /dev/null`) to skip ~3 s wait; verify `modelUsage` instead of assuming `--model` alias (`ran`) | put flags before `-p "..."` or use `-p="..."` (`-p` consumes next arg); Git Bash needs `MSYS_NO_PATHCONV=1` for leading `/` (`ran`) | `not tested` |
-| Write-mode autonomous run | `acceptEdits` / `auto` / `--worktree` / `--bg` (`not tested`) | `--sandbox` / `--input-format stream-json` (`not tested`) | `not tested` |
+| Write-mode autonomous run | `acceptEdits` E2E verified (`ran`); `auto` / `--worktree` / `--bg` (`not tested`) | `accept-edits` writes files except `git commit`/`.git/config` (`ran`); `--sandbox` / `--input-format stream-json` (`not tested`) | `not tested` |
 
 Safety rule: adapters **never** default to `--dangerously-skip-permissions` or `bypassPermissions`. Any write-enabled unattended mode requires explicit user opt-in and verification in P1/P5.
 
