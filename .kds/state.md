@@ -8,9 +8,9 @@
 
 ## Next
 
-- [tiny] P0 Skeleton (`docs/plan.md` §6): `README.md`, `LICENSE`, `.gitignore`, `.claude-plugin/plugin.json` + `marketplace.json`, first `skills/kds-help/SKILL.md` · done when `claude plugin validate .` passes
-- [mid] P1 Compatibility: install in Claude Code, `agy`, Codex · write `docs/compat.md`
+- [mid] P1 Compatibility: install in Claude Code (local path and GitHub; needs a push), `agy`, Codex · run `kds-help` in each · write `docs/compat.md`
 - [mid] P2 Design: `docs/design.md`
+- [mid] P3 CI: `claude plugin validate .` (not `--strict` until the root `CLAUDE.md` warning is settled) plus lint
 
 ## Waiting on the user
 
@@ -19,6 +19,7 @@
 
 ## Status
 
+- 2026-12-20: P0 done · `claude plugin validate .` passes with 2 warnings (root `CLAUDE.md` not loaded as plugin context, no icon) · `--strict` fails on those · not installed yet
 - 2026-12-20: plan revised: three user-invoked skills `kds-mode` / `kds-setup` / `kds-help`, everything else playbooks (D10) · engineering playbooks in scope (D15) · autonomy and stop list (D16) · first commit (local, not pushed)
 - Tools seen on the first machine: Claude Code 2.1.346, `agy` 1.5.30, Codex not installed
 

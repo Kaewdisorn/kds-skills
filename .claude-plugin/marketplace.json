@@ -1,0 +1,12 @@
+{
+  "name": "kds-skills",
+  "description": "Marketplace for the kds plugin.",
+  "owner": { "name": "Nane" },
+  "plugins": [
+    {
+      "name": "kds",
+      "source": "./",
+      "description": "One entry command for working with AI agents, with playbooks and plain-markdown state."
+    }
+  ]
+}

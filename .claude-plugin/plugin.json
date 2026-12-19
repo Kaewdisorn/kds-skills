@@ -1,0 +1,11 @@
+{
+  "name": "kds",
+  "version": "0.0.1",
+  "description": "One entry command for working with AI agents: lead / worker / reviewer playbooks, engineering playbooks, and plain-markdown state that survives across sessions, machines and tools.",
+  "author": { "name": "Nane" },
+  "homepage": "https://github.com/Kaewdisorn/kds-skills",
+  "repository": "https://github.com/Kaewdisorn/kds-skills",
+  "license": "MIT",
+  "keywords": ["agents", "workflow", "state", "playbooks"],
+  "skills": ["./skills/kds-help"]
+}
