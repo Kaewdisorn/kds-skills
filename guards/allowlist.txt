@@ -1,0 +1,3 @@
+# D13 scan allowlist (one entry per line)
+# Format: <repo-relative-path>[:<rule-name>]  # reason
+# Keep this file minimal; never allowlist real secrets, IPs or local paths.
