@@ -8,7 +8,7 @@
 
 ## Next
 
-- [hard] P5 Hand-off: `worker.md`, `playbooks/{reviewer,handoff,retro}.md`, branch per task, autonomous run (D16) · fold in `agy.md` note not to read `.git/config` directly
+- [hard] P5 Hand-off: `worker.md`, `playbooks/{reviewer,handoff,retro}.md`, branch per task, autonomous run (D16) · fold in `agy.md` note not to read `.git/config` directly and `setup-repo.md` offer to create commented `~/.config/kds/config` template
 - [mid] P1 Compatibility (rest): Codex once installed · `auto`/`--sandbox`, worktree/background, `--effort` and long autonomous runs (`docs/compat.md`)
 
 ## Waiting on the user
