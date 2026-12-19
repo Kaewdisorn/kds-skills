@@ -4,12 +4,12 @@
 
 ## In progress
 
-- (none)
+- P4 Core: `plugin/adapters/` done (1–4) · next: `plugin/references/` (5–6), then `kds-setup`, `kds-mode`, `kds-help`
 
 ## Next
 
-- [hard] P4 Core: `kds-setup`, `kds-mode` (`lead.md`), `plugin/references/setup-repo.md`, `plugin/adapters/`
-- [mid] P1 Compatibility (rest): Codex once installed · write-mode, worktree/background and long autonomous runs (`docs/compat.md`)
+- [hard] P4 Core (rest): `plugin/references/{state-format,setup-repo}.md`, `kds-setup`, `kds-mode` (`lead.md`), `kds-help` update, manifests, end-to-end test, review, bump `0.1.0`
+- [mid] P1 Compatibility (rest): Codex once installed · write-mode, worktree/background, `--effort` and long autonomous runs (`docs/compat.md`)
 
 ## Waiting on the user
 
@@ -25,4 +25,4 @@
 ## Log
 
 - `log/2026-12-19.md` — research and decisions that led to the plan
-- `log/2026-12-20.md` — plan revised · P0 · P1 Claude Code and `agy` · D18 `plugin/` (0.0.2) · P2 `docs/design.md` approved · P3 CI and guards (green on `main`, hooks `live`) · docs trimmed
+- `log/2026-12-20.md` — plan revised · P0 · P1 Claude Code and `agy` · D18 `plugin/` (0.0.2) · P2 `docs/design.md` approved · P3 CI and guards (green on `main`, hooks `live`) · P4 started (`plugin/adapters/`)
