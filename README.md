@@ -71,7 +71,17 @@ Not tested yet: Codex is expected to read `.claude-plugin/`, but no install has 
 
 ## Repo layout
 
-The plugin that gets installed is [plugin/](plugin/). The rest (`docs/`, `.kds/`, `AGENTS.md`) is for developing it and is not installed.
+The plugin that gets installed is [plugin/](plugin/). The rest (`docs/`, `.kds/`, `guards/`, `.github/`, `AGENTS.md`) is for developing it and is not installed.
+
+## Checks and optional git hooks
+
+CI runs `guards/check.py --all` and `claude plugin validate` on every push and PR to `main`. To catch D13 leaks, commit-message issues, missing version bumps, and force pushes to `main` before pushing, enable the optional hooks in this clone:
+
+```
+git config core.hooksPath guards/hooks
+```
+
+See [guards/README.md](guards/README.md) for details and how to disable them.
 
 ## License
 

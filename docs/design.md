@@ -257,7 +257,7 @@ Repo setup vs user config (`plugin/references/setup-repo.md`):
 - Both `kds-setup` and `kds-mode` (when `.kds/` is missing) load `plugin/references/setup-repo.md` (D10: neither skill calls the other) and always ask the user to confirm before writing files.
 - Choosing **`store: repo`** creates `.kds/state.md`, `.kds/log/<YYYY-MM-DD>.md`, optional `.kds/config`, and proposes a short pointer in `AGENTS.md` (and `CLAUDE.md` = `@AGENTS.md` if absent, never overwriting existing content).
 - Choosing **`store: vault:<relative-path>`** (full vault sync in P7) creates **only** `.kds/config` in the repo — never local `state.md` or `log/`.
-- `setup-repo.md` never writes `~/.config/kds/config` automatically and never installs git hooks; if `~/.config/kds/config` does not exist, it prints one optional line noting where to configure `vault_root`, `budget`, or model/effort overrides. No 4th user-invoked command is added for user config (D10); an optional `kds-mode` config playbook may be added post-P5.
+- `setup-repo.md` never writes `~/.config/kds/config` automatically and never installs git hooks; if `~/.config/kds/config` does not exist, it prints one optional line noting where to configure `vault_root`, `budget`, or model/effort overrides, and if `guards/hooks/` exists in the repo, it recommends enabling `git config core.hooksPath guards/hooks` (asking before running, D16). No 4th user-invoked command is added for user config (D10); an optional `kds-mode` config playbook may be added post-P5.
 
 Missing-vault invariant (D8):
 - If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist → **stop and ask**. Never fall back to `.kds/` and never create a new vault silently.
