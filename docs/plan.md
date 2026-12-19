@@ -83,12 +83,11 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`, `claude plugin validate .` and `plugin --strict` pass), P2 Design (`docs/design.md`, approved 2026-12-20).
+Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`, `claude plugin validate .` and `plugin --strict` pass), P2 Design (`docs/design.md`, approved 2026-12-20), P3 CI and guards (CI green on `main`, `guards/` hooks and `check.py`).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
 | P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume and `agy` timeout done (`docs/compat.md`) · left: Codex · write-mode, worktree/background and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
-| P3 CI and guards | mid | CI: `claude plugin validate .` and `claude plugin validate plugin --strict`, lint (frontmatter, file size caps, broken links, the plugin's `skills` array matches `plugin/skills/`), a scan for private data and secrets (D13) · `guards/`: the same checks as optional git hooks | CI green on main |
 | P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |
 | P5 Hand-off | hard | needs the P1 subagent and long-run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
 | P6 Engineering | hard | read the source skills in full, then write `plan`, `architecture`, `implement`, `debug`, `review`, `pr` (D15) | each playbook used on one real task |

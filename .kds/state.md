@@ -19,10 +19,10 @@
 
 - Plugin `kds` 0.0.2 on GitHub (`main`, `plugin/` layout, D18) · GitHub install and update work in Claude Code; GitHub URL install works in `agy` (`docs/compat.md`) · `/kds:kds-help` works in Claude Code and `agy`, local and GitHub installs (`docs/compat.md`)
 - This machine: Claude Code uses the local install (`plugin/` in place); `agy` has a GitHub copy (0.0.2)
-- `claude plugin validate .` (marketplace), `claude plugin validate plugin --strict`, and `guards/check.py --all` pass (GitHub Actions CI not yet run on `main`)
+- `claude plugin validate .` (marketplace), `claude plugin validate plugin --strict`, and `guards/check.py --all` pass · GitHub Actions CI green on `main` (run `50528289858`: `checks` 8s, `validate` 14s, `live`)
 - Tools on the first machine: Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
 
 ## Log
 
 - `log/2026-12-19.md` — research and decisions that led to the plan
-- `log/2026-12-20.md` — plan revised · P0 · P1 Claude Code and `agy` · moved to `plugin/` (D18), 0.0.2 on GitHub · docs cleanup · P2 `docs/design.md` approved · P3 CI and guards (local checks + Neon High review `pass`)
+- `log/2026-12-20.md` — plan revised · P0 · P1 Claude Code and `agy` · moved to `plugin/` (D18), 0.0.2 on GitHub · docs cleanup · P2 `docs/design.md` approved · P3 CI and guards (green on `main`)
