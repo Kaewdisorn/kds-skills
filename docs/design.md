@@ -1,6 +1,6 @@
 # Design
 
-> Status: draft awaiting user approval (P2) · aligned with [plan.md](plan.md) (D1–D18) and [compat.md](compat.md) (`kds` 0.0.2, 2026-12-20)
+> Status: approved 2026-12-20 (P2) · aligned with [plan.md](plan.md) (D1–D18) and [compat.md](compat.md) (`kds` 0.0.2, 2026-12-20)
 
 This document specifies how `kds` works before P3 (CI and guards) and P4–P5 (core plugin and hand-off) are built. Claims about tool behaviour carry the evidence tags from `AGENTS.md` (`read`, `ran`, `live`, or `not tested`).
 
@@ -40,7 +40,7 @@ plugin/
 Relative lookup rules:
 - Plugin manifest: `../../.claude-plugin/plugin.json` (verified in Claude Code and `agy`, `ran`).
 - Tool adapter index and file: `../../adapters/index.md` then `../../adapters/<file>` (`not tested` with `claude plugin validate plugin --strict` and `agy plugin install`; verify in P3/P4).
-- Shared references: `../../references/<file>.md` (reachable from all three skills without duplicating text; `not tested` for strict validate/install, and moves `references/` out of `kds-mode/` relative to `docs/plan.md` §5 — update `plan.md` §5 once approved).
+- Shared references: `../../references/<file>.md` (reachable from all three skills without duplicating text; `not tested` for strict validate/install — verify in P3/P4).
 - Playbooks inside `kds-mode`: `playbooks/<name>.md` and `worker.md` relative to `kds-mode/SKILL.md`.
 
 Tool names appear only inside `plugin/adapters/`, never in skills, playbooks or references (D5). Tool-specific frontmatter fields ignored by other tools (e.g. `allowed-tools: Read`) are allowed per D5 and recorded in `docs/compat.md`. Note: shipped `plugin/skills/kds-help/SKILL.md` currently includes inline tool-name examples (line 14); clean that up in P4.
@@ -229,6 +229,13 @@ reviewer: auto
 # ~/.config/kds/config (user-level, machine-local — never committed)
 vault_root: <local path to private vault>
 reviewer: auto
+# optional model/effort overrides (default: inherit from session / alternate tool)
+budget: medium                 # large | medium | small (reduces from role defaults)
+reviewer_tool: <alternate tool>
+reviewer_model: <model id>
+reviewer_effort: high          # xhigh | high | medium | low
+worker_model: <model id>
+worker_effort: medium          # xhigh | high | medium | low
 ```
 
 Initial keys:
@@ -239,8 +246,18 @@ Initial keys:
 | `vault_root` | user only | directory path (never in repo config, D7) | unset |
 | `reviewer` | repo or user | `auto` \| `manual` \| `<tool>` | `auto` (falls back to `manual`) |
 | `review_tier_default` | repo or user | `0` \| `1` \| `2` | `1` (Tier 0 allowed for tiny docs-only edits) |
+| `budget` | user only | `large` \| `medium` \| `small` (lowers effort by 0 / 1 / 2 steps from role defaults on `xhigh > high > medium > low`, not from unknown session effort) | unset (inherit) |
+| `reviewer_tool` | user only | tool name matched in `plugin/adapters/index.md` | alternate tool |
+| `reviewer_model`, `worker_model` | user only | tool-specific model ID (never hardcoded in core, D5; override `budget`) | unset (inherit) |
+| `reviewer_effort`, `worker_effort` | user only | `xhigh` \| `high` \| `medium` \| `low` (override `budget`; flag support per tool `not tested`) | unset (inherit) |
 
 Resolution order (D9): **repo `.kds/config` → user `~/.config/kds/config` → skill defaults**.
+
+Repo setup vs user config (`plugin/references/setup-repo.md`):
+- Both `kds-setup` and `kds-mode` (when `.kds/` is missing) load `plugin/references/setup-repo.md` (D10: neither skill calls the other) and always ask the user to confirm before writing files.
+- Choosing **`store: repo`** creates `.kds/state.md`, `.kds/log/<YYYY-MM-DD>.md`, optional `.kds/config`, and proposes a short pointer in `AGENTS.md` (and `CLAUDE.md` = `@AGENTS.md` if absent, never overwriting existing content).
+- Choosing **`store: vault:<relative-path>`** (full vault sync in P7) creates **only** `.kds/config` in the repo — never local `state.md` or `log/`.
+- `setup-repo.md` never writes `~/.config/kds/config` automatically and never installs git hooks; if `~/.config/kds/config` does not exist, it prints one optional line noting where to configure `vault_root`, `budget`, or model/effort overrides. No 4th user-invoked command is added for user config (D10); an optional `kds-mode` config playbook may be added post-P5.
 
 Missing-vault invariant (D8):
 - If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist → **stop and ask**. Never fall back to `.kds/` and never create a new vault silently.
@@ -296,11 +313,9 @@ Notes:
 
 ---
 
-## 11. Proposed resolutions for open questions (`plan.md` §7)
+## 11. Resolved decisions (`plan.md` §7, approved 2026-12-20)
 
-These are **proposals** for user approval before P4 starts:
-
-1. **D1 fallback (copy `skills/` only):** Change the fallback wording to **copy the whole `plugin/` folder** (not `skills/` alone), because skills reference `../../adapters/`, `../../references/` and `../../.claude-plugin/plugin.json`.
-2. **`kds-mode` in a repo with no `.kds/`:** Share minimal setup steps in `plugin/references/setup-repo.md` loaded by both `kds-setup` and `kds-mode` (respects D10: neither skill calls the other), and still ask before writing `.kds/`.
-3. **`retro`:** Keep as a playbook (`playbooks/retro.md`); promote to a user-invoked skill only if real usage shows repeated manual invocation.
-4. **Tool scope:** Stay on **Claude Code, Codex and `agy`** until P5 completes. The manifest stays compatible with Copilot and Gemini CLI (D3), so adding them later is a post-P5 adapter task.
+1. **D1 fallback:** **Plugin-only** — drop the manual `skills/`-only copy fallback. Revisit only if Codex plugin installation fails when tested in P1.
+2. **`kds-mode` in a repo with no `.kds/`:** Share minimal repo-setup steps in `plugin/references/setup-repo.md`, loaded by both `kds-setup` and `kds-mode` (respects D10: neither skill calls the other), with draft-and-confirm before writing.
+3. **`retro`:** Keep as an on-demand playbook (`playbooks/retro.md`); in P5 combine navigation/checks/standards review with structural-fix ordering (architecture/types/lint/tests before docs). Promote to a user-invoked skill only if real usage shows repeated invocation.
+4. **Tool scope:** Focus on **Claude Code, Codex and `agy`** until P5 completes. The manifest stays compatible with Copilot and Gemini CLI (D3) for potential post-P5 adapters.

@@ -34,7 +34,7 @@ Non-goals:
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D1 | Ship as a plugin, installed at user level · fallback: copy `skills/` into the tool's user skills folder · never copy skills into each work repo | one source, updates by version, works in every repo |
+| D1 | Ship as a plugin, installed at user level (plugin-only; no manual copy fallback unless Codex plugin install fails in P1) · never copy skills into each work repo | one source, one install path, updates by version, works in every repo |
 | D2 | Repo `kds-skills`, plugin `name: kds` · skill names keep the `kds-` prefix (`kds-mode`, `kds-setup`, `kds-help`), so Claude Code shows `/kds:kds-mode` | a tool without a plugin prefix would otherwise show `/help` or `/setup`, which clash with built-in commands |
 | D3 | One manifest set: `plugin/.claude-plugin/plugin.json` (explicit `skills` array) + `.claude-plugin/marketplace.json` at the repo root (source `./plugin`) | Codex falls back to `.claude-plugin/` and accepts a `skills` array; Copilot reads the same files · `agy` converts it on install (`docs/compat.md`) |
 | D4 | No symlinks inside the plugin | Codex copies the plugin into its cache and drops symlinks |
@@ -64,10 +64,11 @@ Ideas from pstack and mattpocock/skills (both MIT), written new: `docs/prior-art
 plugin/             shipped (D18)
   .claude-plugin/   plugin.json
   skills/
-    kds-mode/       SKILL.md  worker.md  playbooks/  references/
+    kds-mode/       SKILL.md  worker.md  playbooks/
     kds-setup/      SKILL.md
     kds-help/       SKILL.md
-  adapters/         claude.md  codex.md  agy.md
+  adapters/         index.md  claude.md  codex.md  agy.md
+  references/       state-format.md  setup-repo.md
   LICENSE  README.md
 guards/             hooks/  check script  ci/
 tests/              lint/  evals/
@@ -82,12 +83,11 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`, `claude plugin validate .` and `plugin --strict` pass).
+Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`, `claude plugin validate .` and `plugin --strict` pass), P2 Design (`docs/design.md`, approved 2026-12-20).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
 | P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume and `agy` timeout done (`docs/compat.md`) · left: Codex · write-mode, worktree/background and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
-| P2 Design | mid | `docs/design.md`: playbook format and routing, roles and hand-off, how the reviewer runs on another model family (a second tool from the command line, or the user hands it over), headless permission limits per tool, autonomy and stop list (D16), state format (`state.md`, `log/`, resume note, decision log), config (D6–D9), adapter contract and how a skill finds adapters and shared references, guard list | the user approves it |
 | P3 CI and guards | mid | CI: `claude plugin validate .` and `claude plugin validate plugin --strict`, lint (frontmatter, file size caps, broken links, the plugin's `skills` array matches `plugin/skills/`), a scan for private data and secrets (D13) · `guards/`: the same checks as optional git hooks | CI green on main |
 | P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |
 | P5 Hand-off | hard | needs the P1 subagent and long-run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
@@ -97,7 +97,4 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 
 ## 7. Open questions
 
-- The D1 fallback (copy `skills/` only) leaves out `adapters/`: keep the fallback or drop it (P2).
-- `kds-mode` in a repo with no `.kds/`: tell the user to run `kds-setup`, or share the setup steps as a reference both skills load (D10 forbids one calling the other).
-- `retro` stays a playbook; promote it to a user-invoked skill only if it is used often.
-- Support Copilot and Gemini CLI too, or only the three tools?
+- None currently open (previous questions resolved in [design.md](design.md) §11). Post-P5 options: Copilot / Gemini CLI adapters, optional `kds-mode` user-config playbook.
