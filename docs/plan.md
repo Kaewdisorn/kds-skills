@@ -102,4 +102,3 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 - `kds-mode` in a repo with no `.kds/`: tell the user to run `kds-setup`, or share the setup steps as a reference both skills load (D10 forbids one calling the other).
 - `retro` stays a playbook; promote it to a user-invoked skill only if it is used often.
 - Support Copilot and Gemini CLI too, or only the three tools?
-- Commit message style (proposal: conventional commits, e.g. `feat(kds-mode): …`).
