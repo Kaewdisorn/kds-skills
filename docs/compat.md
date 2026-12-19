@@ -4,8 +4,8 @@
 
 | Tool | Version | Install | Command name | Updates | Result |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | 2.1.346 | `claude plugin marketplace add <path or owner/repo>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: not tested | works (ran) |
-| Antigravity (`agy`) | 1.5.30 | `agy plugin install <dir>` converts the Claude Code plugin (source `claude-code`) | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change · GitHub / marketplace: not tested | works (ran) |
+| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | works, local and GitHub (ran) |
+| Antigravity (`agy`) | 1.5.30 | `agy plugin install <dir or https://github.com/owner/repo>` converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | works, local and GitHub URL (ran) |
 | Codex | — | not installed on the first machine | — | — | not tested |
 
 ## Notes
@@ -30,6 +30,5 @@
 
 ## Not tested yet
 
-- Install from GitHub in any tool (needs a push, D14).
 - Codex.
 - Subagent support and long runs per tool (needed for D16, P5).

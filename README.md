@@ -20,7 +20,7 @@ Install once per user; the commands then work in every repo. Tested results per 
 
 ### Claude Code
 
-From GitHub (not tested yet):
+From GitHub (tested):
 
 ```
 claude plugin marketplace add Kaewdisorn/kds-skills
@@ -35,22 +35,23 @@ claude plugin marketplace add ./kds-skills
 claude plugin install kds@kds-skills
 ```
 
-A local install reads the clone in place: `git pull` there updates it. Check with `claude plugin list`, then run `/kds:kds-help`. Remove with `claude plugin uninstall kds@kds-skills`.
+A GitHub install is cached per plugin version; a local install reads the clone in place, so `git pull` there updates it. Check with `claude plugin list`, then run `/kds:kds-help`. Remove with `claude plugin uninstall kds@kds-skills`.
 
 ### Antigravity (`agy`)
 
-`agy` installs from a folder and converts the Claude Code plugin itself (tested):
+`agy` converts the Claude Code plugin itself. From GitHub (tested; the full URL is needed, `owner/repo` alone is refused):
 
 ```
-git clone https://github.com/Kaewdisorn/kds-skills
-agy plugin install ./kds-skills
+agy plugin install https://github.com/Kaewdisorn/kds-skills
 ```
 
-The install is a copy. To update, pull the clone, then reinstall:
+Or from a local clone: `agy plugin install ./kds-skills` (tested).
+
+The install is a copy. To update, reinstall:
 
 ```
 agy plugin uninstall kds
-agy plugin install ./kds-skills
+agy plugin install https://github.com/Kaewdisorn/kds-skills
 ```
 
 Check with `agy plugin list`, then run `/kds:kds-help` (`/kds-help` does not work). `agy plugin validate` reports an error for this layout; `install` still works.
