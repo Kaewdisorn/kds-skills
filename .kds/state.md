@@ -4,16 +4,16 @@
 
 ## In progress
 
-- (none)
+- P2 Design: `docs/design.md` drafted and passed Gemini Neon High review — awaiting user approval
 
 ## Next
 
-- [mid] P2 Design: `docs/design.md`
 - [mid] P3 CI and guards: `claude plugin validate .` plus lint (`--strict` on `plugin/`)
 - [mid] P1 Compatibility (rest): Codex once installed · write-mode, worktree/background and long autonomous runs (`docs/compat.md`)
 
 ## Waiting on the user
 
+- Approve `docs/design.md` (including §11 open questions) before starting P4
 - Install Codex on the work machine before P1 (Codex)
 
 ## Status
@@ -26,4 +26,4 @@
 ## Log
 
 - `log/2026-12-19.md` — research and decisions that led to the plan
-- `log/2026-12-20.md` — pstack and mattpocock/skills read (not every skill in full) · plan revised · P0 · P1 Claude Code and `agy` (install, update, headless subagents, resume, timeout) · review by `agy` (Gemini Neon High) · moved to `plugin/` (D18) and 0.0.2 on GitHub · docs cleanup
+- `log/2026-12-20.md` — pstack and mattpocock/skills read (not every skill in full) · plan revised · P0 · P1 Claude Code and `agy` (install, update, headless subagents, resume, timeout) · review by `agy` (Gemini Neon High) · moved to `plugin/` (D18) and 0.0.2 on GitHub · docs cleanup · P2 `docs/design.md` drafted and reviewed (`pass`)
