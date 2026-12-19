@@ -1,7 +1,7 @@
 {
   "name": "kds",
   "version": "0.0.1",
-  "description": "One entry command for working with AI agents: lead / worker / reviewer playbooks, engineering playbooks, and plain-markdown state that survives across sessions, machines and tools.",
+  "description": "Early draft: ships kds-help only. Planned: one entry command (kds-mode) for working with AI agents, with lead / worker / reviewer and engineering playbooks and plain-markdown state.",
   "author": { "name": "Nane" },
   "homepage": "https://github.com/Kaewdisorn/kds-skills",
   "repository": "https://github.com/Kaewdisorn/kds-skills",

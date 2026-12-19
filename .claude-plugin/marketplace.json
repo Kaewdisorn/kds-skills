@@ -6,7 +6,7 @@
     {
       "name": "kds",
       "source": "./",
-      "description": "One entry command for working with AI agents, with playbooks and plain-markdown state."
+      "description": "Early draft: ships kds-help only. Planned: one entry command for working with AI agents, with playbooks and plain-markdown state."
     }
   ]
 }

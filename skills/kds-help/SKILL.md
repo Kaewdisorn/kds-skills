@@ -13,11 +13,13 @@ Answer in the user's language. Read only: use file-reading tools, run no shell c
 
 1. **Tool.** Name the agent tool you are running in (for example Claude Code, Codex, Antigravity) and its version if you can see it. If you cannot tell, say "unknown".
 2. **Plugin version.** Read `../../.claude-plugin/plugin.json`, relative to the folder of this `SKILL.md`. Report its `name` and `version`. If the file cannot be read, say so and give the path you tried.
-3. **This repo.** In the current working repo, check whether `.kds/config` and `.kds/state.md` exist.
-   - Both missing: "not set up for kds".
-   - Only one present: "partly set up" and name the missing file; then report as below for the one that exists.
-   - Present: report the `store:` line of `.kds/config` (default `repo` if there is no config) and the first three items under `## Next` in `.kds/state.md`.
-4. **Commands.** List them:
+3. **This repo.** In the current working repo, look for `.kds/config` and `.kds/state.md`.
+   - Neither: "not set up for kds".
+   - `.kds/config` with a `store: vault:…` line: "set up, store: vault:…" · the state is in the vault, not here; do not look for `.kds/state.md`.
+   - Otherwise the store is `repo` (also when there is no config).
+     - `.kds/state.md` present: "set up, store: repo" and the first three items under `## Next`.
+     - `.kds/state.md` missing: "partly set up: `.kds/state.md` missing".
+4. **Commands.** List them. Tools with a plugin prefix show them as `/kds:<command>`.
 
 | Command | What it does | Status |
 | --- | --- | --- |
@@ -28,10 +30,8 @@ Answer in the user's language. Read only: use file-reading tools, run no shell c
 ## Reply format
 
 ```
-kds <version> · loaded by <tool> <tool version>
-repo: <set up, store: …  |  not set up for kds>
+kds <version> (read | unknown) · loaded by <tool> <tool version or "unknown">
+repo: <not set up for kds | set up, store: … | partly set up: … missing> (read)
 next: <up to three items, or "-">
-commands: <table above>
+commands: <the table above>
 ```
-
-Each line states what it is based on: `read` (a file was read) or `unknown`.

@@ -6,8 +6,11 @@ A portable agent-skills plugin (`kds`) for Claude Code, Codex and Antigravity: l
 
 1. `git pull` · fails → tell the user, never force or reset
 2. Read `.kds/state.md` (what is in progress, next, waiting on the user) and `docs/plan.md` (what this repo is, decisions D1–D17, phases)
-3. Tell the user the top `## Next` items and `## Waiting on the user`, then wait for a pick
-4. Close: update `.kds/state.md` (only lines you checked) and add to `.kds/log/<YYYY-MM-DD>.md` (what was done, evidence `read` / `ran` / `live`, what is left)
+3. Tell the user the top `## Next` items and `## Waiting on the user`, then wait for a pick · if the user's first message already asks for something, do that instead of waiting
+
+## End of every session
+
+Update `.kds/state.md` (only lines you checked; current facts, not history) and add to `.kds/log/<YYYY-MM-DD>.md` (what was done, evidence, what is left)
 
 ## Rules
 
@@ -15,6 +18,6 @@ A portable agent-skills plugin (`kds`) for Claude Code, Codex and Antigravity: l
 - Public repo: no secrets, IPs, host names, customer names, local paths or private notes in any file (`docs/plan.md` D13)
 - Commit locally when a step is done · push only when the user says so, each time (D14) · never force push, never skip hooks
 - Commit message: one line, conventional commits (`type(scope): subject`, e.g. `feat(kds-mode): add lead playbook`) · no body, no `Co-Authored-By:` or other attribution lines
-- Version: before a push that changes shipped files (`skills/`, `.claude-plugin/`, `adapters/`, `guards/`), bump `version` in `.claude-plugin/plugin.json` in its own commit (`chore(release): x.y.z`) · patch = fix, minor = new command, playbook or behaviour (pre-1.0) · docs-only pushes (`docs/`, `.kds/`, `README.md`) need no bump · why: GitHub installs are pinned to the version, so without a bump users never get the change
-- A claim needs evidence (`read` / `ran` / `live`); not run → say "not tested"
+- Version: before a push that changes shipped files (`skills/`, `.claude-plugin/`, `adapters/`, `guards/`), bump `version` in `.claude-plugin/plugin.json` in its own commit (`chore(release): x.y.z`) · patch = fix, minor = new command, playbook or behaviour (pre-1.0) · docs-only pushes (`docs/`, `.kds/`, `README.md`) need no bump · why: Claude Code GitHub installs are pinned to the version, so without a bump its users never get the change
+- A claim needs evidence: `read` (a file or web page was read) · `ran` (a command or test was run here and its output seen) · `live` (seen working in the real product: the installed plugin in a real session, a deployed system) · not run → say "not tested"
 - Ask before irreversible actions: delete, overwrite with no backup, push, publish, changing tool or permission settings
