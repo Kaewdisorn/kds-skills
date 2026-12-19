@@ -4,8 +4,8 @@
 
 | Tool | Version | Install | Command name | Updates | Result |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | works: local (0.0.2, `plugin/` layout) · GitHub (0.0.1, root layout; 0.0.2 not pushed yet) (ran) |
-| Antigravity (`agy`) | 1.5.30 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | works: local (0.0.2, `plugin/` layout) · GitHub URL (0.0.1, root layout; 0.0.2 not pushed yet) (ran) |
+| Claude Code | 2.1.346 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | works: local and GitHub, 0.0.2 `plugin/` layout · update 0.0.1 → 0.0.2 works (ran) |
+| Antigravity (`agy`) | 1.5.30 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | works: local and GitHub URL, 0.0.2 `plugin/` layout (ran) |
 | Codex | — | not installed on the first machine | — | — | not tested |
 
 ## Notes
@@ -14,6 +14,7 @@
 
 - `claude plugin validate .` checks the marketplace: passes · `claude plugin validate plugin --strict` passes (ran) · the only remaining note is "no icon", which matters only for a directory listing.
 - Headless (`claude -p`) from a folder outside the plugin: reading the plugin's own files needs permission. `allowed-tools: Read` in the skill frontmatter fixes it (ran). Other tools ignore the field.
+- Update a GitHub install: `claude plugin marketplace update kds-skills` first, then `claude plugin update kds@kds-skills`, then restart. `plugin update` alone says "already at the latest version" because the marketplace copy is stale (ran, 0.0.1 → 0.0.2). Old versions stay in the cache folder.
 - The tool's own version is not visible to the skill; it reports "unknown".
 - The relative path `../../.claude-plugin/plugin.json` from the skill folder works, in place for a local install and in the version cache for a GitHub install (ran).
 

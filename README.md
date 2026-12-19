@@ -35,7 +35,14 @@ claude plugin marketplace add ./kds-skills
 claude plugin install kds@kds-skills
 ```
 
-A GitHub install is cached per plugin version: `claude plugin update kds@kds-skills` fetches a new version, then restart (not tested yet). A local install reads the clone in place, so `git pull` there updates it. Check with `claude plugin list`, then run `/kds:kds-help`. Remove with `claude plugin uninstall kds@kds-skills`.
+A GitHub install is cached per plugin version. To update it (tested), refresh the marketplace first, then restart Claude Code:
+
+```
+claude plugin marketplace update kds-skills
+claude plugin update kds@kds-skills
+```
+
+A local install reads the clone in place, so `git pull` there updates it. Check with `claude plugin list`, then run `/kds:kds-help`. Remove with `claude plugin uninstall kds@kds-skills`.
 
 ### Antigravity (`agy`)
 
