@@ -14,7 +14,6 @@
 
 ## Waiting on the user
 
-- License: MIT? (proposed)
 - Install Codex on the work machine before P1
 - Push to GitHub: only on the user's OK, each time (D14)
 

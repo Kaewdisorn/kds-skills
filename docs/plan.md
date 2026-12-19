@@ -50,6 +50,7 @@ Non-goals:
 | D14 | Nothing is pushed without the user's OK | a push publishes |
 | D15 | Engineering playbooks live in `kds-mode`: `plan`, `architecture`, `implement`, `debug`, `review`, `pr` · written new from ideas in pstack and mattpocock/skills · they use the same state, done-when and reviewer as the rest | the user works as an engineer; one entry and one state instead of a second pack |
 | D16 | Autonomy: after the user picks a task, `kds-mode` writes a checkable done-when and works to it without asking · small reversible choices are made and logged with the reason · it stops and asks only for: done-when met (report), an irreversible step (push, publish, delete, deploy, tool or permission settings), a preference no experiment can settle, a dead end or repeated review failure · a pause leaves a `wip:` commit and a resume note in the state store | the user picks once; safety stays with the user |
+| D17 | License: MIT | others may install, change and reuse it; same as the prior art (§4) |
 
 ## 4. Prior art — ideas taken (written new)
 
@@ -96,7 +97,6 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 
 ## 7. Open questions
 
-- License: MIT proposed.
 - Codex is not installed on the first machine yet: needed for P1.
 - How `agy` names plugin commands, and whether it reads `.claude-plugin/`.
 - `kds-mode` in a repo with no `.kds/`: tell the user to run `kds-setup`, or share the setup steps as a reference both skills load (D10 forbids one calling the other).
