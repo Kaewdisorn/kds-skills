@@ -36,7 +36,7 @@ Non-goals:
 | --- | --- | --- |
 | D1 | Ship as a plugin, installed at user level · fallback: copy `skills/` into the tool's user skills folder · never copy skills into each work repo | one source, updates by version, works in every repo |
 | D2 | Repo `kds-skills`, plugin `name: kds` · skill names keep the `kds-` prefix (`kds-mode`, `kds-setup`, `kds-help`), so Claude Code shows `/kds:kds-mode` | a tool without a plugin prefix would otherwise show `/help` or `/setup`, which clash with built-in commands |
-| D3 | One manifest set: `.claude-plugin/plugin.json` (explicit `skills` array) + `.claude-plugin/marketplace.json` | Codex falls back to `.claude-plugin/` and accepts a `skills` array; Copilot reads the same files · `agy` converts it on install (`docs/compat.md`) |
+| D3 | One manifest set: `plugin/.claude-plugin/plugin.json` (explicit `skills` array) + `.claude-plugin/marketplace.json` at the repo root (source `./plugin`) | Codex falls back to `.claude-plugin/` and accepts a `skills` array; Copilot reads the same files · `agy` converts it on install (`docs/compat.md`) |
 | D4 | No symlinks inside the plugin | Codex copies the plugin into its cache and drops symlinks |
 | D5 | Skill and playbook text names no tool · a per-tool adapter (`adapters/<tool>.md`) maps tool names (subagent, todo list, ask the user) and says what is skipped · exception: a tool-specific frontmatter field is allowed when other tools ignore it, recorded in `docs/compat.md` (e.g. `allowed-tools: Read` for Claude Code) | same text in every tool |
 | D6 | State has one format; where it lives is configurable: `store: repo` (default, `<repo>/.kds/`) or `store: vault:<path in vault>` (a private markdown vault) | works with nothing, scales to a private record |
@@ -51,6 +51,7 @@ Non-goals:
 | D15 | Engineering playbooks live in `kds-mode`: `plan`, `architecture`, `implement`, `debug`, `review`, `pr` · written new from ideas in pstack and mattpocock/skills · they use the same state, done-when and reviewer as the rest | the user works as an engineer; one entry and one state instead of a second pack |
 | D16 | Autonomy: after the user picks a task, `kds-mode` writes a checkable done-when and works to it without asking · small reversible choices are made and logged with the reason · it stops and asks only for: done-when met (report), an irreversible step (push, publish, delete, deploy, tool or permission settings), a preference no experiment can settle, a dead end or repeated review failure · a pause leaves a `wip:` commit and a resume note in the state store | the user picks once; safety stays with the user |
 | D17 | License: MIT | others may install, change and reuse it; same as the prior art |
+| D18 | Shipped files live in `plugin/`; the repo root keeps the marketplace, docs, `.kds/` and agent instructions | an install gets only the plugin (no `.git/`, `.kds/`, `docs/`); root `CLAUDE.md` stays out of the plugin, so `validate --strict` passes |
 
 ## 4. Prior art
 
@@ -59,20 +60,21 @@ Ideas from pstack and mattpocock/skills (both MIT), written new: `docs/prior-art
 ## 5. Layout (target)
 
 ```
-.claude-plugin/   plugin.json  marketplace.json
-skills/
-  kds-mode/       SKILL.md  worker.md  playbooks/  references/
-  kds-setup/      SKILL.md
-  kds-help/       SKILL.md
-adapters/         claude.md  codex.md  agy.md
-guards/           hooks/  check script  ci/
-tests/            lint/  evals/
-docs/             plan.md  design.md  compat.md
-.kds/             this repo's own state
+.claude-plugin/     marketplace.json            (source ./plugin)
+plugin/             shipped (D18)
+  .claude-plugin/   plugin.json
+  skills/
+    kds-mode/       SKILL.md  worker.md  playbooks/  references/
+    kds-setup/      SKILL.md
+    kds-help/       SKILL.md
+  adapters/         claude.md  codex.md  agy.md
+  LICENSE  README.md
+guards/             hooks/  check script  ci/
+tests/              lint/  evals/
+docs/               plan.md  design.md  compat.md  prior-art.md
+.kds/               this repo's own state
 CHANGELOG.md  LICENSE  README.md  AGENTS.md  CLAUDE.md
 ```
-
-Today the marketplace source is the repo root (`./`), so an install ships every file here, `.git/` and `.kds/` included (`docs/compat.md`). See §7.
 
 Playbooks: `lead` (session start, pick, close), `worker`, `reviewer`, `handoff` / `pause`, `retro` · engineering per D15.
 
@@ -84,10 +86,10 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P0 Skeleton | tiny | `README.md`, `LICENSE`, `.gitignore`, `.claude-plugin/plugin.json` + `marketplace.json`, a first `skills/kds-help/SKILL.md` that replies which tool and plugin version loaded it | `claude plugin validate .` passes |
+| P0 Skeleton | tiny | `README.md`, `LICENSE`, `.gitignore`, `plugin.json` + `marketplace.json`, a first `kds-help` skill that replies which tool and plugin version loaded it | `claude plugin validate .` passes |
 | P1 Compatibility | mid | install in Claude Code (local path and GitHub), `agy`, Codex · record install command, command names, update behaviour, subagent support, how a skill finds its own folder | `docs/compat.md` has a row per tool with evidence |
 | P2 Design | mid | `docs/design.md`: playbook format and routing, roles and hand-off, how the reviewer runs on another model family (a second tool from the command line, or the user hands it over), headless permission limits per tool, autonomy and stop list (D16), state format (`state.md`, `log/`, resume note, decision log), config (D6–D9), adapter contract and how a skill finds adapters and shared references, guard list | the user approves it |
-| P3 CI and guards | mid | CI: `claude plugin validate .`, lint (frontmatter, file size caps, broken links, the plugin's `skills` array matches `skills/`), a scan for private data and secrets (D13) · `guards/`: the same checks as optional git hooks | CI green on main |
+| P3 CI and guards | mid | CI: `claude plugin validate .` and `claude plugin validate plugin --strict`, lint (frontmatter, file size caps, broken links, the plugin's `skills` array matches `plugin/skills/`), a scan for private data and secrets (D13) · `guards/`: the same checks as optional git hooks | CI green on main |
 | P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |
 | P5 Hand-off | hard | needs the P1 subagent and long-run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
 | P6 Engineering | hard | read the source skills in full, then write `plan`, `architecture`, `implement`, `debug`, `review`, `pr` (D15) | each playbook used on one real task |
@@ -97,7 +99,6 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 ## 7. Open questions
 
 - Codex is not installed on the first machine yet: needed for P1.
-- What an install ships: today the whole repo (source `./`). Keep it, or move the shipped files into a subfolder (e.g. `plugin/`) as the marketplace source, which changes the `agy` install path. Decide before P3.
 - The D1 fallback (copy `skills/` only) leaves out `adapters/`: keep the fallback or drop it (P2).
 - `kds-mode` in a repo with no `.kds/`: tell the user to run `kds-setup`, or share the setup steps as a reference both skills load (D10 forbids one calling the other).
 - `retro` stays a playbook; promote it to a user-invoked skill only if it is used often.

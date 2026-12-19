@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "kds",
-      "source": "./",
+      "source": "./plugin",
       "description": "Early draft: ships kds-help only. Planned: one entry command for working with AI agents, with playbooks and plain-markdown state."
     }
   ]

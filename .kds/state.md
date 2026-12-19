@@ -10,7 +10,7 @@
 
 - [mid] P1 Compatibility, rest: Codex · subagents and long runs per tool · see `docs/compat.md`
 - [mid] P2 Design: `docs/design.md`
-- [mid] P3 CI and guards: `claude plugin validate .` plus lint (not `--strict` until the root `CLAUDE.md` warning and what an install ships are settled, `docs/plan.md` §7)
+- [mid] P3 CI and guards: `claude plugin validate .` plus lint (`--strict` on `plugin/`)
 
 ## Waiting on the user
 
@@ -19,9 +19,9 @@
 
 ## Status
 
-- Plugin `kds` 0.0.1 on GitHub (`main`) · 0.0.2 committed locally, not pushed · `/kds:kds-help` works in Claude Code and `agy`, local and GitHub installs (`docs/compat.md`)
-- This machine: Claude Code uses the local install (repo in place); `agy` has a GitHub copy
-- `claude plugin validate .` passes with 2 warnings (root `CLAUDE.md`, no icon); `--strict` fails on them
+- Plugin `kds` 0.0.1 on GitHub (`main`, root layout) · 0.0.2 committed locally, not pushed: review fixes + plugin moved to `plugin/` (D18) · `/kds:kds-help` works in Claude Code and `agy`, local and GitHub installs (`docs/compat.md`)
+- This machine: Claude Code uses the local install (`plugin/` in place); `agy` has a copy from the local folder (0.0.2)
+- `claude plugin validate .` (marketplace) and `claude plugin validate plugin --strict` pass
 - Tools on the first machine: Claude Code 2.1.346, `agy` 1.5.30, Codex not installed
 
 ## Log

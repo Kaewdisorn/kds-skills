@@ -54,13 +54,17 @@ agy plugin uninstall kds
 agy plugin install https://github.com/Kaewdisorn/kds-skills
 ```
 
-Check with `agy plugin list`, then run `/kds:kds-help` (`/kds-help` does not work). `agy plugin validate` reports an error for this layout; `install` still works.
+`agy` reads the marketplace and installs only the `plugin/` folder (tested). Check with `agy plugin list`, then run `/kds:kds-help` (`/kds-help` does not work).
 
 In Git Bash, set `MSYS_NO_PATHCONV=1` before passing a `/command` to `agy -p`, or the leading `/` turns into a Windows path.
 
 ### Codex
 
 Not tested yet: Codex is expected to read `.claude-plugin/`, but no install has been tried.
+
+## Repo layout
+
+The plugin that gets installed is [plugin/](plugin/). The rest (`docs/`, `.kds/`, `AGENTS.md`) is for developing it and is not installed.
 
 ## License
 
