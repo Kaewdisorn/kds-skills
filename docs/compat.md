@@ -12,7 +12,7 @@
 
 ### Claude Code
 
-- `claude plugin validate .` checks the marketplace: passes · `claude plugin validate plugin --strict` passes (ran) · the only remaining note is "no icon", which matters only for a directory listing.
+- `claude plugin validate .` checks the marketplace: passes · `claude plugin validate plugin --strict` passes (ran) · directory catalog checks (non-failing without `--profile directory`) note `README_TRIVIAL` (26 words < 40) and `ICON_MISSING`.
 - Headless (`claude -p`) from a folder outside the plugin: reading the plugin's own files needs permission. `allowed-tools: Read` in the skill frontmatter fixes it (ran). Other tools ignore the field.
 - Update a GitHub install: `claude plugin marketplace update kds-skills` first, then `claude plugin update kds@kds-skills`, then restart. `plugin update` alone says "already at the latest version" because the marketplace copy is stale (ran, 0.0.1 → 0.0.2). Old versions stay in the cache folder.
 - The tool's own version is not visible to the skill; it reports "unknown".
@@ -42,4 +42,4 @@
 ## Not tested yet
 
 - Codex.
-- Write-permission modes (`acceptEdits`, `auto`, `--sandbox`), worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), and multi-turn/long autonomous worker runs (needed for D16, P5).
+- Write-permission modes (`acceptEdits`, `auto`, `--sandbox`), worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, and multi-turn/long autonomous worker runs (needed for D16, P5).

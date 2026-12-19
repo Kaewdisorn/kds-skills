@@ -70,7 +70,8 @@ plugin/             shipped (D18)
   adapters/         index.md  claude.md  codex.md  agy.md
   references/       state-format.md  setup-repo.md
   LICENSE  README.md
-guards/             hooks/  check script  ci/
+.github/workflows/ ci.yml
+guards/             check.py  allowlist.txt  README.md  hooks/
 tests/              lint/  evals/
 docs/               plan.md  design.md  compat.md  prior-art.md
 .kds/               this repo's own state
@@ -89,11 +90,11 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 | --- | --- | --- | --- |
 | P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume and `agy` timeout done (`docs/compat.md`) · left: Codex · write-mode, worktree/background and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
 | P4 Core | hard | `kds-setup` and `kds-mode` with the `lead` playbook, `store: repo` · `kds-help` reports the store and the task in progress | a fresh repo goes from install to a closed session in each installed P1 tool (Codex once installed) |
-| P5 Hand-off | hard | needs the P1 subagent and long-run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
+| P5 Hand-off | hard | needs the P1 write-mode and long autonomous run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
 | P6 Engineering | hard | read the source skills in full, then write `plan`, `architecture`, `implement`, `debug`, `review`, `pr` (D15) | each playbook used on one real task |
 | P7 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
 | P8 Evals | mid | 5–10 real tasks, with no plugin / with plugin · measure done-when passed, user corrections, tokens, right playbook picked | a results table in `tests/evals/` |
 
 ## 7. Open questions
 
-- None currently open (previous questions resolved in [design.md](design.md) §11). Post-P5 options: Copilot / Gemini CLI adapters, optional `kds-mode` user-config playbook.
+- None open. Post-P5 options: Copilot / Gemini CLI adapters, optional `kds-mode` user-config playbook.

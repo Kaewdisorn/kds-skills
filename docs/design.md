@@ -2,7 +2,7 @@
 
 > Status: approved 2026-12-20 (P2) · aligned with [plan.md](plan.md) (D1–D18) and [compat.md](compat.md) (`kds` 0.0.2, 2026-12-20)
 
-This document specifies how `kds` works before P3 (CI and guards) and P4–P5 (core plugin and hand-off) are built. Claims about tool behaviour carry the evidence tags from `AGENTS.md` (`read`, `ran`, `live`, or `not tested`).
+This document specifies how `kds` works before P4–P5 (core plugin and hand-off) are built. Claims about tool behaviour carry the evidence tags from `AGENTS.md` (`read`, `ran`, `live`, or `not tested`).
 
 ---
 
@@ -32,15 +32,15 @@ plugin/
     agy.md
   references/
     state-format.md          # shared state & config contract
-    setup-repo.md            # shared setup steps (see §11 Q2)
+    setup-repo.md            # shared setup steps (§8, §11)
   LICENSE
   README.md
 ```
 
 Relative lookup rules:
 - Plugin manifest: `../../.claude-plugin/plugin.json` (verified in Claude Code and `agy`, `ran`).
-- Tool adapter index and file: `../../adapters/index.md` then `../../adapters/<file>` (`not tested` with `claude plugin validate plugin --strict` and `agy plugin install`; verify in P3/P4).
-- Shared references: `../../references/<file>.md` (reachable from all three skills without duplicating text; `not tested` for strict validate/install — verify in P3/P4).
+- Tool adapter index and file: `../../adapters/index.md` then `../../adapters/<file>` (`not tested` with `claude plugin validate plugin --strict` and `agy plugin install`; verify in P4).
+- Shared references: `../../references/<file>.md` (reachable from all three skills without duplicating text; `not tested` for strict validate/install — verify in P4).
 - Playbooks inside `kds-mode`: `playbooks/<name>.md` and `worker.md` relative to `kds-mode/SKILL.md`.
 
 Tool names appear only inside `plugin/adapters/`, never in skills, playbooks or references (D5). Tool-specific frontmatter fields ignored by other tools (e.g. `allowed-tools: Read`) are allowed per D5 and recorded in `docs/compat.md`. Note: shipped `plugin/skills/kds-help/SKILL.md` currently includes inline tool-name examples (line 14); clean that up in P4.
@@ -54,7 +54,7 @@ Tool names appear only inside `plugin/adapters/`, never in skills, playbooks or 
 ### Routing steps
 
 1. Resolve config and state store (`repo` or `vault:…`). If `store: vault:…` is missing, stop and ask (D8).
-2. If the repo has no `.kds/` and the user starts a session, follow `../../references/setup-repo.md` (ask before creating files — see §11 Q2).
+2. If the repo has no `.kds/` and the user starts a session, follow `../../references/setup-repo.md` (ask before creating files — see §8).
 3. Match the user's request:
    - Session start / "continue" / no task named → `playbooks/lead.md`.
    - Pause / hand off / wrap up → `playbooks/handoff.md`.
@@ -289,27 +289,16 @@ How a skill selects its adapter:
 
 ---
 
-## 10. Guard list (P3 CI and optional `guards/`)
+## 10. Guards and CI (implemented in P3)
 
-CI runs on every push/PR to `main`; `guards/` ships the same core checks as optional git hooks so any agent tool hits the same gate.
+Checks live in [guards/check.py](../guards/check.py) (zero-dependency Python 3.9+), optional local hooks in `guards/hooks/` (usage: [guards/README.md](../guards/README.md)), and CI in `.github/workflows/ci.yml` (`checks` and `validate` jobs, green on `main`, `live`).
 
-| Check | CI | Optional hook | What it enforces |
-| --- | --- | --- | --- |
-| Marketplace validate | yes | `pre-push` | `claude plugin validate .` passes |
-| Plugin strict validate | yes | `pre-push` | `claude plugin validate plugin --strict` passes |
-| Manifest & layout sync | yes | `pre-commit` | `plugin/.claude-plugin/plugin.json` `skills` matches `plugin/skills/*`; no symlinks in `plugin/` (D4) |
-| Frontmatter lint | yes | `pre-commit` | User-invoked skills have `name`, `description`, `disable-model-invocation: true`, `kds-` prefix (D2) |
-| Relative link check | yes | `pre-commit` | Markdown links and `../../` paths inside `plugin/` resolve within `plugin/` |
-| Size caps | yes | warn only | Initial draft caps: `SKILL.md` ≤120 lines, playbook ≤150 lines, `.kds/state.md` ≤80 lines |
-| D13 secret & private-data scan | yes | `pre-commit` | Secrets/tokens, private IPv4 ranges, absolute user paths (`/Users/`, `/home/`, `C:\Users\`), known private strings — with explicit allowlist for test fixtures |
-| State format check | yes | `pre-commit` | Required headings in `.kds/state.md` (when present) |
-| Version-bump check | yes (PR/diff) | `pre-push` | Changes under `plugin/` or `.claude-plugin/marketplace.json` require `version` bump in `plugin/.claude-plugin/plugin.json` |
-| Commit message check | no | `commit-msg` | Single-line conventional commit (scope optional), allowing `wip` for pause commits (D16, §6); no body, no `Co-Authored-By:` or attribution lines |
-| Force-push / branch guard | no | `pre-push` | Block force push to `main` (documentation reminder; hooks are opt-in) |
-
-Notes:
-- Running `claude plugin validate` in unauthenticated headless CI is `not tested` (verify in P3). Optional `pre-push` hooks should warn and skip those checks if `claude` is not installed on the machine.
-- D13 scan: run on staged files in `pre-commit` and tracked repo files in CI. Keep regex rules simple and auditable (shell/Python with zero extra dependencies).
+Do not duplicate check details here; update `guards/check.py` and `guards/README.md` directly when changing rules. Key invariants kept across CI and hooks:
+- `plugin/.claude-plugin/plugin.json` `skills` matches `plugin/skills/`; no symlinks (D4); hook scripts keep mode `100755`.
+- Relative links and `../../` paths inside `plugin/` stay inside `plugin/`; frontmatter has `name`, `description`, `disable-model-invocation: true`, `kds-` prefix (D2, D10).
+- D13 scan runs on tracked files in CI and staged blobs in `pre-commit` (allowlist: `guards/allowlist.txt`).
+- Shipped changes (`plugin/`, `.claude-plugin/marketplace.json`) require a semver version bump in `plugin/.claude-plugin/plugin.json` (`--base-ref` / `--head-ref`).
+- `commit-msg` allows `wip:` pause commits (D16, §6) and rejects bodies/attribution lines; `pre-push` blocks force pushes and deleting `main`.
 
 ---
 
