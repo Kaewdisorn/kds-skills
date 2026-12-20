@@ -23,6 +23,7 @@ Answer in the user's language; write repo files in English. Every path below is 
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
 - A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: "plan first" always plans and "no plan" never does; otherwise several steps, files or layers, or work that will span sessions → `playbooks/plan.md`, and one or two files with an obvious approach → no plan. No plan → open the matching task playbook. Either way copy the playbook's steps into the todo list first. Playbooks here, in `playbooks/`: Session pickup, Pause safely, Plan (`plan.md`), Bug fix (`bug-fix.md`, something is broken), Feature (`feature.md`, new behaviour), Refactoring (`refactoring.md`, same behaviour, new structure), Investigation (`investigation.md`, a question; read-only), Interrogate (`interrogate.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
 - "review", "interrogate", "challenge this", "find blind spots" → `playbooks/interrogate.md`.
+- A question ("how does X work", "why is it like this", "which option") with no change asked → `playbooks/investigation.md`, read-only and never planned.
 - "new task" mid-session → route again; never carry the previous playbook on.
 - Ambiguous → offer at most 3 readings and ask once.
 
