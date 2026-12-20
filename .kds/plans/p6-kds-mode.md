@@ -57,7 +57,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] c. E2E on cheap models in a throwaway repo: a 3-slice task → grill round → answers → plan file → OK → slice 1 done and ticked → a new session goes on with slice 2 · Claude Code; `agy` for pickup of the plan
     - [x] d. review by `agy:gemini-4-neon-high` to `pass`
   - done: Claude Code on sonnet medium (`ran`): a one-file task was not planned (rule) · "plan first" → one grill round of 8 questions → "all yes" → plan file, state pointer, stop for OK → "go" → slice 1 with a just-in-time breakdown, ticked, stopped → new session found slice 2 via `git log` and asked for the go → on go built slice 2 but did not tick it, since its shell check was denied (correct) · `agy` picked up the same plan at slice 2 (`ran`) · found: slices cut by layer; the rule was rewritten and a rerun gave vertical slices · review: 12 findings (2 blockers: no-shell and failed-verify handling, horizontal slices) → 1 nit → fixed, `pass`
-- [ ] 5. Task playbooks `feature`, `refactoring`, `investigation`: one task each worked to done-when in the test repo
+- [x] 5. Task playbooks `feature`, `refactoring`, `investigation`: one task each worked to done-when in the test repo
   - waits on: 2, 3
   - verify: `verify:` and a panel review
   - breakdown:
@@ -66,7 +66,8 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] c. `playbooks/investigation.md` from pstack `investigation` (read-only, cited answer or tradeoffs table, `git log`/`git blame` for "why")
     - [x] d. `kds-mode` route and playbook list; `NOTICE`
     - [x] e. E2E on cheap models in one throwaway repo: a feature via a worker on the `feature, refactoring` line, a refactoring held by a pin, an investigation that edits nothing · Claude Code; `agy` for the investigation
-    - [ ] f. review by `agy:gemini-4-neon-high` to `pass`
+    - [x] f. review by `agy:gemini-4-neon-high` to `pass`
+  - done: sonnet medium in one throwaway repo (`ran`): feature by a sonnet worker from the `feature, refactoring` line, red then green, main chat reran tests (USD 0.36) · refactoring with the pin committed first, behaviour kept, one edge case reported; main chat did the edit itself (delegation now stated up front) (USD 0.16) · investigation on Claude Code and `agy`: cited answer, no edits, HEAD unchanged (USD 0.13) · found: Claude Code's own commit trailer can win over the skill's rule (adapter quirk) · review: 13 findings → 1 nit → fixed, `pass`
 - [ ] 6. Long runs and hand-off: `autonomous-run`, `figure-it-out`, `decisions.md`, `opening-a-pr`; "run until done" works to the end and stops only for irreversible steps
   - waits on: 4, 5
   - verify: the decision log and commits
