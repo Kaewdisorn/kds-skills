@@ -35,11 +35,12 @@ For each tool, run its `list_models` action. A tool that is not installed, not s
 - `medium — high reasoning`
 - `small — medium reasoning`
 
-**(b) Apply it, seat by seat.** Start from the defaults; on a rerun keep any role the user changed (another tool, model, list or `inherit-parent`). A budget step is `large` 0, `medium` 1, `small` 2, on `xhigh > high > medium > low`, never above `xhigh` or below `low`. Work out each value, and each seat of a panel, on its own:
+**(b) Apply it, seat by seat.** Start from the defaults; on a rerun keep any role the user changed (another tool, model, effort, list or `inherit-parent`). A file with no `budget` line counts as `large`. A budget step is `large` 0, `medium` 1, `small` 2, on `xhigh > high > medium > low`, never above `xhigh` or below `low`. Work out each value, and each seat of a panel, on its own:
 
 - A default value or seat, or a file value equal to the default lowered by the file's budget: its target is the default's effort lowered by the new budget's steps.
 - Any other value or seat from the file (the user changed it): keep its effort when the budget stays the same; when it changes, move it by the difference in steps between the old and new budget (`medium` → `small` lowers one step, `small` → `large` raises two). This keeps reruns from lowering it again.
-- A seat marked `unavailable` in step 3: leave it unchanged.
+- A panel seat marked `unavailable` in step 3: leave it unchanged.
+- A single-value role whose tool is `unavailable`: mark it `needs a choice` (it cannot be skipped at run time, and its default may be on the same tool).
 
 Then set each value to its target:
 
@@ -49,11 +50,11 @@ Then set each value to its target:
 
 **(c) Confirm by call.** Run the adapter's one-line check (prompt: `Reply with the single word ok.`) once for each distinct model in the mapped values, skipping `unavailable` seats and `inherit-parent`. Say how many calls you will run before running them. A call that succeeds marks the model `confirmed`; a call that fails marks every value using it `needs a choice` and says why. If shell commands are denied, say so and mark those models `unconfirmed`. `inherit-parent` is always valid.
 
-**(d) Show and confirm.** Show every role with its value and a status: `confirmed`, `unconfirmed`, `needs a choice`, or `unavailable` (its tool cannot be reached). List each line step 1 dropped and each value it replaced. Ask whether to accept as is or change roles; offer every step 3 candidate at `xhigh` or below, plus `inherit-parent`. Run the step (c) check on any model the user newly picks before accepting it. A panel role (`interrogate reviewers`) is a comma list with one seat per entry; it should span at least two model families. For an `unavailable` seat, ask whether to keep it for later (it is skipped at run time with one line) or remove it.
+**(d) Show and confirm.** Show every role with its value and a status: `confirmed`, `unconfirmed`, `needs a choice`, or `unavailable` (its tool cannot be reached). List each line step 1 dropped and each value it replaced. Ask whether to accept as is or change roles; offer every step 3 candidate at `xhigh` or below, plus `inherit-parent`. Run the step (c) check on any model the user newly picks before accepting it. A panel role (`interrogate reviewers`) is a comma list with one seat per entry; it should span at least two model families. For an `unavailable` panel seat, ask whether to keep it for later (it is skipped at run time with one line) or remove it. A single-value role marked `needs a choice` must get an available model or `inherit-parent` before writing.
 
 ### 5. Validate
 
-Every value written is `confirmed`, or `unconfirmed` and accepted by the user in step 4(d), and at `xhigh` or below. Exempt from this check: `inherit-parent`, and an `unavailable` seat the user chose to keep. Count the panel's families without its `unavailable` seats, kept or not: fewer than two gets a one-line warning. If a chosen value fails, go back to step 4(d).
+Every value written is `confirmed`, or `unconfirmed` and accepted by the user in step 4(d), and at `xhigh` or below. Exempt from this check: `inherit-parent`, and an `unavailable` panel seat the user chose to keep. A single-value role is never written `unavailable` or `needs a choice`. Count the panel's families without its `unavailable` seats, kept or not: fewer than two gets a one-line warning. If a chosen value fails, go back to step 4(d).
 
 ### 6. Write the file
 
