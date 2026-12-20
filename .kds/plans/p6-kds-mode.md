@@ -34,7 +34,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] b. `kds-mode` **Workers** section from `poteto-mode` Subagents: kickoff line, model from the role line (fallbacks), the main chat reviews every diff, fresh worker per round, no-subagent fallback
     - [x] c. `playbooks/bug-fix.md` from pstack `bug-fix` + mattpocock `diagnosing-bugs` feedback loop; `NOTICE` gets mattpocock
     - [x] d. adapters: `spawn_subagent` says how to pass a model (and effort) to a worker
-    - [ ] e. E2E: a seeded bug in a throwaway repo, fixed by a worker that read `worker.md`; failing test before the fix in git; `verify:` green · Claude Code and `agy`
+    - [x] e. E2E: a seeded bug in a throwaway repo, fixed by a worker that read `worker.md`; failing test before the fix in git; `verify:` green · Claude Code and `agy`
     - [ ] f. review by `agy:gemini-4-neon-high` to `pass`
 - [ ] 3. Review panel (`interrogate`): the slice 2 diff is reviewed by an `agy` seat run headless; findings and verdict in the set format
   - waits on: 2
