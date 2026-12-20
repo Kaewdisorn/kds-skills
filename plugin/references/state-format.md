@@ -57,7 +57,8 @@ Append a short section per session or milestone:
 
 ### Optional files (created on demand)
 
-- **`resume.md`** — temporary pause note while a task is paused mid-flight (`task`, `branch`, `last_commit`, `done_when`, `verified`, `unverified`, `next_step`, `blockers`).
+- **`plans/<task>.md`** — one per planned task: `## Goal` with done-when, `## Decisions`, then `## Slices`, each `- [ ] <what it demos>` with `waits on:` and `verify:` lines; a slice's breakdown is written under it only when it starts; a finished slice is ticked `- [x]` with its evidence and commit. Kept after the task ends.
+- **`resume.md`** — pause note while a task is paused mid-flight (`task`, `branch`, `last_commit`, `done_when`, `verified`, `unverified`, `next_step`, `blockers`, `key files`); deleted when the task is done.
 - **`decisions.md`** — append-only markdown table for non-obvious autonomous choices during long runs: `| ts | task | decision | why | evidence | result |`.
 
 ## Config format and keys (D9)

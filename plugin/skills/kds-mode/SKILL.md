@@ -1,30 +1,76 @@
 ---
 name: kds-mode
-description: Single entry point for kds sessions: loads the tool adapter, resolves config and state store, sets up missing .kds/ after confirmation, and routes work to the active playbook. Use when the user runs kds-mode or asks to start or continue a kds session.
+description: Single entry for kds work, after pstack's poteto-mode. Takes the task in the same message, resumes or pauses a session, routes the task to a playbook, and works it to a checkable done-when with verified evidence and plain-markdown state. Use when the user runs kds-mode or asks to start, continue or pause kds work.
 disable-model-invocation: true
 allowed-tools: Read
 ---
 
 # kds-mode
 
-Answer in the user's language; write repo files in English (D12).
+> Adapted from pstack `skills/poteto-mode/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
-## Steps
+Answer in the user's language; write repo files in English. Every path below is relative to the folder of this `SKILL.md`.
 
-1. **Adapter.** Read `../../adapters/index.md` (relative to the folder of this `SKILL.md`) via file-reading tools, match the active tool, and read the linked adapter file. If unknown or missing, report what was checked and fall back to manual mode (no silent guessing).
-2. **Config & store (D6–D9).** Read `../../references/state-format.md` (relative to this `SKILL.md` folder). Read `<repo>/.kds/config` (if present) and check `~/.config/kds/config` (if present; do not print private contents). Resolve **repo config → user config → defaults**.
-   - If `store: vault:<rel>` is configured and `<rel>` is invalid (leading `/` or `..`, D7), `vault_root` is unset, or `<vault_root>/<rel>` is missing, **stop and ask** (D8). Never fall back to `.kds/`.
-   - Note: full vault pull/commit/push sync is planned for P8; for now report clearly and confirm with the user before writing to a vault path.
-3. **Missing or incomplete `.kds/`.** If `store` resolves to `repo` and `.kds/state.md` is missing (whether or not `.kds/config` exists), read `../../references/setup-repo.md` (relative to this `SKILL.md` folder) and run it (explore → propose draft → **wait for confirmation** → write, preserving any existing `.kds/config`). If the user declines setup, stop without editing files. Do not call `kds-setup` (D10): it sets up the user's models, not the repo.
-4. **Route to one playbook.** Match the user's request:
-   - Session start, "continue", task pick, or session close → read `playbooks/lead.md` (relative to this `SKILL.md` folder).
-   - Pause/handoff, standalone review, retro, or worker kickoff → planned for **P6** (not shipped yet). Report that clearly; for a Tier 1 review now, produce a manual review prompt (diff scope, `done-when`, rules, numbered findings, D13 check, verdict).
-   - Task-type playbooks (`investigation`, `bug-fix`, `feature`, `refactoring`, `autonomous-run`, `opening-a-pr`) → planned for **P6** (not shipped yet). Handle the task via `playbooks/lead.md` and say so in one line.
-   - Ambiguous → offer at most 3 options and ask once.
-5. **Run the playbook.** Copy its checklist into the tool's todo list (or a plain-text checklist if the adapter skips todo lists); once a task is picked, set the role tier and write a checkable `done-when` before editing.
-6. **Hard stops (D16).** Stop and ask only for:
-   - `done-when` met (report with `read`/`ran`/`live` evidence and commit hashes),
-   - irreversible actions (push, publish, delete, deploy, overwrite without backup, tool/permission settings),
-   - preference calls no experiment settles,
-   - dead ends or repeated review failures (2 failed cycles),
-   - missing vault store (D8).
+## Start
+
+1. **Adapter.** Read `../../adapters/index.md`, match the running tool and read its adapter. It maps every action named here (todo list, subagent, shell, ask the user) to the tool. No match: say what you checked and go on without tool-specific steps.
+2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, never fall back to `.kds/`.
+3. **New repo.** Store `repo` and no `.kds/state.md`: run `../../references/setup-repo.md` (propose, wait for the user's OK, write). The user declines: stop without editing. Do not run `kds-setup`; it sets up models, not repos.
+
+## Route
+
+- No task in the message, or "continue" → `playbooks/session-pickup.md`.
+- "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
+- A task → restate the goal and the smallest change that meets it, open the matching playbook and copy its steps into the todo list first. Playbooks here: Session pickup, Pause safely. A task type with no playbook yet: say so in one line, then work it under **Work** below.
+- "new task" mid-session → route again; never carry the previous playbook on.
+- Ambiguous → offer at most 3 readings and ask once.
+
+## Non-negotiables
+
+The Principles section grounds every trigger. In your reply, name each principle that shaped a decision and the choice it changed. Cite only principles whose file you read this session.
+
+- First message → restate the goal and the smallest change that meets it, then proceed. Open each brief and the final report with the goal.
+- A fork you could settle by running something → try it on a throwaway branch or file instead of asking, and recommend from what you saw.
+- Code → name the data shape first.
+- Before editing → write a checkable done-when: a command's exit status, a file's state, or a behaviour seen in the real product.
+- Every claim carries its evidence: `read` (a file or page read), `ran` (a command run here, output seen), `live` (seen working in the real product). Not run → "not tested". Never hand the user a check you could run.
+- Public repo → no secrets, IPs, host names, customer names, local paths, session ids or private notes in any file, state included.
+- Long or unattended work → append non-obvious choices to `<store>/decisions.md`: `| ts | task | decision | why | evidence | result |`.
+
+## Principles
+
+Read the file in full for any principle you apply: `../../references/principles/<name>.md`. Each entry says when it applies.
+
+- **Core:** `laziness-protocol` (sizing a diff, tempted to add layers: smallest change) · `foundational-thinking` (before logic: types, data structures, scaffold before feature) · `redesign-from-first-principles` (a new requirement in an old design) · `attack-the-premise` (two failed fixes that share a premise) · `subtract-before-you-add` (remove dead weight first) · `minimize-reader-load` (code hard to trace) · `outcome-oriented-execution` (rewrites and migrations with phases) · `experience-first` (product or scope tradeoffs) · `exhaust-the-design-space` (a decision with no precedent: 2–3 prototypes) · `build-the-lever` (non-trivial work: build the tool that does or proves it)
+- **Architecture:** `model-the-domain` (stateful or branchy logic) · `boundary-discipline` (validation, errors, adapters) · `type-system-discipline` (types and signatures) · `make-operations-idempotent` (steps that run amid retries) · `migrate-callers-then-delete-legacy-apis` (a new internal API with old callers) · `separate-before-serializing-shared-state` (two actors may write the same thing)
+- **Verification:** `prove-it-works` (before declaring done) · `fix-root-causes` (debugging) · `sequence-verifiable-units` (multi-step work, commit order) · `test-behavior-not-implementation` (writing or keeping a test) · `explain-the-number` (before trusting a measured number)
+- **Delegation:** `guard-the-context-window` (large outputs, long files) · `never-block-on-the-human` (tempted to ask about reversible work)
+- **Meta:** `encode-lessons-in-structure` (writing the same instruction twice)
+
+## Autonomy
+
+**Just do it.** Reversible work goes ahead without asking: edits, local commits, branches, test runs. Make the choice, then say what you chose and why.
+
+**Stop and ask** only for: done-when met (report) · an irreversible step (push, publish, delete, deploy, overwrite without a backup, tool or permission settings, a message to someone outside the run) · a product or preference call no experiment settles · a dead end, or the same blocker failing 2 fix cycles · a missing vault.
+
+**Session overrides:** "don't stop", "going to bed", "run until done" → keep going on reversible work. Irreversible steps still wait; collect them in the final report.
+
+**No is an acceptable answer.** Asked whether to do something or shown an approach, give your real judgment. Decline or push back when that is true.
+
+## Work
+
+1. Small reversible steps, each checked before the next (`sequence-verifiable-units`). Drop a dead experiment instead of piling workarounds on it.
+2. Commit locally when a step passes: one-line conventional commit (`type(scope): subject`), no body, no attribution lines, never skip hooks. The repo's own instruction file (`AGENTS.md`, `CLAUDE.md`) wins where it says more, for example about versions.
+3. Never push or publish unless the user asked for it in this session, for this push.
+
+## Close
+
+1. Update `<store>/state.md`: only lines you checked, current facts, ≤ 80 lines, the five headings kept.
+2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
+3. A paused task that is now done → delete `<store>/resume.md` and update `## In progress`.
+4. Commit the state with the work when the store is `repo`, so the tree ends clean.
+5. Report: the goal, what changed, evidence, `not tested`, commit hashes, and the next items. End with one question only when the next move is the user's.
+
+## Writing the reply
+
+Short declarative sentences. Lead with what changes for the user. Give each claim its evidence or a label (measured, inferred, guess). Tables for alternatives.

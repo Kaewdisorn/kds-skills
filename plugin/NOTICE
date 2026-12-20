@@ -3,7 +3,12 @@ its source path on its first lines. Their licenses follow.
 
 --------------------------------------------------------------------------------
 pstack — https://github.com/cursor/plugins/tree/main/pstack
-Adapted in: skills/kds-setup/SKILL.md (from skills/setup-pstack/SKILL.md)
+Adapted in:
+- skills/kds-setup/SKILL.md (from skills/setup-pstack/SKILL.md)
+- skills/kds-mode/SKILL.md (from skills/poteto-mode/SKILL.md)
+- skills/kds-mode/playbooks/session-pickup.md, pause-safely.md
+  (from skills/poteto-mode/playbooks/)
+- references/principles/<name>.md (from skills/principle-<name>/SKILL.md)
 --------------------------------------------------------------------------------
 
 MIT License
