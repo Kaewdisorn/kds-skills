@@ -23,7 +23,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] b. `kds-mode/SKILL.md` rewritten from `poteto-mode`: non-negotiables, principles index, autonomy (D16), routing (`docs/design.md` §3), close steps, reply rules · ≤120 lines
     - [x] c. `playbooks/session-pickup.md` and `playbooks/pause-safely.md` adapted: the trail is the state store and `git log`, not a transcript
     - [x] d. `lead.md` removed · `references/state-format.md` gets `plans/` · `NOTICE` lists the adapted files
-    - [ ] e. E2E in a throwaway repo: no task → `## Next`; "pause" → `wip:` commit + `resume.md`; new session → resumes · Claude Code and `agy`
+    - [x] e. E2E in a throwaway repo: no task → `## Next`; "pause" → `wip:` commit + `resume.md`; new session → resumes · Claude Code and `agy`
     - [ ] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
 - [ ] 2. Bug fix with a worker: a seeded bug in the test repo is fixed by a worker that read `worker.md` first, model from the `bug-fix` line; `verify:` passes; the main chat reviews the diff
   - waits on: 1
