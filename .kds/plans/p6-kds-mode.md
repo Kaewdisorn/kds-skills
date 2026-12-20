@@ -26,7 +26,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] e. E2E in a throwaway repo: no task → `## Next`; "pause" → `wip:` commit + `resume.md`; new session → resumes · Claude Code and `agy`
     - [x] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
   - done: Claude Code headless (`ran`): no task → `## Next`; pause → `wip:` commit, `resume.md`, state and log committed, clean tree; new session → resumed from `next_step`, finished, deleted `resume.md` · `agy` headless (`ran`): same three, but no shell, so no commits and git state `not tested` (reported, not guessed); first turn still needs `continue` · review: 10 findings → 0, `pass` in round 2 · commits `3454cba`..`fix(kds-mode): apply slice 1 review round 1`
-- [ ] 2. Bug fix with a worker: a seeded bug in the test repo is fixed by a worker that read `worker.md` first, model from the `bug-fix` line; `verify:` passes; the main chat reviews the diff
+- [x] 2. Bug fix with a worker: a seeded bug in the test repo is fixed by a worker that read `worker.md` first, model from the `bug-fix` line; `verify:` passes; the main chat reviews the diff
   - waits on: 1
   - verify: the test repo's `verify:`
   - breakdown:
@@ -35,7 +35,8 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] c. `playbooks/bug-fix.md` from pstack `bug-fix` + mattpocock `diagnosing-bugs` feedback loop; `NOTICE` gets mattpocock
     - [x] d. adapters: `spawn_subagent` says how to pass a model (and effort) to a worker
     - [x] e. E2E: a seeded bug in a throwaway repo, fixed by a worker that read `worker.md`; failing test before the fix in git; `verify:` green · Claude Code and `agy`
-    - [ ] f. review by `agy:gemini-4-neon-high` to `pass`
+    - [x] f. review by `agy:gemini-4-neon-high` to `pass`
+  - done: Claude Code headless (`ran`): a `general-purpose` worker with `model: opus` (the `bug-fix` default) read `worker.md` first, test commit before fix commit, tests pass, main chat reran the test itself · `agy` headless (`ran`): a `self` subagent read `worker.md` and fixed it, no commits (no shell, reported) · found and fixed: a worker used a search tool on `SKILL.md` and was denied · review: 11 findings → 0, `pass` in round 2
 - [ ] 3. Review panel (`interrogate`): the slice 2 diff is reviewed by an `agy` seat run headless; findings and verdict in the set format
   - waits on: 2
   - verify: a real review from the other tool
