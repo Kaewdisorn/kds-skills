@@ -15,7 +15,7 @@
 | `run_shell` | Interactive shell tool; **auto-denied in headless `-p`** (`ran`). Skills run headless must use file-reading tools only. A headless prompt (a review, a worker brief) must say up front that shell commands are unavailable and the needed input (e.g. a diff) is in a named file: otherwise the first turn can end empty after the denied command and need a second turn (`ran`). |
 | `todo_list` | Built-in step/todo list if available; otherwise skip with a plain-text markdown checklist. |
 | `ask_user` | Direct question to the user (interactive). Never ask inside a spawned worker. |
-| `spawn_subagent` | `invoke_subagent` (`research` confirmed via `--output-format stream-json` under `--mode plan`, `ran`). `agy agents` is empty without custom agents (`ran`). |
+| `spawn_subagent` | `invoke_subagent` (`research` confirmed via `--output-format stream-json` under `--mode plan`, `ran`). `agy agents` is empty without custom agents (`ran`). Choosing a model for a subagent and a subagent that edits files are `not tested`: spawn with no model. |
 | `background_or_worktree` | Not verified (`not tested`); skip automatic worktree creation and note in one line. |
 | `list_models` | `agy models` prints one `<slug>\t<label>` line per model; the effort is part of the slug (e.g. `gemini-4-neon-xhigh`, `claude-opus-5-5-high`) (`ran`). Needs a shell: in headless `-p` ask the operator to run it and paste the list. |
 | `run_other_tool` | Non-interactive `agy` in `plan` mode (see §3): a read-only review or a one-line model check. |
