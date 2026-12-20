@@ -10,7 +10,6 @@
 
 - [hard] P6 `kds-mode`: rewrite from `poteto-mode` (D15, D16, D20, `docs/design.md` §2–§4)
 - [tiny] P7 `kds-help`: rewrite from `poteto-help`
-- [tiny] P5 leftover: one interactive (`live`) `kds-setup` run by the user (a headless test cannot answer the tool's own permission prompts)
 - [mid] P1 Compatibility (rest): Codex · `auto`/`--sandbox`, worktree/background, `--effort`, long runs · one tool calling another headless (`docs/compat.md`)
 
 ## Waiting on the user
