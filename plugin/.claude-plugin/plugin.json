@@ -1,6 +1,6 @@
 {
   "name": "kds",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Portable agent-skills plugin for working with AI agents across sessions, machines and tools: kds-mode entry (sets up a repo's .kds/), kds-setup per-user models and budget, kds-help status, tool adapters and plain-markdown state.",
   "author": { "name": "Nane" },
   "homepage": "https://github.com/Kaewdisorn/kds-skills",
