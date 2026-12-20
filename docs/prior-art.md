@@ -1,6 +1,6 @@
 # Prior art
 
-> Ideas taken from other packs, all written new · read this for P6 (engineering playbooks); `docs/plan.md` keeps only the rule
+> Ideas taken from other packs, all written new · read this for P6 (engineering playbooks); `docs/plan.md` keeps only the rule · full copies of both sources: `ref/`
 
 ## Ideas taken
 

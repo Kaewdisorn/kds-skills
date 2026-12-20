@@ -1,3 +1,5 @@
 # D13 scan allowlist (one entry per line)
 # Format: <repo-relative-path>[:<rule-name>]  # reason
 # Keep this file minimal; never allowlist real secrets, IPs or local paths.
+ref/pstack/docs/harness/claude-code.md:local-user-path  # third-party reference, placeholder example path, not real
+ref/pstack/skills/recall/SKILL.md:local-user-path  # third-party reference, placeholder example path, not real

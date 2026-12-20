@@ -55,7 +55,7 @@ Non-goals:
 
 ## 4. Prior art
 
-Ideas from pstack and mattpocock/skills (both MIT), written new: `docs/prior-art.md`. If any text is ever copied, keep its MIT notice.
+Ideas from pstack and mattpocock/skills (both MIT), written new: `docs/prior-art.md`. Unchanged copies of both live in `ref/` (`ref/README.md`). If any text is ever copied, keep its MIT notice.
 
 ## 5. Layout (target)
 
@@ -74,6 +74,7 @@ plugin/             shipped (D18)
 guards/             check.py  allowlist.txt  README.md  hooks/
 tests/              lint/  evals/
 docs/               plan.md  design.md  compat.md  prior-art.md
+ref/                pstack/  mattpocock-skills/  (third-party reference, not shipped)
 .kds/               this repo's own state
 CHANGELOG.md  LICENSE  README.md  AGENTS.md  CLAUDE.md
 ```
