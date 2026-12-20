@@ -9,6 +9,7 @@ Adapted in:
 - skills/kds-mode/worker.md (from skills/poteto-mode/worker.md)
 - skills/kds-mode/playbooks/session-pickup.md, pause-safely.md, bug-fix.md
   (from skills/poteto-mode/playbooks/)
+- skills/kds-mode/playbooks/interrogate.md (from skills/interrogate/SKILL.md)
 - references/principles/<name>.md (from skills/principle-<name>/SKILL.md)
 --------------------------------------------------------------------------------
 

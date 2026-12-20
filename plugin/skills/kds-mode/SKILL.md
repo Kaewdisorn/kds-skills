@@ -21,7 +21,8 @@ Answer in the user's language; write repo files in English. Every path below is 
 
 - No task in the message, or "continue" → `playbooks/session-pickup.md`.
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
-- A task → restate the goal and the smallest change that meets it, open the matching playbook and copy its steps into the todo list first. Playbooks here: Session pickup, Pause safely, Bug fix (`playbooks/bug-fix.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
+- A task → restate the goal and the smallest change that meets it, open the matching playbook and copy its steps into the todo list first. Playbooks here: Session pickup, Pause safely, Bug fix (`playbooks/bug-fix.md`), Interrogate (`playbooks/interrogate.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
+- "review", "interrogate", "challenge this", "find blind spots" → `playbooks/interrogate.md`.
 - "new task" mid-session → route again; never carry the previous playbook on.
 - Ambiguous → offer at most 3 readings and ask once.
 
@@ -31,7 +32,7 @@ The Principles section grounds every trigger. In your reply, name each principle
 
 - First message → restate the goal and the smallest change that meets it, then proceed. Open each brief and the final report with the goal.
 - A fork you could settle by running something → try it on a throwaway branch or file instead of asking, and recommend from what you saw.
-- Code → name the data shape first.
+- Code → name the data shape first. A contested design or a risky diff → **Interrogate** before close.
 - Before editing → write a checkable done-when: a command's exit status, a file's state, or a behaviour seen in the real product.
 - Every claim carries its evidence: `read` (a file or page read), `ran` (a command run here, output seen), `live` (seen working in the real product). Not run → "not tested". Never hand the user a check you could run.
 - Public repo → no secrets, IPs, host names, customer names, local paths, session ids or private notes in any file, state included.

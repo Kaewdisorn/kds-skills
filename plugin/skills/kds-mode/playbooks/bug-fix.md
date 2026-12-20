@@ -14,6 +14,7 @@ Be scientific. Every shipped line traces to runtime evidence. Belt-and-suspender
 4. **Plan and delegate the fix.** Remove every tagged debug line first. Kick off a worker with a specific scope: the files, the root cause with its evidence, the loop command, the commit order (step 6: the failing test at its seam, seen red, committed first, then the fix on top; or no test, with the reason), and done-when = the loop passes and `verify:` passes (when set; else the repo's test suite). A fix that crosses a function boundary → name the data shape and the boundary in the kickoff.
 5. **Verify on the same surface.** Review the worker's diff yourself. Rerun the original loop: it now passes. Run `verify:` (when set; else the repo's test suite). "Inconclusive" or the wrong surface is not a pass; say so. Unit tests show branch behaviour, not bug absence. Search the diff for the debug tag: none left.
 6. **Check the commit order.** With a cheap local test at a correct seam, the failing test lands first and the fix on top (`sequence-verifiable-units`): check it in `git log`. Skip the test when it would be expensive, integration-heavy or would test the wrong seam, and say why.
-7. **Close** (kds-mode **Close**). Push or open a PR only when the user asks.
+7. **Interrogate** when the fix touches shared code, a boundary or more than one caller (`playbooks/interrogate.md`); a one-line local fix with a red-then-green loop may skip it, saying why. Fix verified findings with a fresh worker, then run it again.
+8. **Close** (kds-mode **Close**). Push or open a PR only when the user asks.
 
 **Reply:** what was broken, the root cause, the fix, how you verified it. Paste the redacted failing-then-passing loop output verbatim.
