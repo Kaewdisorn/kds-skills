@@ -1,6 +1,6 @@
 # Repo setup flow
 
-Shared once-per-repo setup steps loaded by both `kds-setup` and `kds-mode` (when `.kds/` is missing). Respects D10: neither skill calls the other. Format details: [state-format.md](state-format.md).
+Once-per-repo setup, run by `kds-mode` when the repo's store is `repo` and `.kds/state.md` is missing. `kds-setup` does not use this file: it sets up the user's models (D21). Format details: [state-format.md](state-format.md).
 
 Always follow **explore → propose draft → wait for user confirmation → write**. Never overwrite existing files silently.
 
@@ -16,9 +16,8 @@ Always follow **explore → propose draft → wait for user confirmation → wri
 2. **Ask / propose draft.** Ask once and present the exact files to create or touch:
    - **Store choice:**
      - `repo` (default) — state stored in `<repo>/.kds/`
-     - `vault:<relative-path>` — state stored in `<vault_root>/<relative-path>/` (must not start with `/` or contain `..`; full vault pull/commit/push sync is planned for P7)
+     - `vault:<relative-path>` — state stored in `<vault_root>/<relative-path>/` (must not start with `/` or contain `..`; full vault pull/commit/push sync is planned for P8)
    - **Public or private repo?** (default: treat as public — apply D13 rules).
-   - **Optional `reviewer` setting** (`auto` default, or `manual`).
    - **Instruction file pointer proposals** (only for files that need creating or updating — never overwrite existing content):
      - If `AGENTS.md` is missing: propose creating a short one pointing sessions to read `<store>/state.md` at start and update it + `log/<YYYY-MM-DD>.md` at close.
      - If `AGENTS.md` exists without that pointer: propose adding those lines.
@@ -32,11 +31,11 @@ Always follow **explore → propose draft → wait for user confirmation → wri
      - Create `.kds/config` only if absent and a non-default key is set (or if the user wants `store: repo` stated explicitly); never overwrite an existing `.kds/config`.
    - If **`store: vault:<relative-path>`**:
      - First validate `<relative-path>` (reject leading `/` or `..`, D7) and verify `vault_root` in `~/.config/kds/config` and `<vault_root>/<relative-path>` exist. If invalid or missing, **stop and ask** (D8) without writing anything. Never fall back to `.kds/` and never edit `~/.config/kds/config` without explicit permission.
-     - Once validated, create **only** `.kds/config` containing `store: vault:<relative-path>` (and optional `reviewer:`). Do **not** create `.kds/state.md` or `.kds/log/` in the repo.
+     - Once validated, create **only** `.kds/config` containing `store: vault:<relative-path>`. Do **not** create `.kds/state.md` or `.kds/log/` in the repo.
    - Apply any confirmed `AGENTS.md` / `CLAUDE.md` pointer additions or creations.
 
 4. **Optional post-setup notes (do not block, do not auto-run).**
-   - If `~/.config/kds/config` does not exist, print one optional line: defaults use `inherit` model/effort and alternate-tool review; `vault_root`, `budget`, or model/effort overrides can be set in `~/.config/kds/config`.
+   - If `~/.config/kds/config` does not exist, print one optional line: run `kds-setup` once to pick the budget and a model per role; until then the defaults apply.
    - If `guards/hooks/` exists in the repo, recommend enabling `git config core.hooksPath guards/hooks` — **ask before running** (changing repo git settings, D16).
 
 5. **Report.** List files created/updated, current store, and remind the user that nothing was committed or pushed yet (ask before committing if they want an immediate setup commit).

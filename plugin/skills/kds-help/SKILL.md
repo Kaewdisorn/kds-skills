@@ -24,8 +24,8 @@ Answer in the user's language. Read only: use file-reading tools, run no shell c
 | Command | What it does | Status |
 | --- | --- | --- |
 | `kds-help` | This report | available |
-| `kds-setup` | Set up the current repo once (writes `.kds/`) | available |
-| `kds-mode` | Start a session, pick a task, work it to done | available |
+| `kds-setup` | Once per user: budget and a model per role (writes `~/.config/kds/config`), and this repo's proof command | available |
+| `kds-mode` | Start a session, pick a task, work it to done; sets up `.kds/` in a new repo | available |
 
 ## Reply format
 

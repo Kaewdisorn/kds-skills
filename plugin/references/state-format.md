@@ -1,6 +1,6 @@
 # State and config format
 
-Shared contract loaded by `kds-setup` and `kds-mode` (and followed by `kds-help`). Plain markdown only — no wikilinks or tool-specific syntax (D12).
+Shared contract loaded by `kds-mode` and `kds-setup` (and followed by `kds-help`). Plain markdown only — no wikilinks or tool-specific syntax (D12).
 
 ## Store locations (D6–D8)
 
@@ -70,14 +70,11 @@ Resolution order: **repo `.kds/config` → user `~/.config/kds/config` → defau
 | --- | --- | --- | --- |
 | `store` | repo | `repo` \| `vault:<relative-path>` | `repo` |
 | `vault_root` | user only | directory path (required only when `store: vault:…`) | unset |
-| `reviewer` | repo or user | `auto` \| `manual` \| `<tool>` | `auto` (falls back to `manual`) |
-| `review_tier_default` | repo or user | `0` \| `1` \| `2` | `1` |
-| `budget` | user only | `large` \| `medium` \| `small` (lowers effort by 0 / 1 / 2 steps from role defaults on `xhigh > high > medium > low`) | unset (inherit) |
-| `reviewer_tool` | user only | adapter key from `../adapters/index.md` | alternate tool |
-| `reviewer_model`, `worker_model` | user only | tool-specific model ID (overrides `budget`) | unset (inherit) |
-| `reviewer_effort`, `worker_effort` | user only | `xhigh` \| `high` \| `medium` \| `low` (overrides `budget`) | unset (inherit) |
+| `verify` | repo | the command (or short how-to) that proves this repo's behaviour; offered by `kds-setup` | unset |
+| `budget` | user only | `large` \| `medium` \| `small` (role default efforts lowered 0 / 1 / 2 steps on `xhigh > high > medium > low`) | `large` |
+| role lines | user only | `feature, refactoring`, `bug-fix`, `judgment and prose`, `swarm workers`, `interrogate reviewers`: `<tool>:<model>[:<effort>]`, a comma list for the panel, or `inherit-parent` | the defaults in `kds-setup` |
 
-When unset, `lead` and `worker` inherit the active session's model and effort; `reviewer` invokes an alternate tool's default (never silently inheriting the maker's model) or falls back to manual hand-off.
+`kds-setup` writes the user keys. The main chat has no line: it runs on the model the user picked in the tool.
 
 ## Public-repo rule (D13)
 

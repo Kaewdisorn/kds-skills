@@ -12,8 +12,8 @@ Run a normal `kds` session from start to close: pick a task, write a checkable `
 
 ## Role tier
 
-- Default: **Tier 0** for tiny, easily reversible edits (typos, minor docs/state tweaks) or **Tier 1** for non-trivial code, package/plugin files, manifests, scripts/CI/guards, or architecture docs (respecting `review_tier_default` and `reviewer` from config).
-- Never silently downgrade a Tier 1 task. Until automated cross-tool review ships in P5, when review is required emit a self-contained manual review prompt (changed files/diff scope, `done-when`, rules including D13, numbered findings format, verdict) and stop unless the user explicitly opts out.
+- Default: **Tier 0** for tiny, easily reversible edits (typos, minor docs/state tweaks) or **Tier 1** for non-trivial code, package/plugin files, manifests, scripts/CI/guards, or architecture docs.
+- Never silently downgrade a Tier 1 task. Until the review panel ships in P6, when review is required emit a self-contained manual review prompt (changed files/diff scope, `done-when`, rules including D13, numbered findings format, verdict) and stop unless the user explicitly opts out.
 - Record any user decision to skip review in the daily log.
 
 ## Steps
@@ -28,7 +28,7 @@ Run a normal `kds` session from start to close: pick a task, write a checkable `
 5. Make small, reversible changes. Make minor reversible choices without asking and note why for the log.
 6. Verify each claim with concrete evidence: `read` (file/page read), `ran` (command/test output seen), or `live` (seen working in the real product). Anything not run is reported as `not tested`.
 7. Check D13 (public repos): no secrets, tokens, IPs, host names, customer names, local paths, session IDs or private notes in any file.
-8. **Tier 1 review (when required by tier/`review_tier_default`, unless the user explicitly opts out):** emit the self-contained manual review prompt and stop until findings are pasted back (log any explicit opt-out). Fix accepted findings and re-verify before closing.
+8. **Tier 1 review (when required by tier, unless the user explicitly opts out):** emit the self-contained manual review prompt and stop until findings are pasted back (log any explicit opt-out). Fix accepted findings and re-verify before closing.
 
 ### Close
 9. Update `<store>/state.md`: only lines checked; current facts only (not history); keep ≤80 lines and preserve all five required headings.
