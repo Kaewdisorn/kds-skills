@@ -18,7 +18,8 @@
 | `ask_user` | Direct question to the user (interactive). Never ask inside a spawned worker. |
 | `spawn_subagent` | `Agent` tool (`Explore` tested foreground and background under `--permission-mode plan`, `ran`). Custom `--agents` is `not tested`. |
 | `background_or_worktree` | `--bg` / `claude agents` and `-w`/`--worktree` seen in `--help` (`not tested`). |
-| `headless_review` | Non-interactive `claude -p` in `plan` mode (see §3). |
+| `list_models` | No listing command: the models are the aliases `opus`, `sonnet`, `haiku`, `fable` (the same four the `Agent` tool takes), or a full model name (`read`). Listed is not available: confirm each with the model check in §3. |
+| `run_other_tool` | Non-interactive `claude -p` in `plan` mode (see §3): a read-only review or a one-line model check. |
 
 ## 3. Headless invocation templates
 
@@ -28,15 +29,21 @@ Read-only review (tested flags, `ran`):
 claude -p --permission-mode plan --permission-prompts none --output-format json "<review prompt>" < /dev/null
 ```
 
+Model check, one line (`ran`): `is_error: false` and a `modelUsage` key means the model is available · `is_error: true` means it is not, and `result` says why (e.g. `fable`: usage credits needed):
+
+```sh
+claude -p --model <alias> --output-format json "Reply with the single word ok." < /dev/null
+```
+
 Optional resume and model overrides:
 - Resume a prior run: add `--resume <session_id>` (`ran`).
-- Model / effort overrides (only when set in `~/.config/kds/config`): `--model <model>`, `--effort <level>` (`--effort` per model is `not tested`).
+- Model / effort from a role line `claude:<model>:<effort>` in `~/.config/kds/config`: `--model <model>`, `--effort <effort>` (`--effort` takes `low`, `medium`, `high`, `xhigh`, `max` (`read`); its effect is `not tested`).
 - Timeout: no verified built-in flag (`not tested`); wrap with the caller's timeout.
 - Output fields to inspect (`--output-format json`, `ran`): `session_id`, `result`, `subagent_stats`, `permission_denials`, `terminal_reason`, `total_cost_usd`, `num_turns`, `modelUsage`.
 
 Quirks (`ran`):
 - Redirect stdin (`< /dev/null`) in scripts to avoid a ~3 s wait warning.
-- Check `modelUsage` instead of assuming a `--model` alias maps literally (`--model haiku` reported `claude-sonnet-5-5` on the test machine).
+- Check `modelUsage` instead of assuming a `--model` alias maps literally: once `--model haiku` reported `claude-sonnet-5-5`; on 2026-12-20 `opus`, `sonnet`, `haiku` reported `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`.
 
 ## 4. Permission & safety limits
 
@@ -48,5 +55,5 @@ Quirks (`ran`):
 
 - Headless shell-tool execution and write-permission modes (`acceptEdits`, `auto`).
 - Background sessions (`--bg`, `claude agents`), worktree isolation (`--worktree`), custom `--agents`.
-- `--effort` behaviour per model and built-in timeout control.
-- Long multi-turn autonomous worker runs (D16, P5).
+- `--effort` behaviour per model, effort for an `Agent` subagent (the tool takes a model, not an effort), and built-in timeout control.
+- Long multi-turn autonomous worker runs (D16, P6).

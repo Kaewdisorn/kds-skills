@@ -17,11 +17,12 @@
 | `ask_user` | `not tested` |
 | `spawn_subagent` | `not tested` |
 | `background_or_worktree` | `not tested` |
-| `headless_review` | `not tested` (fallback: manual review hand-off) |
+| `list_models` | `not tested` (fallback: ask the operator to paste the model names; mark them `unconfirmed`) |
+| `run_other_tool` | `not tested` (fallback: a seat on Codex is `unavailable`; a review falls back to the manual review prompt) |
 
 ## 3. Headless invocation templates
 
-`not tested` — use manual review hand-off until Codex is installed and verified in P1.
+`not tested` — no model check and no headless review until Codex is installed and verified in P1.
 
 ## 4. Permission & safety limits
 
@@ -30,4 +31,4 @@
 
 ## 5. Untested / gaps
 
-- Everything: install, command name, `.claude-plugin/` loading (including `adapters/` and `references/`), update behaviour, `allowed-tools`, subagents, resume, timeout, model/effort flags, and autonomous runs.
+- Everything: install, command name, `.claude-plugin/` loading (including `adapters/` and `references/`), update behaviour, `allowed-tools`, subagents, resume, timeout, model listing and model/effort flags, and autonomous runs.
