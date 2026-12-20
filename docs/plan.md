@@ -92,7 +92,7 @@ The redesign goes one command at a time. Each phase ends in a commit the user ha
 | P7 `kds-help` | tiny | rewrite from `poteto-help`: find what the operator wants, answer that part, hand back a prompt to type | asked "which playbook for X" on two tools, gives the right prompt |
 | P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, long autonomous runs · one tool calling another headless as a panel seat | `docs/compat.md` covers each with evidence |
 | P8 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
-| P9 Evals | mid | 5–10 real tasks, with no plugin / with plugin · measure done-when passed, operator corrections, tokens, right playbook picked | a results table in `tests/evals/` |
+| P9 Evals | mid | 5–10 real tasks, with no plugin / with plugin, and with the main chat on two reasoning levels (it has no config line, D20) · measure done-when passed, operator corrections, tokens, right playbook picked | a results table in `tests/evals/` |
 
 ## 7. Open questions
 
