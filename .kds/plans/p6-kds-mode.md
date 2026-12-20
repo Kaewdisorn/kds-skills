@@ -51,6 +51,11 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
 - [ ] 4. Plan playbook: a 3-slice task is grilled, planned in `plans/<task>.md`, approved, slice 1 done; a new session goes on with slice 2
   - waits on: 1
   - verify: the plan file and `git log`
+  - breakdown:
+    - [ ] a. `playbooks/plan.md` from pstack `multi-phase-plan` + `figure-it-out` loop and mattpocock `grilling` + `to-tickets`: skip check, ground, grill rounds, the plan file, OK before any slice, then run slice by slice with a just-in-time breakdown
+    - [ ] b. `kds-mode` routes by the D22 rule (plan or not, said aloud); `session-pickup` hands a plan to the plan playbook's run section; `state-format.md` plan format matches
+    - [ ] c. E2E on cheap models in a throwaway repo: a 3-slice task → grill round → answers → plan file → OK → slice 1 done and ticked → a new session goes on with slice 2 · Claude Code; `agy` for pickup of the plan
+    - [ ] d. review by `agy:gemini-4-neon-high` to `pass`
 - [ ] 5. Task playbooks `feature`, `refactoring`, `investigation`: one task each worked to done-when in the test repo
   - waits on: 2, 3
   - verify: `verify:` and a panel review
