@@ -43,7 +43,7 @@ Optional resume and model overrides:
 
 Quirks (`ran`):
 - Redirect stdin (`< /dev/null`) in scripts to avoid a ~3 s wait warning.
-- Check `modelUsage` instead of assuming a `--model` alias maps literally: once `--model haiku` reported `claude-sonnet-5-5`; on 2026-12-20 `opus`, `sonnet`, `haiku` reported `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`.
+- Check `modelUsage` instead of assuming a `--model` alias maps literally: the same alias can map differently from run to run (on 2026-12-20 `--model haiku` reported `claude-haiku-5-5` in one run and `claude-sonnet-5-5` in a later one), so check it on every call; a full name (e.g. `claude-haiku-5-5`) is the way to pin it.
 
 ## 4. Permission & safety limits
 
