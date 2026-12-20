@@ -61,11 +61,11 @@ Read the file in full for any principle you apply: `../../references/principles/
 
 A playbook step that delegates starts a worker with the adapter's `spawn_subagent`. You own the playbook, the todo list and every worker.
 
-- **Kickoff.** The first line is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. Then the goal and the fields `worker.md` lists: `task`, `done-when`, `scope`, `out of scope`, `branch`, `checks to run`. Point at files; do not paste them.
-- **Model.** The playbook names its role line. Take the value from `~/.config/kds/config`, else the default: `claude:opus:xhigh` for `feature, refactoring`, `bug-fix` and `judgment and prose`, `claude:sonnet:high` for `swarm workers`. Pass the model (and the effort, where the adapter can) only when its tool is the running tool. `inherit-parent`, a value on another tool, `needs a choice`, or a model the tool rejects → spawn with no model (the running model) and say so in the reply. Verification and trivial mechanical edits use `swarm workers`.
+- **Kickoff.** The first line is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. Then the goal and the fields `worker.md` lists: `task`, `done-when`, `scope`, `out of scope`, `branch`, `checks to run`. Point at files; do not paste them. No shell here → say so up front in the kickoff, and give a done-when the worker can check without one.
+- **Model.** The playbook names its role line. Take the value from `~/.config/kds/config`, else the default: `claude:opus:xhigh` for `feature, refactoring`, `bug-fix` and `judgment and prose`, `claude:sonnet:high` for `swarm workers`. Pass the model, and the effort, only where the adapter's `spawn_subagent` says it can and the value's tool is the running tool. `inherit-parent`, a value on another tool, `needs a choice`, an adapter that cannot pass a model, or a model the tool rejects → spawn with no model (the running model) and say so in the reply. Verification and trivial mechanical edits use `swarm workers`.
 - **Review.** Read the worker's diff yourself and check its `checks` before you trust them. Write your own summary; its report is input, not proof.
 - **Fresh by default.** A fix round, a retry or the next item goes to a fresh worker with the original kickoff, every later instruction, and the prior worker's result. Resume one only when the work lives in it (uncommitted changes, a running process).
-- **No subagents** (the adapter says `skip`) → do the work yourself, still review the diff as a separate step, and say so.
+- **No subagents** (no subagent tool, or the adapter says `skip` or `not tested`) → do the work yourself, still review the diff as a separate step, and say so.
 
 ## Work
 

@@ -16,7 +16,7 @@
 | `run_shell` | Built-in shell tool; in headless `-p` a command runs only when `--allowedTools` allows it (e.g. `"Bash(git *)"`), otherwise it is denied (`ran`). |
 | `todo_list` | Built-in task/todo list tool; skip with a plain-text markdown checklist if unavailable. |
 | `ask_user` | Direct question to the user (interactive). Never ask inside a spawned worker. |
-| `spawn_subagent` | `Agent` tool (`Explore` tested foreground and background under `--permission-mode plan`, `ran`). A worker that edits files: `subagent_type: general-purpose`; `model` takes an alias (`opus`, `sonnet`, `haiku`, `fable`) from the role line; the tool takes no effort, so the role's effort is dropped (`read`). Custom `--agents` is `not tested`. |
+| `spawn_subagent` | `Agent` tool (`Explore` tested foreground and background under `--permission-mode plan`, `ran`). A worker that edits files: `subagent_type: general-purpose` with `model: opus` read `worker.md` and fixed a seeded bug (`ran`) · `model` takes an alias (`opus`, `sonnet`, `haiku`, `fable`) and no effort, so the role's effort is dropped (`read`) · a full model name is `not tested`: rejected → omit `model`. Custom `--agents` is `not tested`. |
 | `background_or_worktree` | `--bg` / `claude agents` and `-w`/`--worktree` seen in `--help` (`not tested`). |
 | `list_models` | No listing command: the models are the aliases `opus`, `sonnet`, `haiku`, `fable` (the same four the `Agent` tool takes), or a full model name (`read`). Listed is not available: confirm each with the model check in §3. |
 | `run_other_tool` | Non-interactive `claude -p` in `plan` mode (see §3): a read-only review or a one-line model check. |

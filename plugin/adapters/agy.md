@@ -55,4 +55,5 @@ Quirks (`ran`):
 
 - `--sandbox` and `--input-format stream-json` in headless `-p`.
 - What `--effort` changes, and whether a `--model` slug is honoured (the output does not report the model).
+- Choosing a model for an `invoke_subagent` worker.
 - Long multi-turn autonomous worker runs (D16, P6).
