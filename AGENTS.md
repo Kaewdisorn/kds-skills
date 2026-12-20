@@ -5,7 +5,7 @@ A portable agent-skills plugin (`kds`) for Claude Code, Codex and Antigravity th
 ## Start of every session
 
 1. `git pull` · fails → tell the user, never force or reset
-2. Read `.kds/state.md` (what is in progress, next, waiting on the user) and `docs/plan.md` (what this repo is, decisions D1–D21, phases)
+2. Read `.kds/state.md` (what is in progress, next, waiting on the user) and `docs/plan.md` (what this repo is, decisions D1–D22, phases)
 3. Tell the user the top `## Next` items and `## Waiting on the user`, then wait for a pick · if the user's first message already asks for something, do that instead of waiting
 
 ## End of every session

@@ -8,7 +8,7 @@
 
 ## Next
 
-- [hard] P6 `kds-mode`: rewrite from `poteto-mode` (D15, D16, D20, `docs/design.md` §2–§4)
+- [hard] P6 `kds-mode`: rewrite from `poteto-mode` (D15, D16, D20, D22 `plan` playbook, `docs/design.md` §2–§4, §6)
 - [tiny] P7 `kds-help`: rewrite from `poteto-help`
 - [mid] P1 Compatibility (rest): Codex · `auto`/`--sandbox`, worktree/background, `--effort`, long runs · one tool calling another headless (`docs/compat.md`)
 
