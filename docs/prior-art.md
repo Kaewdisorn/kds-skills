@@ -26,7 +26,8 @@
 | one `.claude-plugin/` manifest read by several tools | D3 | done in `0.1.0` |
 | version kept in sync by a script | `guards/check.py` version bump check | done |
 | `to-tickets` | slices in the `plan` playbook (D22) | adapt · "what can I demo" per slice, expand–contract for wide refactors |
-| `tdd`, `diagnosing-bugs`, `to-spec`, `grill-with-docs` | engineering steps in kds playbooks (D15) | adapt where pstack has no match |
+| `grilling` (via `grill-me`, `grill-with-docs`) | first step of the `plan` playbook (D22) | adapt · rounds over the decision frontier, recommended answers, facts looked up · ADRs and glossary (`domain-modeling`) left out for now |
+| `tdd`, `diagnosing-bugs`, `to-spec` | engineering steps in kds playbooks (D15) | adapt where pstack has no match |
 
 ## Ours, in neither
 

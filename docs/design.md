@@ -58,7 +58,7 @@ Panel seats:
 
 1. Resolve config and store (§5). Missing vault → stop and ask (D8). Store `repo` with no `.kds/state.md` → run `references/setup-repo.md` (propose, wait for confirmation, write).
 2. No task in the message, or "continue" → `session-pickup`: read the state store, re-verify the claims it relies on (branch, last check), show `## Next` and `## Waiting on the user`. `## In progress` names a plan → open it, take the first unticked slice, check it against `git log`, break that slice down and go on.
-3. A task in the message → restate the goal and the smallest change that meets it. Decide whether to plan (D22): several steps, files or layers, work that continues across sessions, or "plan first" → `plan` playbook, then stop for the operator's OK · 1–2 files with an obvious approach, or "no plan" → no plan · say which and why. Then match a playbook by task type (D15), copy its steps into the todo list, write a checkable done-when, and work. No playbook fits, or the work is large or unattended → `figure-it-out`.
+3. A task in the message → restate the goal and the smallest change that meets it. Decide whether to plan (D22): several steps, files or layers, work that continues across sessions, or "plan first" → `plan` playbook: grill first (skippable, say why), then write the plan and stop for the operator's OK · 1–2 files with an obvious approach, or "no plan" → no plan · say which and why. Then match a playbook by task type (D15), copy its steps into the todo list, write a checkable done-when, and work. No playbook fits, or the work is large or unattended → `figure-it-out`.
 4. "new task" → match again; never carry on the previous playbook.
 5. A prompt can carry: the goal, the done check, the proof wanted, what is already known, real constraints ("repro first", "don't change code yet"). None is required.
 
@@ -142,7 +142,7 @@ Plain markdown (D12). `<store>` is `<repo>/.kds/` (`store: repo`) or `<vault_roo
 
 - `state.md` — current facts only, ≤ 80 lines, headings `## In progress`, `## Next` (size tags `[tiny]`/`[mid]`/`[hard]`), `## Waiting on the user`, `## Status`, `## Log`
 - `log/<YYYY-MM-DD>.md` — append-only: what was done, evidence, decisions, what is left
-- `plans/<task>.md` — one per planned task (D22): `## Goal` with done-when, then `## Slices`, each `- [ ] <what it demos>` with `waits on:` and `verify:` lines · a slice's breakdown is written under it when it starts · ticked `- [x]` with evidence and the commit · kept after the task ends
+- `plans/<task>.md` — one per planned task (D22): `## Goal` with done-when, `## Decisions` (the grill's answers, so a new session does not ask again), then `## Slices`, each `- [ ] <what it demos>` with `waits on:` and `verify:` lines · a slice's breakdown is written under it when it starts · ticked `- [x]` with evidence and the commit · kept after the task ends
 - `resume.md` — only while a task is paused (§4)
 - `decisions.md` — optional decision log (§4)
 
