@@ -2,6 +2,8 @@
 
 > Adapted from pstack `skills/principle-minimize-reader-load/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
+**When and what:** Apply when reviewing or shaping code that's hard to trace. Count layers between question and answer, and hidden state in the reader's head; collapse one-caller wrappers and shrink mutable scope.
+
 Reader load is the work a reader must do to understand code. It has two independent axes: layers to trace between the question and the answer, and hidden or mutable state to hold in their head. Guard both.
 
 - Collapse layers that only forward: wrappers with one caller, adapters with no second implementation, pass-through methods. Inline them.

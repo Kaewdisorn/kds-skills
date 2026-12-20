@@ -2,6 +2,8 @@
 
 > Adapted from pstack `skills/principle-attack-the-premise/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
+**When and what:** Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it.
+
 When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes.
 
 - Write the premise down: the one sentence every failed fix assumed.

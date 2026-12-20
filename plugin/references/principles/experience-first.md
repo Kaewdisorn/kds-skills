@@ -2,6 +2,8 @@
 
 > Adapted from pstack `skills/principle-experience-first/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
+**When and what:** Apply when product, UX, or feature-scope tradeoffs come up. Choose user delight over implementation convenience; ship fewer polished features over more rough ones.
+
 When implementation convenience conflicts with user delight, choose delight.
 
 - Every feature, control, and option must be justified

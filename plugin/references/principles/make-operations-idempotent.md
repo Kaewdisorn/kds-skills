@@ -2,6 +2,8 @@
 
 > Adapted from pstack `skills/principle-make-operations-idempotent/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
+**When and what:** Apply when designing commands, lifecycle steps, or processing loops that run amid crashes, restarts, and retries. Converge to the same end state regardless of partial prior runs.
+
 Design every state-changing operation to converge to the correct state however many times it runs and wherever the previous run stopped.
 
 Derive each step from the state that exists, not from what the previous run meant to do. Read the current state, compare it to the goal, and apply only the difference.

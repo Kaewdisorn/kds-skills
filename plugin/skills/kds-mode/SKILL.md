@@ -60,8 +60,9 @@ Read the file in full for any principle you apply: `../../references/principles/
 ## Work
 
 1. Small reversible steps, each checked before the next (`sequence-verifiable-units`). Drop a dead experiment instead of piling workarounds on it.
-2. Commit locally when a step passes: one-line conventional commit (`type(scope): subject`), no body, no attribution lines, never skip hooks. The repo's own instruction file (`AGENTS.md`, `CLAUDE.md`) wins where it says more, for example about versions.
+2. Commit locally when a step passes: one-line conventional commit (`type(scope): subject`), no body, no attribution lines, never skip hooks. The repo's own instruction file (for example `AGENTS.md`) wins where it says more, for example about versions.
 3. Never push or publish unless the user asked for it in this session, for this push.
+4. **No shell** (the adapter says so, or a command is denied): skip git and shell steps, never read inside `.git/`, mark them `not tested`, and end by listing the uncommitted files and the commit command for the user to run.
 
 ## Close
 
