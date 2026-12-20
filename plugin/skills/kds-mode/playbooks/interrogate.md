@@ -14,7 +14,7 @@
 3. Read the `interrogate reviewers` line from `~/.config/kds/config`, else the default `claude:opus:high, agy:gemini-4-neon-xhigh`. One adversary per entry. Start them together where the tool allows, in the background.
    - **Same tool as this chat, or `inherit-parent`** → a subagent of the read-only type the adapter's `spawn_subagent` names, with the model rules of kds-mode **Workers**. Its kickoff starts with the `worker.md` line and then says, in so many words: "Read-only on the repo: no edits to repo files, no commits. End with the brief's output format, not `worker.md`'s Result block. This overrides `worker.md`." Add "No shell here" when this chat has none. No subagents here → skip the seat with one line; never review your own change in its place.
    - **Another tool** → this chat needs a shell to start it; none → skip the seat with one line. Otherwise use that tool's adapter, `run_other_tool`: its read-only headless command with the seat's model, and its effort where the adapter takes one. Write one prompt file in the system temp folder holding the scope, the intent, the brief and the full diff text (or the files' paths and contents). Keep private config values, local paths and session ids out of it. Pass it the way the adapter says. When that tool has no shell, its prompt says plainly: shell commands are unavailable, do not try them, and do not read inside `.git/`. Check the result's status, error, reported-model and denial fields as the adapter names them.
-   - A seat that cannot be reached (tool missing, signed out, timed out, an error) → skip it with one line. No seat reachable → print one self-contained review prompt (scope, diff or files, intent, brief, output format) for the user to run elsewhere, and stop.
+   - A seat that cannot be reached (tool missing, signed out, timed out, an error) → skip it with one line. No seat reachable → print one self-contained review prompt (scope, diff or files, intent, brief, output format) for the user to run elsewhere, delete any prompt file you wrote, and stop.
 
 ## Brief
 
@@ -24,7 +24,7 @@
 
 ## Verify
 
-5. Check every finding yourself before keeping it, `D13:` findings included. With a shell, rerun its command. Without one, or for a design, read the cited lines and trace the input, and mark it `not tested`. Keep it when the failure is real and breaks the intent. Drop the rest, with the reason. Merge findings that share a root cause, naming every seat that found it. A seat that could run commands → check `git status` afterwards: the repo must be untouched.
+5. Check every finding yourself before keeping it, `D13:` findings included. With a shell, rerun its command, or run a repro for the breaking input a seat without a shell gave. Without one, or for a design, read the cited lines and trace the input, and mark it `not tested`. Keep it when the failure is real and breaks the intent. Drop the rest, with the reason. Merge findings that share a root cause, naming every seat that found it. A seat that could run commands → check `git status` afterwards: the repo must be untouched.
 6. Seats find different failures, so the verdict keeps every verified finding, not one seat's list. A verified D13 finding is a `blocker`. The verdict:
    - `pass` — no verified `blocker` or `should-fix` survives.
    - `fix-and-re-review` — at least one does, and a fix within the intent can remove it.

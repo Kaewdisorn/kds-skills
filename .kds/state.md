@@ -4,7 +4,7 @@
 
 ## In progress
 
-- plan: `.kds/plans/p6-kds-mode.md`, slices 1–2 of 7 done, slice 3 next (review panel)
+- plan: `.kds/plans/p6-kds-mode.md`, slices 1–3 of 7 done, slice 4 next (plan playbook)
 
 ## Next
 
@@ -18,7 +18,7 @@
 
 ## Status
 
-- Plugin `kds` `0.2.0` on GitHub (`main`): `kds-setup` rewritten after `setup-pstack` (P5 done; E2E `ran` on Claude Code and `agy`; review by `agy:gemini-4-neon-high` passed after 5 rounds) · on `main` (unreleased, not pushed): `kds-mode` rewritten after `poteto-mode` with pickup, pause, workers and bug fix (P6 slices 1–2); `kds-help` still the older design until P7
+- Plugin `kds` `0.2.0` on GitHub (`main`): `kds-setup` rewritten after `setup-pstack` (P5 done; E2E `ran` on Claude Code and `agy`; review by `agy:gemini-4-neon-high` passed after 5 rounds) · on `main` (unreleased, not pushed): `kds-mode` rewritten after `poteto-mode` with pickup, pause, workers, bug fix and review panel (P6 slices 1–3); `kds-help` still the older design until P7
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - This machine: Claude Code uses the local install (`plugin/` in place); `agy` has the local clone installed (unreleased P6 work); `guards/hooks` enabled on this clone (`live`)
 - `claude plugin validate .`, `claude plugin validate plugin --strict` (`ICON_MISSING` notice only), and `guards/check.py --all` pass
@@ -28,4 +28,4 @@
 
 - `log/2026-12-19.md` — research and decisions that led to the first plan
 - `log/2026-12-20.md` — P0–P4 (`0.1.0` shipped) · `ref/` copies · redesign after pstack (D19–D21) · P5 `kds-setup` (`0.2.0`)
-- `log/2026-12-21.md` — P6 slices 1–2 (`kds-mode` entry, pickup, pause, workers, bug fix)
+- `log/2026-12-21.md` — P6 slices 1–3 (`kds-mode` entry, pickup, pause, workers, bug fix, review panel)

@@ -38,7 +38,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] e. E2E: a seeded bug in a throwaway repo, fixed by a worker that read `worker.md`; failing test before the fix in git; `verify:` green · Claude Code and `agy`
     - [x] f. review by `agy:gemini-4-neon-high` to `pass`
   - done: Claude Code headless (`ran`): a `general-purpose` worker with `model: opus` (the `bug-fix` default) read `worker.md` first, test commit before fix commit, tests pass, main chat reran the test itself · `agy` headless (`ran`): a `self` subagent read `worker.md` and fixed it, no commits (no shell, reported) · found and fixed: a worker used a search tool on `SKILL.md` and was denied · review: 11 findings → 0, `pass` in round 2
-- [ ] 3. Review panel (`interrogate`): the slice 2 diff is reviewed by an `agy` seat run headless; findings and verdict in the set format
+- [x] 3. Review panel (`interrogate`): the slice 2 diff is reviewed by an `agy` seat run headless; findings and verdict in the set format
   - waits on: 2
   - verify: a real review from the other tool
   - breakdown:
@@ -46,7 +46,8 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] b. seats: same tool → read-only subagent; another tool → `run_other_tool` headless read-only, diff embedded in the prompt (no shell or `.git/` there); unreachable → one line; none → a prompt for the operator
     - [x] c. `kds-mode`: route "review", "interrogate", "challenge this" and contested designs to it; `bug-fix` offers it before close
     - [x] d. E2E on cheap models: interrogate the slice 2 fix (plus a planted flaw) with seats `claude:sonnet:medium, agy:gemini-4-neon-low`; both seats report; a finding is verified or dropped with a reason · Claude Code main chat; `agy` main chat with a Claude seat
-    - [ ] e. review by `agy:gemini-4-neon-high` to `pass`
+    - [x] e. review by `agy:gemini-4-neon-high` to `pass`
+  - done: Claude Code main chat on sonnet (`ran`, USD 0.47): a sonnet subagent seat and an `agy` neon-low seat run headless both found a planted bug, the main chat reran it; the long prompt on the command line was refused, now passed by file · `agy` main chat on neon-low (`ran`): skipped the Claude seat (no shell), its own seat found the bug · `claude -p` reads a prompt from stdin or an added dir (`ran`) · review: 12 findings (2 blockers: verdict rules, no-shell wording) → 2 nits → fixed, `pass`
 - [ ] 4. Plan playbook: a 3-slice task is grilled, planned in `plans/<task>.md`, approved, slice 1 done; a new session goes on with slice 2
   - waits on: 1
   - verify: the plan file and `git log`
