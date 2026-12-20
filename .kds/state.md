@@ -4,7 +4,7 @@
 
 ## In progress
 
-- plan: `.kds/plans/p6-kds-mode.md`, slices 1–6 of 7 done, slice 7 next (release `0.3.0`: old text out, docs, E2E on opus, a `live` run, review)
+- plan: `.kds/plans/p6-kds-mode.md`, slices 1–6 of 7 done, slice 7 next (release `0.3.0`: old text out, docs, E2E on opus, a `live` run, review) · the work is on branch `p6-wip` (pushed, not on `main`): work slice 7 there, then merge into `main` with the `0.3.0` bump
 
 ## Next
 
