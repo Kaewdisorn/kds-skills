@@ -7,8 +7,8 @@ Adapted in:
 - skills/kds-setup/SKILL.md (from skills/setup-pstack/SKILL.md)
 - skills/kds-mode/SKILL.md (from skills/poteto-mode/SKILL.md)
 - skills/kds-mode/worker.md (from skills/poteto-mode/worker.md)
-- skills/kds-mode/playbooks/session-pickup.md, pause-safely.md, bug-fix.md
-  (from skills/poteto-mode/playbooks/)
+- skills/kds-mode/playbooks/session-pickup.md, pause-safely.md, bug-fix.md,
+  feature.md, refactoring.md, investigation.md (from skills/poteto-mode/playbooks/)
 - skills/kds-mode/playbooks/interrogate.md (from skills/interrogate/SKILL.md)
 - skills/kds-mode/playbooks/plan.md (from skills/poteto-mode/playbooks/multi-phase-plan.md
   and skills/figure-it-out/SKILL.md)
@@ -44,6 +44,7 @@ Adapted in:
   (from skills/engineering/diagnosing-bugs/SKILL.md)
 - skills/kds-mode/playbooks/plan.md (from skills/productivity/grilling/SKILL.md
   and skills/engineering/to-tickets/SKILL.md)
+- skills/kds-mode/playbooks/feature.md (from skills/engineering/tdd/SKILL.md)
 --------------------------------------------------------------------------------
 
 MIT License

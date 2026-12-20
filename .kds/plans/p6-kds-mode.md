@@ -61,10 +61,10 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
   - waits on: 2, 3
   - verify: `verify:` and a panel review
   - breakdown:
-    - [ ] a. `playbooks/feature.md` from pstack `feature` + mattpocock `tdd` loop rules (red before green, one seam per cycle, test at public seams) · `architect` and `arena` are not in kds: name the shape and boundaries in the kickoff, an alternatives table when several shapes are valid
-    - [ ] b. `playbooks/refactoring.md` from pstack `refactoring` (pin the behaviour first, subtract before add, equivalence proof, reader-load check)
-    - [ ] c. `playbooks/investigation.md` from pstack `investigation` (read-only, cited answer or tradeoffs table, `git log`/`git blame` for "why")
-    - [ ] d. `kds-mode` route and playbook list; `NOTICE`
+    - [x] a. `playbooks/feature.md` from pstack `feature` + mattpocock `tdd` loop rules (red before green, one seam per cycle, test at public seams) · `architect` and `arena` are not in kds: name the shape and boundaries in the kickoff, an alternatives table when several shapes are valid
+    - [x] b. `playbooks/refactoring.md` from pstack `refactoring` (pin the behaviour first, subtract before add, equivalence proof, reader-load check)
+    - [x] c. `playbooks/investigation.md` from pstack `investigation` (read-only, cited answer or tradeoffs table, `git log`/`git blame` for "why")
+    - [x] d. `kds-mode` route and playbook list; `NOTICE`
     - [ ] e. E2E on cheap models in one throwaway repo: a feature via a worker on the `feature, refactoring` line, a refactoring held by a pin, an investigation that edits nothing · Claude Code; `agy` for the investigation
     - [ ] f. review by `agy:gemini-4-neon-high` to `pass`
 - [ ] 6. Long runs and hand-off: `autonomous-run`, `figure-it-out`, `decisions.md`, `opening-a-pr`; "run until done" works to the end and stops only for irreversible steps
