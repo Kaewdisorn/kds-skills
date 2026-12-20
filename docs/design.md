@@ -1,6 +1,6 @@
 # Design
 
-> Status: target design for the redesign (`docs/plan.md` D19–D22, phases P5–P7), updated 2026-12-20 · shipped `0.1.0` still runs the older lead / worker / reviewer design until each command is rewritten · tool facts live in [compat.md](compat.md), with evidence tags from `AGENTS.md` (`read`, `ran`, `live`, `not tested`)
+> Status: target design for the redesign (`docs/plan.md` D19–D22, phases P5–P7), updated 2026-12-20 · shipped `0.2.0`: `kds-setup` follows this design; `kds-mode` (`lead` playbook) and `kds-help` still run the older design until P6 and P7 · tool facts live in [compat.md](compat.md), with evidence tags from `AGENTS.md` (`read`, `ran`, `live`, `not tested`)
 
 Each command is rewritten from its pstack counterpart in `ref/pstack/` (D19). This file says what kds keeps, changes or adds; the adapted text itself lives in `plugin/`.
 
@@ -29,7 +29,7 @@ plugin/
 
 Lookup: every skill reads supporting files by a path relative to its own `SKILL.md` folder (`../../adapters/…`, `../../references/…`, `playbooks/<name>.md`) · works in Claude Code (local and version cache) and `agy` (installed copy) (`ran`).
 
-Tool names appear only in `plugin/adapters/` (D5). An adapted pstack file swaps Cursor names (`Task`, `subagent_type`, `AskQuestion`, `/loop`, cloud agents) for adapter actions (§6), and its first line names its source path in `ref/pstack/`.
+Tool names appear only in `plugin/adapters/` (D5). An adapted pstack file swaps Cursor names (`Task`, `subagent_type`, `AskQuestion`, `/loop`, cloud agents) for adapter actions (§7), and its first line names its source path in `ref/pstack/`.
 
 ---
 
@@ -114,7 +114,7 @@ Value: `<tool>:<model>[:<effort>]` · `<tool>` is an adapter name · `<model>` i
 
 Budget (pstack rule), per value and per panel seat: `large` keeps each default effort, `medium` lowers one step, `small` two, on `xhigh > high > medium > low`, never below `low` or above `xhigh` · for `agy` the slug changes (`gemini-4-neon-xhigh` → `gemini-4-neon-high` at `medium`); a slug that does not exist falls to the same family's next lower one · effort for a subagent inside the main chat's own tool is `not tested`; `--effort` applies to headless calls.
 
-A model counts as available only after a one-line headless call to it succeeds (`docs/compat.md`: an alias can be listed and still fail). An unavailable default is shown as "needs a choice", never written silently.
+A model counts as available only after a one-line headless call to it succeeds (`docs/compat.md`: an alias can be listed and still fail) · a tool that is not installed makes its values `unavailable`: a panel seat is kept or removed at the operator's pick; a single-value role is "needs a choice" and blocks the write until replaced · never written silently.
 
 | Key | Scope | Values | Default |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ A model counts as available only after a one-line headless call to it succeeds (
 | `defaults` | user | version of the defaults the file was written from, so a rerun can tell old defaults from choices | written by `kds-setup` |
 
 `kds-setup` (P5), adapted from `setup-pstack`:
-1. Read the current user config, if any; keep the operator's choices and `vault_root`, replace old defaults, drop retired keys and roles, and say which.
+1. Read the current user config, if any; keep the operator's choices and `vault_root`, replace old defaults, drop retired keys and roles, and say which · a value that differs from what its budget gives is the operator's choice: a rerun at the same budget keeps it, a new budget moves its effort by the step difference · a file with no `budget` line counts as `large`.
 2. Load the adapters of the running tool and of every tool a role names; list each tool's models (`list_models`).
 3. Ask for a budget and apply it seat by seat; confirm each resulting model with a one-line call (and any model the operator picks later); show every role with its status and confirm or change.
 4. Validate, then write the whole file after asking (idempotent reruns). Never print private values back.

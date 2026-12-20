@@ -51,7 +51,7 @@ Non-goals:
 | D18 | Shipped files live in `plugin/`; the repo root keeps the marketplace, docs, `.kds/`, `ref/` and agent instructions | an install gets only the plugin; root `CLAUDE.md` stays out of the plugin, so `validate --strict` passes |
 | D19 | pstack is the model for behaviour; mattpocock/skills fills what pstack lacks (multi-tool packaging, engineering skills) · unchanged copies of both live in `ref/` · text is adapted from them, not only the ideas: each adapted file names its source path and keeps the MIT notice (`plugin/NOTICE`) · Cursor-only parts move to adapters or are cut | pstack's wording is what makes it work; rewriting from ideas loses it |
 | D20 | Roles are pstack's: the operator (the person), the main chat (owns the playbook, the todo list and every worker; reviews each diff itself), workers (`Read <path>/worker.md` is the first line of every kickoff; never ask the person), review panels (`interrogate`: models from other families try to break the diff) · config role names are pstack's, starting with `feature, refactoring`, `bug-fix`, `judgment and prose`, `swarm workers` (mechanical edits and every verification) and `interrogate reviewers` · a role is added only with the playbook that reads it · the main chat has no config line (it runs on the model the operator chose) | adapted playbooks read the same names; no translation layer |
-| D21 | `kds-setup` works like `setup-pstack`: once per user it asks for a budget (`large`/`medium`/`small`), shows each role's model per tool, writes `~/.config/kds/config`, then offers once to record the current repo's proof command (`verify:` in `.kds/config`) · a value is `<tool>:<model>[:<effort>]` (defaults in `docs/design.md` §5); a panel seat on another tool that cannot be reached is skipped with one line · a repo's `.kds/` is set up by `kds-mode` when missing (`references/setup-repo.md`), after confirmation | setup is about the person's models; repo state appears where it is needed |
+| D21 | `kds-setup` works like `setup-pstack`: once per user it asks for a budget (`large`/`medium`/`small`), shows each role's model per tool, writes `~/.config/kds/config`, then offers once to record the current repo's proof command (`verify:` in `.kds/config`) · a value is `<tool>:<model>[:<effort>]` (defaults, budget rule and rerun rules in `docs/design.md` §5) · a model counts only after a one-line call to it succeeds · an unavailable panel seat is kept or removed at the operator's pick; a single-value role on an unavailable tool is `needs a choice` and blocks the write until replaced · a repo's `.kds/` is set up by `kds-mode` when missing (`references/setup-repo.md`), after confirmation | setup is about the person's models; repo state appears where it is needed |
 | D22 | Planning is a `kds-mode` playbook (`plan`), not a fourth skill (D10) · `kds-mode` plans when the work spans several steps, files or layers, or must continue across sessions, or when the operator says "plan first"; it skips for 1–2 files with an obvious approach or when told "no plan", and always says which it chose and why · the plan is `<store>/plans/<task>.md`: goal and done-when, then a checklist of vertical slices (mattpocock `to-tickets`), each with what it demos, what it waits on and how it is verified (pstack `multi-phase-plan`) · it stops for the operator's OK before any slice starts · a slice is broken down only when it starts, under its own checkbox, never ahead (pstack `figure-it-out`); a slice found wrong updates the checklist first · a finished slice is ticked with evidence and committed · `## In progress` in `state.md` points at the plan and slice, so `session-pickup` opens it, finds the first unticked slice and checks it against `git log` before going on | a plan on disk survives context resets and reads the same in every tool; breaking down later slices early is guessing |
 
 ## 4. Prior art
@@ -74,10 +74,10 @@ plugin/             shipped (D18)
 .github/workflows/ ci.yml
 guards/             check.py  allowlist.txt  README.md  hooks/
 ref/                pstack/  mattpocock-skills/  (third-party reference, not shipped)
-tests/              evals/
+tests/              evals/                      (P9, not created yet)
 docs/               plan.md  design.md  compat.md  prior-art.md
 .kds/               this repo's own state
-CHANGELOG.md  LICENSE  README.md  AGENTS.md  CLAUDE.md
+LICENSE  README.md  AGENTS.md  CLAUDE.md
 ```
 
 How a skill finds its own files: a path relative to its `SKILL.md` folder (works in Claude Code and `agy`, `docs/compat.md`); adapters and shared references must sit where that path reaches.
@@ -88,7 +88,6 @@ The redesign goes one command at a time. Each phase ends in a commit the user ha
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P5 `kds-setup` | mid | rewrite from `ref/pstack/skills/setup-pstack/` (D21) · user config shape in `docs/design.md` §5 · a `list_models` row in each adapter · `plugin/NOTICE` · `kds-mode` takes over repo setup · bump `0.2.0` | `kds-setup` writes a valid user config on Claude Code and `agy`, and records `verify:` in a test repo (`ran`) |
 | P6 `kds-mode` | hard | rewrite from `poteto-mode`: task in the same message, routing by task type, `worker.md`, the D15 playbooks, the `plan` playbook and `<store>/plans/` (D22), decision log, `interrogate` panel | one task per playbook worked to done-when on two tools, a diff reviewed by a panel seat on another tool, a planned task resumed from its plan in a new session |
 | P7 `kds-help` | tiny | rewrite from `poteto-help`: find what the operator wants, answer that part, hand back a prompt to type | asked "which playbook for X" on two tools, gives the right prompt |
 | P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, long autonomous runs · one tool calling another headless as a panel seat | `docs/compat.md` covers each with evidence |
