@@ -93,12 +93,28 @@ verify: <command that proves the app works>
 # defaults: 1
 vault_root: <local path to private vault>
 budget: large
-feature, refactoring: <tool>:<model>
-bug-fix: <tool>:<model>
-judgment and prose: <tool>:<model>
-swarm workers: <tool>:<model>
-interrogate reviewers: <tool>:<model>, <tool>:<model>, <tool>:<model>
+feature, refactoring: claude:opus:xhigh
+bug-fix: claude:opus:xhigh
+judgment and prose: claude:opus:xhigh
+swarm workers: claude:sonnet:high
+interrogate reviewers: claude:opus:high, agy:gemini-4-neon-xhigh
 ```
+
+The block above is the `defaults: 1` set, the same as budget `large`.
+
+Value: `<tool>:<model>[:<effort>]` · `<tool>` is an adapter name · `<model>` is what that tool's `--model` takes (Claude Code: an alias or full name; `agy`: a slug from `agy models`, effort included in the slug, so no third part) · `<effort>` is `low` \| `medium` \| `high` \| `xhigh`, passed as `--effort` · a panel is a comma list, one seat per entry · `inherit-parent` runs the role on the main chat's model.
+
+| Role (D20) | Default | Why |
+| --- | --- | --- |
+| `feature, refactoring` | `claude:opus:xhigh` | pstack default for code roles |
+| `bug-fix` | `claude:opus:xhigh` | same |
+| `judgment and prose` | `claude:opus:xhigh` | same |
+| `swarm workers` | `claude:sonnet:high` | mechanical edits and every verification; pstack uses a cheaper `high` seat here |
+| `interrogate reviewers` | `claude:opus:high, agy:gemini-4-neon-xhigh` | two families, as pstack's panel · pstack's Fable seat is left out: `fable` needs usage credits on some accounts (`docs/compat.md`) |
+
+Budget (pstack rule): `large` keeps each default effort, `medium` lowers one step, `small` two, on `xhigh > high > medium > low`, never below `low` or above `xhigh` · for `agy` the slug changes (`gemini-4-neon-xhigh` → `gemini-4-neon-high` at `medium`); a slug that does not exist falls to the same family's next lower one · effort for a subagent inside the main chat's own tool is `not tested`; `--effort` applies to headless calls.
+
+A model counts as available only after a one-line headless call to it succeeds (`docs/compat.md`: an alias can be listed and still fail). An unavailable default is shown as "needs a choice", never written silently.
 
 | Key | Scope | Values | Default |
 | --- | --- | --- | --- |
@@ -106,11 +122,11 @@ interrogate reviewers: <tool>:<model>, <tool>:<model>, <tool>:<model>
 | `verify` | repo | a command or a short how-to | unset |
 | `vault_root` | user | local path | unset |
 | `budget` | user | `large` \| `medium` \| `small`: role defaults lowered 0 / 1 / 2 steps on `xhigh > high > medium > low`, never above `xhigh` | `large` |
-| role lines (D20) | user | `<tool>:<model>`, a list for panels, or `inherit-parent` (run on the main chat's model) | defaults in `kds-setup` |
+| role lines (D20) | user | `<tool>:<model>[:<effort>]`, a list for panels, or `inherit-parent` | table above |
 | `defaults` | user | version of the defaults the file was written from, so a rerun can tell old defaults from choices | written by `kds-setup` |
 
 `kds-setup` (P5), adapted from `setup-pstack`:
-1. List the models each installed tool offers (`list_models` in its adapter); never write a model not confirmed available.
+1. List the models each installed tool offers (`list_models` in its adapter) and confirm each model a role would use with a one-line call; never write a model not confirmed available.
 2. Read the current user config, if any; keep the operator's choices, replace old defaults, drop retired roles, and say which.
 3. Ask for a budget, apply it, show every role with its model, and confirm or change.
 4. Write the whole file (idempotent reruns). Never print private values back.
