@@ -11,6 +11,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
 - Test repo: a fresh throwaway repo in a temp folder for slices 1–6; a real repo only for the `live` run in slice 7
 - Release: one `0.3.0` at the end of P6; until then Claude Code uses the local install and `agy` is reinstalled from the clone
 - Review: `agy:gemini-4-neon-high` reviews at the end of each slice, not once at the end
+- Test models (from slice 3): E2E main chat `claude -p --model sonnet --effort medium` and `agy --model gemini-4-neon-low`; workers and panel from a temporary `~/.config/kds/config` (sonnet medium, panel seat `agy:gemini-4-neon-low`), removed after each test · reviews stay on `agy:gemini-4-neon-high` · slice 7 reruns E2E with the main chat on `opus` · a failure on a cheap model is rerun once on the default before blaming the skill
 - Principles: pstack's `principle-*` skills become `plugin/references/principles/<name>.md` (D10: not skills), read on demand from the index in `kds-mode`
 
 ## Slices
