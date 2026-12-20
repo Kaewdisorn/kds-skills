@@ -22,6 +22,7 @@
 - Session resume: `--resume <session_id>` kept context across headless `-p` turns (ran). Headless `claude -p` waits ~3s on stdin if not redirected; redirect stdin (`< /dev/null`) in scripts to skip the delay (ran).
 - `--model haiku` reported `claude-sonnet-5-5` in `modelUsage` on this machine (ran); read `modelUsage` rather than assuming an alias maps literally.
 - Headless write-mode E2E (`--permission-mode acceptEdits`, no bypass, fresh repo): `/kds:kds-setup` explored read-only (1 `Bash` denied, fell back to file tools), proposed 4 files, created them on `--resume` (`permission_denials: []`); `/kds:kds-mode` created `hello.txt`, updated `.kds/state.md` + `log/`, and committed `feat: add hello.txt and kds state` (clean tree) (`ran`).
+- Models (P5 `list_models`): no command lists models · `--model` takes an alias (`fable`, `opus`, `sonnet`, `haiku`) or a full name; the subagent tool takes the same four aliases (`read`) · headless `-p --model <alias>` reported `opus` → `claude-opus-5-5`, `sonnet` → `claude-sonnet-5-5`, `haiku` → `claude-haiku-5-5` in `modelUsage`; `fable` failed with `is_error: true` ("requires usage credits") on this account (`ran`) · so an alias is confirmed only by a one-line headless call, not by the list · `--effort` takes `low`, `medium`, `high`, `xhigh`, `max` (`read`, `--help`)
 - Seen in `--help` (not tested): `--bg`/`--background` with `claude agents` (`attach`, `logs`, `stop`, `rm`, `--json`), `-w`/`--worktree`, `--max-budget-usd`, `--agents <json-or-file>`, `--forward-subagent-text`.
 
 ### Antigravity
@@ -37,6 +38,7 @@
 - Long runs / resume: `--output-format json` returns `conversation_id`, `status`, `response`, `duration_seconds`, `num_turns` and `usage` (ran). `--conversation <id>` kept context across headless turns (ran). `--print-timeout 1s` aborted cleanly with exit code `1` and JSON `status: "ERROR"`, `finished_reason: "print_timeout"` (`DEADLINE_EXCEEDED`); `--help` gives default `0s` (wait until turn completes) (ran).
 - Headless write-mode E2E (`--mode accept-edits`, no bypass, fresh repo): `agy` GitHub `0.1.0` copies all 14 plugin files (`ran`). `/kds:kds-setup` read `adapters/`, `references/`, `README.md`, and checked `~/.config/kds/config`, then aborted with `denied_actions: ["read_file"]` specifically when attempting to read `.git/config` (`ran`, `stream-json`). Without reading `.git/config`, `/kds:kds-setup` created `.kds/state.md` + `log/` cleanly; `/kds:kds-mode` added `hello.txt` + updated `.kds/state.md` + `log/` before `git commit` was auto-denied (`denied_actions: ["command"]`) (`ran`).
 - For the P5 rewrite (`plugin/adapters/agy.md`): tell `agy` not to read `.git/config` directly.
+- Models (P5 `list_models`): `agy models` lists `<slug>\t<label>` lines, the effort is part of the slug (e.g. `gemini-4-neon-xhigh`, `gemini-4-carbon-high`, `claude-opus-5-5-high`, `claude-sonnet-5-5-medium`); it also offers Claude models (`ran`) · `agy --model gemini-4-neon-high -p "..."` worked; its JSON output has no model field, so the model used cannot be checked from the output (`ran`) · `--effort` takes `none`, `low`, `medium`, `high`, `xhigh`, `max` (`read`, `--help`)
 - Seen in `--help` (not tested): `--input-format stream-json`, `--json-schema`, `--sandbox`, `--dangerously-skip-permissions`, `--remote-agent`.
 
 ### Codex
@@ -47,4 +49,4 @@
 
 - Codex.
 - `auto` write mode, `--sandbox`, worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, interactive (TTY) `agy` `git commit`, and multi-turn/long autonomous worker runs (D16, P6).
-- Listing available models per tool (`list_models`, P5) and one tool running another headless as a review panel seat (`run_other_tool`, D20, P6).
+- Codex `list_models`, and one tool running another headless as a review panel seat (`run_other_tool`, D20, P6).
