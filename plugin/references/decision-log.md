@@ -15,7 +15,7 @@ A markdown table, created with this header on first use:
 | --- | --- | --- | --- | --- | --- |
 ```
 
-- **ts.** ISO 8601 UTC time (`2026-05-24T09:02Z`); no clock → the date.
+- **ts.** ISO 8601 UTC time (`2026-05-24T09:02Z`), from the shell's clock; no shell → the date.
 - **task.** The plan or task in kebab case, with the slice or phase (`csv-export/2`).
 - **decision.** What was chosen or done, one line.
 - **why.** The reason in plain words. A principle that drove it → say it plainly, not as a tag.
@@ -35,5 +35,5 @@ Cells stay on one line: no line breaks, `|` written as `\|`. Public repo → no 
 ## Before handing back
 
 1. **Audit.** Walk this run's rows against what happened: every row maps to a real decision or action, every evidence pointer resolves (`git log`, the file, the plan), and a fork, pivot or dropped approach that shaped the work but has no row is a gap: add it. Correct the log with new rows, never the story.
-2. **Trail review.** Take the first seat of `interrogate reviewers` (kds-mode **Start** config) on another tool or another model than this chat, and run it over the log and the diff, with the seat rules of `../skills/kds-mode/playbooks/interrogate.md` step 3 (read-only, the log and the diff in the prompt). It flags rows with weak or missing evidence, checks claimed without proof, risky choices, and gaps a skim would miss. Not a redo of the work. No such seat, or it cannot run → say so.
+2. **Trail review.** Take the first seat of `interrogate reviewers` (kds-mode **Start** config) on another tool or another model than this chat, and run it over the log and the diff, with the seat rules of `../skills/kds-mode/playbooks/interrogate.md` step 3 (read-only, the log and the diff in the prompt). It flags rows with weak or missing evidence, checks claimed without proof, risky choices, and gaps a skim would miss. Not a redo of the work. Start it; do not judge it unreachable without trying. No such seat in the config, or the attempt fails → `not reviewed:` with the reason and the error you saw.
 3. **Reply.** End with an `Attention` section: `reviewed by <tool:model>` (or `not reviewed: <why>`) on its own line, then each flag with the row it points at. "No flags" is a valid value.
