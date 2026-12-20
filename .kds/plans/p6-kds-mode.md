@@ -15,7 +15,7 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
 
 ## Slices
 
-- [ ] 1. Entry, pickup and pause: `/kds:kds-mode` with no task shows `## Next` from the state; "pause" leaves a `wip:` commit and `resume.md`; a new session resumes from it
+- [x] 1. Entry, pickup and pause: `/kds:kds-mode` with no task shows `## Next` from the state; "pause" leaves a `wip:` commit and `resume.md`; a new session resumes from it
   - waits on: —
   - verify: test repo on Claude Code and `agy`
   - breakdown:
@@ -24,7 +24,8 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] c. `playbooks/session-pickup.md` and `playbooks/pause-safely.md` adapted: the trail is the state store and `git log`, not a transcript
     - [x] d. `lead.md` removed · `references/state-format.md` gets `plans/` · `NOTICE` lists the adapted files
     - [x] e. E2E in a throwaway repo: no task → `## Next`; "pause" → `wip:` commit + `resume.md`; new session → resumes · Claude Code and `agy`
-    - [ ] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
+    - [x] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
+  - done: Claude Code headless (`ran`): no task → `## Next`; pause → `wip:` commit, `resume.md`, state and log committed, clean tree; new session → resumed from `next_step`, finished, deleted `resume.md` · `agy` headless (`ran`): same three, but no shell, so no commits and git state `not tested` (reported, not guessed); first turn still needs `continue` · review: 10 findings → 0, `pass` in round 2 · commits `3454cba`..`fix(kds-mode): apply slice 1 review round 1`
 - [ ] 2. Bug fix with a worker: a seeded bug in the test repo is fixed by a worker that read `worker.md` first, model from the `bug-fix` line; `verify:` passes; the main chat reviews the diff
   - waits on: 1
   - verify: the test repo's `verify:`
