@@ -31,7 +31,7 @@ Always follow **explore → propose draft → wait for user confirmation → wri
      - Create `.kds/config` only if absent and a non-default key is set (or if the user wants `store: repo` stated explicitly); never overwrite an existing `.kds/config`.
    - If **`store: vault:<relative-path>`**:
      - First validate `<relative-path>` (reject leading `/` or `..`, D7) and verify `vault_root` in `~/.config/kds/config` and `<vault_root>/<relative-path>` exist. If invalid or missing, **stop and ask** (D8) without writing anything. Never fall back to `.kds/` and never edit `~/.config/kds/config` without explicit permission.
-     - Once validated, create **only** `.kds/config` containing `store: vault:<relative-path>`. Do **not** create `.kds/state.md` or `.kds/log/` in the repo.
+     - Once validated, add `store: vault:<relative-path>` to `.kds/config`, creating the file if it is missing and keeping every other line (such as `verify:`). Do **not** create `.kds/state.md` or `.kds/log/` in the repo.
    - Apply any confirmed `AGENTS.md` / `CLAUDE.md` pointer additions or creations.
 
 4. **Optional post-setup notes (do not block, do not auto-run).**

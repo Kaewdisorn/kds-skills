@@ -15,21 +15,19 @@ Write `~/.config/kds/config`, the user's machine-local config, which sets kds's 
 
 ## Steps
 
-### 1. Load adapters
+### 1. Load the current config
 
-Read `../../adapters/index.md` (relative to this file), match the running tool, and read its adapter. Also read the adapter of every other tool that a default or a current role line names. Each adapter gives `list_models` (how to list models) and `run_other_tool` (a one-line read-only headless call).
+The defaults are the role lines in step 6. If `~/.config/kds/config` exists, read it: its `budget` and role lines are the current choices. Keep `vault_root` as it is and never print its value. Drop and report any other line that is not a step 6 role line, `budget` or a `#` comment: this covers retired keys from older versions (`reviewer`, `review_tier_default`, `reviewer_tool`, `reviewer_model`, `worker_model`, `reviewer_effort`, `worker_effort`) and retired roles. A file without a `# defaults:` line was written by hand: treat every value as the user's choice. When a later version changes the defaults, a value equal to an older default is replaced with the new one, and every other value stays. Tell the user which values you replaced.
 
-### 2. Detect available models
+### 2. Load adapters
 
-For each tool, run its `list_models` action. A tool that is not installed, not signed in, or has no adapter: mark every seat on it `unavailable` and go on. With no listing for a tool, ask the user to paste the model names they have.
+Read `../../adapters/index.md` (relative to this file), match the running tool, and read its adapter. Also read the adapter of every other tool that a default or a step 1 role line names. Each adapter gives `list_models` (how to list models) and `run_other_tool` (a one-line read-only headless call).
 
-Then confirm each model a role would use with that tool's one-line headless call (prompt: `Reply with the single word ok.`). A model counts as available only when that call succeeds: a listed name can still fail, for example for lack of usage credits. Say how many calls you will run before running them. If shell commands are denied, say so and mark those models `unconfirmed`. Never write a model you have not confirmed, unless the user confirms it in step 4. `inherit-parent` is always valid.
+### 3. List available models
 
-### 3. Load the current config
+For each tool, run its `list_models` action. A tool that is not installed, not signed in, or has no adapter: mark every seat on it `unavailable` and go on. With no listing for a tool, ask the user to paste the model names they have. A listed name is a candidate, not yet confirmed: it can still fail, for example for lack of usage credits.
 
-The defaults are the role lines in step 6. If `~/.config/kds/config` exists, read it: its `budget` and role lines are the current choices. Keep every non-role key (such as `vault_root`) as it is, and never print its value. A role line not in step 6 is from a retired role: drop it and say so. A file without a `# defaults:` line was written by hand: treat every value as the user's choice. When a later version changes the defaults, a value equal to an older default is replaced with the new one, and every other value stays. Tell the user which values you replaced.
-
-### 4. Budget, map, and confirm
+### 4. Budget, map, confirm by call, and show
 
 **(a) Ask for a budget.** Use the adapter's `ask_user` action with these exact options, and name the current budget when the file has one. With no file, say that `large` matches the defaults.
 
@@ -37,21 +35,23 @@ The defaults are the role lines in step 6. If `~/.config/kds/config` exists, rea
 - `medium — high reasoning`
 - `small — medium reasoning`
 
-**(b) Apply it.** Start from the defaults; on a rerun keep any role the user changed (another tool, model, list or `inherit-parent`). Each role's target effort is its default effort lowered by the budget: `large` keeps it, `medium` lowers it one step, `small` two, on `xhigh > high > medium > low`. No role goes above `xhigh` or below `low`. Set every real value in the role, panel seats included, to its target:
+**(b) Apply it, seat by seat.** Start from the defaults; on a rerun keep any role the user changed (another tool, model, list or `inherit-parent`). Every value, and every seat of a panel, has its own baseline effort: its default's effort, or the effort the user gave a value or seat they added. Its target is that baseline lowered by the budget: `large` keeps it, `medium` lowers it one step, `small` two, on `xhigh > high > medium > low`, never above `xhigh` or below `low`. Then:
 
-- A value of the form `<tool>:<model>:<effort>`: replace the effort part.
-- A tool whose model names carry the effort (for example `gemini-4-neon-xhigh`): swap that suffix. If that name is not in the step 2 list, use the same family's name with the highest effort at or below the target; with none, mark the role `needs a choice`.
+- A value of the form `<tool>:<model>:<effort>`: replace the effort part with the target.
+- A tool whose model names carry the effort (for example `gemini-4-neon-xhigh`): swap that suffix. If that name is not in the step 3 list, use the same family's name with the highest effort at or below the target; with none, mark it `needs a choice`.
 - `inherit-parent` does not change.
 
-**(c) Show and confirm.** Show every role with its value and a status: `confirmed`, `unconfirmed`, `needs a choice`, or `unavailable` (its tool cannot be reached). List each line step 3 dropped and each value it replaced. Ask whether to accept as is or change roles; offer the confirmed models at `xhigh` or below, plus `inherit-parent`. A panel role (`interrogate reviewers`) is a comma list with one seat per entry; it should span at least two model families. For an `unavailable` seat, ask whether to keep it for later (it is skipped at run time with one line) or remove it.
+**(c) Confirm by call.** Run the adapter's one-line check (prompt: `Reply with the single word ok.`) once for each distinct model in the mapped values. Say how many calls you will run before running them. A call that succeeds marks the model `confirmed`; a call that fails marks every value using it `needs a choice` and says why. If shell commands are denied, say so and mark those models `unconfirmed`. `inherit-parent` is always valid.
+
+**(d) Show and confirm.** Show every role with its value and a status: `confirmed`, `unconfirmed`, `needs a choice`, or `unavailable` (its tool cannot be reached). List each line step 1 dropped and each value it replaced. Ask whether to accept as is or change roles; offer every step 3 candidate at `xhigh` or below, plus `inherit-parent`. Run the step (c) check on any model the user newly picks before accepting it. A panel role (`interrogate reviewers`) is a comma list with one seat per entry; it should span at least two model families. For an `unavailable` seat, ask whether to keep it for later (it is skipped at run time with one line) or remove it.
 
 ### 5. Validate
 
-Every real value written is confirmed (or confirmed by the user in step 4) and at `xhigh` or below. A panel with fewer than two families after removing `unavailable` seats gets a one-line warning. If a chosen value fails, go back to step 4.
+Every value written is `confirmed`, or `unconfirmed` and accepted by the user in step 4(d), and at `xhigh` or below. An `unavailable` seat the user chose to keep is exempt from this check. Count the panel's families without its `unavailable` seats, kept or not: fewer than two gets a one-line warning. If a chosen value fails, go back to step 4.
 
 ### 6. Write the file
 
-Ask before writing: the file is outside the repo. Create `~/.config/kds/` if missing. Overwrite the whole file so reruns give the same result, keeping step 3's non-role keys. Shape (these role lines are the `defaults: 1` set, the same as `large`):
+Ask before writing: the file is outside the repo. Create `~/.config/kds/` if missing. Overwrite the whole file so reruns give the same result, keeping `vault_root` from step 1. Shape (these role lines are the `defaults: 1` set, the same as `large`):
 
 ```
 # kds user config, written by kds-setup. One line per role; delete a line to use the default.

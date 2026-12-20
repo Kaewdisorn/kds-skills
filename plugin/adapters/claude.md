@@ -12,8 +12,8 @@
 | Action | Mechanism / fallback |
 | --- | --- |
 | `read_files` | Built-in file-reading tool (`Read`). Reading plugin files from outside the plugin dir in headless `-p` requires `allowed-tools: Read` in skill frontmatter (`ran`). |
-| `edit_files` | Built-in edit/write tools (interactive; write modes in headless `-p` are `not tested`). |
-| `run_shell` | Built-in shell tool (headless `-p` shell execution is `not tested`). |
+| `edit_files` | Built-in edit/write tools; headless `-p --permission-mode acceptEdits` writes files, incl. a path added with `--add-dir` (`ran`); `auto` is `not tested`. |
+| `run_shell` | Built-in shell tool; in headless `-p` a command runs only when `--allowedTools` allows it (e.g. `"Bash(git *)"`), otherwise it is denied (`ran`). |
 | `todo_list` | Built-in task/todo list tool; skip with a plain-text markdown checklist if unavailable. |
 | `ask_user` | Direct question to the user (interactive). Never ask inside a spawned worker. |
 | `spawn_subagent` | `Agent` tool (`Explore` tested foreground and background under `--permission-mode plan`, `ran`). Custom `--agents` is `not tested`. |
@@ -32,7 +32,7 @@ claude -p --permission-mode plan --permission-prompts none --output-format json 
 Model check, one line (`ran`): `is_error: false` and a `modelUsage` key means the model is available · `is_error: true` means it is not, and `result` says why (e.g. `fable`: usage credits needed):
 
 ```sh
-claude -p --model <alias> --output-format json "Reply with the single word ok." < /dev/null
+claude -p --model <model> --permission-mode plan --permission-prompts none --output-format json "Reply with the single word ok." < /dev/null
 ```
 
 Optional resume and model overrides:
@@ -53,7 +53,7 @@ Quirks (`ran`):
 
 ## 5. Untested / gaps
 
-- Headless shell-tool execution and write-permission modes (`acceptEdits`, `auto`).
+- Headless `auto` permission mode.
 - Background sessions (`--bg`, `claude agents`), worktree isolation (`--worktree`), custom `--agents`.
 - `--effort` behaviour per model, effort for an `Agent` subagent (the tool takes a model, not an effort), and built-in timeout control.
 - Long multi-turn autonomous worker runs (D16, P6).

@@ -11,8 +11,8 @@
 | Action | Mechanism / fallback |
 | --- | --- |
 | `read_files` | Built-in file-reading tools (works in headless `-p`, `ran`). Never read `.git/config` or other files under `.git/`: `read_file` on `.git/config` is denied and stops the run (`ran`); use `git` commands, or skip the check and say so. |
-| `edit_files` | Built-in edit/write tools (interactive; write modes in headless `-p` are `not tested`). |
-| `run_shell` | Interactive shell tool; **auto-denied in headless `-p`** (`ran`). Skills run headless must use file-reading tools only. |
+| `edit_files` | Built-in edit/write tools; headless `--mode accept-edits` writes files, incl. `~/.config/kds/config` outside the workspace (`ran`); `--sandbox` is `not tested`. |
+| `run_shell` | Interactive shell tool; **auto-denied in headless `-p`** (`ran`). Skills run headless must use file-reading tools only. A headless prompt (a review, a worker brief) must say up front that shell commands are unavailable and the needed input (e.g. a diff) is in a named file: otherwise the first turn can end empty after the denied command and need a second turn (`ran`). |
 | `todo_list` | Built-in step/todo list if available; otherwise skip with a plain-text markdown checklist. |
 | `ask_user` | Direct question to the user (interactive). Never ask inside a spawned worker. |
 | `spawn_subagent` | `invoke_subagent` (`research` confirmed via `--output-format stream-json` under `--mode plan`, `ran`). `agy agents` is empty without custom agents (`ran`). |
@@ -31,7 +31,7 @@ agy --mode plan --output-format json --print-timeout <duration> -p "<review prom
 Model check, one line (`ran`): `status: "SUCCESS"` means the model answered · the JSON has no model field, so which model ran cannot be checked from the output:
 
 ```sh
-agy --model <slug> --output-format json -p "Reply with the single word ok."
+agy --mode plan --model <slug> --output-format json --print-timeout 120s -p "Reply with the single word ok."
 ```
 
 Optional resume, streaming and model overrides:
@@ -53,6 +53,6 @@ Quirks (`ran`):
 
 ## 5. Untested / gaps
 
-- Write-permission modes in headless `-p` (`--sandbox`, `--input-format stream-json`).
+- `--sandbox` and `--input-format stream-json` in headless `-p`.
 - What `--effort` changes, and whether a `--model` slug is honoured (the output does not report the model).
 - Long multi-turn autonomous worker runs (D16, P6).

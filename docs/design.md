@@ -112,7 +112,7 @@ Value: `<tool>:<model>[:<effort>]` · `<tool>` is an adapter name · `<model>` i
 | `swarm workers` | `claude:sonnet:high` | mechanical edits and every verification; pstack uses a cheaper `high` seat here |
 | `interrogate reviewers` | `claude:opus:high, agy:gemini-4-neon-xhigh` | two families, as pstack's panel · pstack's Fable seat is left out: `fable` needs usage credits on some accounts (`docs/compat.md`) |
 
-Budget (pstack rule): `large` keeps each default effort, `medium` lowers one step, `small` two, on `xhigh > high > medium > low`, never below `low` or above `xhigh` · for `agy` the slug changes (`gemini-4-neon-xhigh` → `gemini-4-neon-high` at `medium`); a slug that does not exist falls to the same family's next lower one · effort for a subagent inside the main chat's own tool is `not tested`; `--effort` applies to headless calls.
+Budget (pstack rule), per value and per panel seat: `large` keeps each default effort, `medium` lowers one step, `small` two, on `xhigh > high > medium > low`, never below `low` or above `xhigh` · for `agy` the slug changes (`gemini-4-neon-xhigh` → `gemini-4-neon-high` at `medium`); a slug that does not exist falls to the same family's next lower one · effort for a subagent inside the main chat's own tool is `not tested`; `--effort` applies to headless calls.
 
 A model counts as available only after a one-line headless call to it succeeds (`docs/compat.md`: an alias can be listed and still fail). An unavailable default is shown as "needs a choice", never written silently.
 
@@ -126,10 +126,10 @@ A model counts as available only after a one-line headless call to it succeeds (
 | `defaults` | user | version of the defaults the file was written from, so a rerun can tell old defaults from choices | written by `kds-setup` |
 
 `kds-setup` (P5), adapted from `setup-pstack`:
-1. List the models each installed tool offers (`list_models` in its adapter) and confirm each model a role would use with a one-line call; never write a model not confirmed available.
-2. Read the current user config, if any; keep the operator's choices, replace old defaults, drop retired roles, and say which.
-3. Ask for a budget, apply it, show every role with its model, and confirm or change.
-4. Write the whole file (idempotent reruns). Never print private values back.
+1. Read the current user config, if any; keep the operator's choices and `vault_root`, replace old defaults, drop retired keys and roles, and say which.
+2. Load the adapters of the running tool and of every tool a role names; list each tool's models (`list_models`).
+3. Ask for a budget and apply it seat by seat; confirm each resulting model with a one-line call (and any model the operator picks later); show every role with its status and confirm or change.
+4. Validate, then write the whole file after asking (idempotent reruns). Never print private values back.
 5. Offer once, for the current repo, to record `verify:` in `.kds/config` (ask before writing; skip outside a repo).
 
 Missing vault (D8): `store: vault:<rel>` with `vault_root` unset or `<vault_root>/<rel>` absent → stop and ask; never fall back to `.kds/`, never create a vault silently.
