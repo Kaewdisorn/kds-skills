@@ -71,6 +71,14 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
 - [ ] 6. Long runs and hand-off: `autonomous-run`, `figure-it-out`, `decisions.md`, `opening-a-pr`; "run until done" works to the end and stops only for irreversible steps
   - waits on: 4, 5
   - verify: the decision log and commits
+  - breakdown:
+    - [ ] a. `references/decision-log.md` from pstack `show-me-your-work`: `<store>/decisions.md` markdown table (`docs/design.md` §4), rows for decision points not every action, `start` row per run, append-only (supersede, never edit), evidence is a pointer, audit rows against `git log` before handing back, a trail review by a seat on another tool when one is set, `Attention` section in the reply · `state-format.md` points at it
+    - [ ] b. `playbooks/autonomous-run.md` from pstack `autonomous-run`: exit predicate before the first iteration, smallest change per iteration, commit if it advanced, revert if not, mid-run fixes are yours, one row per iteration, plateau is not a stop, never relax the predicate · Cursor `/loop` left out: an outside wait with nothing else to do → stop and report it · a task that needs a plan still waits for the plan's OK once (D22), then runs every slice
+    - [ ] c. `playbooks/figure-it-out.md` from pstack `figure-it-out`: frame (predicate, scope, rigor), design the phases as a plan file (plan playbook format), OK once, then the loop and the log · `architect`/`arena` left out (alternatives table, as in `feature`)
+    - [ ] d. `playbooks/opening-a-pr.md` from pstack `opening-a-pr`: only on the operator's ask (D14), branch off trunk, unrelated work out, title and body headings, D13 check, ask once before push and PR, no PR tool → hand title and body · `deslop` and worktrees left out
+    - [ ] e. `kds-mode` routes "run until done" / "figure it out" / "open a PR"; Non-negotiables point at the decision log; Close offers a PR on a non-trunk branch · `NOTICE`
+    - [ ] f. E2E on cheap models in a throwaway repo: an approved 3-slice plan + "run until done" → all slices ticked, rows in `decisions.md`, commits, and a push asked mid-run held for the report · "open a PR" with a local bare remote → asks first, then pushes, hands the body when no PR tool works · Claude Code; `agy` reads the trail
+    - [ ] g. review by `agy:gemini-4-neon-high` to `pass`
 - [ ] 7. Release `0.3.0`: old tier and lead text gone, docs updated, P6 done-when met on two tools
   - waits on: 1–6
   - verify: E2E, a `live` run, review by `agy:gemini-4-neon-high`
