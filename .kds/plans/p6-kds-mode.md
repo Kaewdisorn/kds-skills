@@ -48,14 +48,15 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
     - [x] d. E2E on cheap models: interrogate the slice 2 fix (plus a planted flaw) with seats `claude:sonnet:medium, agy:gemini-4-neon-low`; both seats report; a finding is verified or dropped with a reason · Claude Code main chat; `agy` main chat with a Claude seat
     - [x] e. review by `agy:gemini-4-neon-high` to `pass`
   - done: Claude Code main chat on sonnet (`ran`, USD 0.47): a sonnet subagent seat and an `agy` neon-low seat run headless both found a planted bug, the main chat reran it; the long prompt on the command line was refused, now passed by file · `agy` main chat on neon-low (`ran`): skipped the Claude seat (no shell), its own seat found the bug · `claude -p` reads a prompt from stdin or an added dir (`ran`) · review: 12 findings (2 blockers: verdict rules, no-shell wording) → 2 nits → fixed, `pass`
-- [ ] 4. Plan playbook: a 3-slice task is grilled, planned in `plans/<task>.md`, approved, slice 1 done; a new session goes on with slice 2
+- [x] 4. Plan playbook: a 3-slice task is grilled, planned in `plans/<task>.md`, approved, slice 1 done; a new session goes on with slice 2
   - waits on: 1
   - verify: the plan file and `git log`
   - breakdown:
     - [x] a. `playbooks/plan.md` from pstack `multi-phase-plan` + `figure-it-out` loop and mattpocock `grilling` + `to-tickets`: skip check, ground, grill rounds, the plan file, OK before any slice, then run slice by slice with a just-in-time breakdown
     - [x] b. `kds-mode` routes by the D22 rule (plan or not, said aloud); `session-pickup` hands a plan to the plan playbook's run section; `state-format.md` plan format matches
     - [x] c. E2E on cheap models in a throwaway repo: a 3-slice task → grill round → answers → plan file → OK → slice 1 done and ticked → a new session goes on with slice 2 · Claude Code; `agy` for pickup of the plan
-    - [ ] d. review by `agy:gemini-4-neon-high` to `pass`
+    - [x] d. review by `agy:gemini-4-neon-high` to `pass`
+  - done: Claude Code on sonnet medium (`ran`): a one-file task was not planned (rule) · "plan first" → one grill round of 8 questions → "all yes" → plan file, state pointer, stop for OK → "go" → slice 1 with a just-in-time breakdown, ticked, stopped → new session found slice 2 via `git log` and asked for the go → on go built slice 2 but did not tick it, since its shell check was denied (correct) · `agy` picked up the same plan at slice 2 (`ran`) · found: slices cut by layer; the rule was rewritten and a rerun gave vertical slices · review: 12 findings (2 blockers: no-shell and failed-verify handling, horizontal slices) → 1 nit → fixed, `pass`
 - [ ] 5. Task playbooks `feature`, `refactoring`, `investigation`: one task each worked to done-when in the test repo
   - waits on: 2, 3
   - verify: `verify:` and a panel review
