@@ -7,12 +7,14 @@
 No shell → write the title and body below, give the operator the branch, push and PR commands, and stop.
 
 1. **The branch.** Work on a branch off the base branch (the repo's trunk unless the operator names one), never on the base itself. Work on the base → create the branch at the current commit and say so. Unrelated work stays out: move it to its own branch.
-2. **The commits.** Small units that each land on their own, one-line conventional subjects. Clean up local history only for commits never pushed; never force push.
+2. **The commits.** Small units that each land on their own, one-line conventional subjects. Store `repo` → update `state.md` and the log for this work now and commit them with it. The working tree is clean before the next step. Clean up local history only for commits never pushed; never force push.
 3. **Checks.** Run `verify:` (when set; else the repo's tests). Red → fix first, or stop and report.
 4. **Title:** `type(scope): subject`, naming a real symbol when one carries the change. **Body:** a one-minute brief under 40 lines with these `##` headings in order, empty ones dropped: `## Why`, `## What changed`, `## Scope`, `## Tradeoffs` (only rejected alternatives a reviewer would ask about), `## Blast radius`, `## Verification` (each check with its evidence tag). The repo's own rules on attribution apply; kds adds none.
 5. **D13.** Public repo → the title, body and diff hold no secrets, IPs, host names, customer names, local paths or private notes. A hit → fix it before going on.
 6. **Ask once.** Show the branch, the base, the remote, the title and the body, and ask to push and open the PR. Wait for a clear yes.
-7. **On yes:** push the branch (never force), then open the PR ready for review, not as a draft, with the host's CLI when present (GitHub: `gh pr create`, no `--draft`). No such CLI, or it fails → give the operator the title, the body and the compare page to open it, and say so.
-8. Opening a PR ends here: no watching CI or reviews unless asked.
+7. **On yes:** push the branch (never force).
+   - No remote, or the push fails or is refused → stop before any PR command. Give the operator the push command, the title and the body. Never route around a refusal.
+   - Pushed → open the PR ready for review, not as a draft, with the host's CLI when present (GitHub: `gh pr create`, no `--draft`). No such CLI, or it fails → give the operator the title, the body and the host's compare page for the pushed branch.
+8. Opening a PR ends here: no kds-mode **Close** (the state went in with step 2), and no watching CI or reviews unless asked.
 
 **Reply:** the branch and base, the commits, the checks with evidence, the PR link or the reason there is none, and the title and body when the operator must open it.
