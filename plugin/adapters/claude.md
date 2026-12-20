@@ -16,17 +16,17 @@
 | `run_shell` | Built-in shell tool; in headless `-p` a command runs only when `--allowedTools` allows it (e.g. `"Bash(git *)"`), otherwise it is denied (`ran`). |
 | `todo_list` | Built-in task/todo list tool; skip with a plain-text markdown checklist if unavailable. |
 | `ask_user` | Direct question to the user (interactive). Never ask inside a spawned worker. |
-| `spawn_subagent` | `Agent` tool (`Explore` tested foreground and background under `--permission-mode plan`, `ran`). A worker that edits files: `subagent_type: general-purpose` with `model: opus` read `worker.md` and fixed a seeded bug (`ran`) · `model` takes an alias (`opus`, `sonnet`, `haiku`, `fable`) and no effort, so the role's effort is dropped (`read`) · a full model name is `not tested`: rejected → omit `model`. Custom `--agents` is `not tested`. |
+| `spawn_subagent` | `Agent` tool (`Explore` tested foreground and background under `--permission-mode plan`, `ran`). A read-only review seat: `subagent_type: Explore` (it has no edit tools but can run shell, so check `git status` after it). A worker that edits files: `subagent_type: general-purpose` with `model: opus` read `worker.md` and fixed a seeded bug (`ran`) · `model` takes an alias (`opus`, `sonnet`, `haiku`, `fable`) and no effort, so the role's effort is dropped (`read`) · a full model name is `not tested`: rejected → omit `model`. Custom `--agents` is `not tested`. |
 | `background_or_worktree` | `--bg` / `claude agents` and `-w`/`--worktree` seen in `--help` (`not tested`). |
 | `list_models` | No listing command: the models are the aliases `opus`, `sonnet`, `haiku`, `fable` (the same four the `Agent` tool takes), or a full model name (`read`). Listed is not available: confirm each with the model check in §3. |
 | `run_other_tool` | Non-interactive `claude -p` in `plan` mode (see §3): a read-only review or a one-line model check. |
 
 ## 3. Headless invocation templates
 
-Read-only review (tested flags, `ran`):
+Read-only review (tested flags, `ran`) · a long prompt goes in a file passed on stdin (`ran`); a command-line prompt that long can be refused:
 
 ```sh
-claude -p --permission-mode plan --permission-prompts none --output-format json "<review prompt>" < /dev/null
+claude -p --model <model> --effort <effort> --permission-mode plan --permission-prompts none --output-format json < <prompt file>
 ```
 
 Model check, one line (`ran`): `is_error: false` and a `modelUsage` key means the model is available · `is_error: true` means it is not, and `result` says why (e.g. `fable`: usage credits needed):
@@ -39,7 +39,7 @@ Optional resume and model overrides:
 - Resume a prior run: add `--resume <session_id>` (`ran`).
 - Model / effort from a role line `claude:<model>:<effort>` in `~/.config/kds/config`: `--model <model>`, `--effort <effort>` (`--effort` takes `low`, `medium`, `high`, `xhigh`, `max` (`read`); its effect is `not tested`).
 - Timeout: no verified built-in flag (`not tested`); wrap with the caller's timeout.
-- Output fields to inspect (`--output-format json`, `ran`): `session_id`, `result`, `subagent_stats`, `permission_denials`, `terminal_reason`, `total_cost_usd`, `num_turns`, `modelUsage`.
+- Output fields to inspect (`--output-format json`, `ran`): `session_id`, `result`, `subagent_stats`, `permission_denials`, `terminal_reason`, `total_cost_usd`, `num_turns`, `modelUsage`, `is_error` · the reported model is the `modelUsage` key.
 
 Quirks (`ran`):
 - Redirect stdin (`< /dev/null`) in scripts to avoid a ~3 s wait warning.
