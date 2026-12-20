@@ -21,7 +21,7 @@ Answer in the user's language; write repo files in English. Every path below is 
 
 - No task in the message, or "continue" → `playbooks/session-pickup.md`.
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
-- A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: several steps, files or layers, work that will span sessions, or "plan first" → `playbooks/plan.md`; one or two files with an obvious approach, or "no plan" → no plan. Then open the matching playbook and copy its steps into the todo list first. Playbooks here: Session pickup, Pause safely, Bug fix (`playbooks/bug-fix.md`), Interrogate (`playbooks/interrogate.md`), Plan (`playbooks/plan.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
+- A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: "plan first" always plans and "no plan" never does; otherwise several steps, files or layers, or work that will span sessions → `playbooks/plan.md`, and one or two files with an obvious approach → no plan. No plan → open the matching task playbook. Either way copy the playbook's steps into the todo list first. Playbooks here: Session pickup, Pause safely, Bug fix (`playbooks/bug-fix.md`), Interrogate (`playbooks/interrogate.md`), Plan (`playbooks/plan.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
 - "review", "interrogate", "challenge this", "find blind spots" → `playbooks/interrogate.md`.
 - "new task" mid-session → route again; never carry the previous playbook on.
 - Ambiguous → offer at most 3 readings and ask once.
@@ -54,7 +54,7 @@ Read the file in full for any principle you apply: `../../references/principles/
 
 **Stop and ask** only for: done-when met (report) · an irreversible step (push, publish, delete, deploy, overwrite without a backup, tool or permission settings, a message to someone outside the run) · a product or preference call no experiment settles · a dead end, or the same blocker failing 2 fix cycles · a missing vault.
 
-**Session overrides:** "don't stop", "going to bed", "run until done" → keep going on reversible work. Irreversible steps still wait; collect them in the final report.
+**Session overrides:** "don't stop", "going to bed", "run until done" → keep going on reversible work. Irreversible steps still wait, and so does a new plan's OK; collect them in the final report.
 
 **No is an acceptable answer.** Asked whether to do something or shown an approach, give your real judgment. Decline or push back when that is true.
 
