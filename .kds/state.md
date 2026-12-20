@@ -4,7 +4,7 @@
 
 ## In progress
 
-- (none)
+- plan: `.kds/plans/p6-kds-mode.md`, slice 1 of 7 (entry, pickup and pause)
 
 ## Next
 

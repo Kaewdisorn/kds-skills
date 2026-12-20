@@ -1,0 +1,45 @@
+# P6 `kds-mode` — plan
+
+## Goal
+
+Rewrite `kds-mode` from pstack `poteto-mode` (D15, D16, D19, D20, D22; `docs/design.md` §2–§4, §6).
+
+Done when: one task per playbook worked to done-when on two tools, a diff reviewed by a panel seat on another tool, a planned task resumed from its plan in a new session (`docs/plan.md` P6).
+
+## Decisions
+
+- Test repo: a fresh throwaway repo in a temp folder for slices 1–6; a real repo only for the `live` run in slice 7
+- Release: one `0.3.0` at the end of P6; until then Claude Code uses the local install and `agy` is reinstalled from the clone
+- Review: `agy:gemini-4-neon-high` reviews at the end of each slice, not once at the end
+- Principles: pstack's `principle-*` skills become `plugin/references/principles/<name>.md` (D10: not skills), read on demand from the index in `kds-mode`
+
+## Slices
+
+- [ ] 1. Entry, pickup and pause: `/kds:kds-mode` with no task shows `## Next` from the state; "pause" leaves a `wip:` commit and `resume.md`; a new session resumes from it
+  - waits on: —
+  - verify: test repo on Claude Code and `agy`
+  - breakdown:
+    - [ ] a. principles: copy pstack `principle-*` bodies to `plugin/references/principles/`, each naming its source
+    - [ ] b. `kds-mode/SKILL.md` rewritten from `poteto-mode`: non-negotiables, principles index, autonomy (D16), routing (`docs/design.md` §3), close steps, reply rules · ≤120 lines
+    - [ ] c. `playbooks/session-pickup.md` and `playbooks/pause-safely.md` adapted: the trail is the state store and `git log`, not a transcript
+    - [ ] d. `lead.md` removed · `references/state-format.md` gets `plans/` · `NOTICE` lists the adapted files
+    - [ ] e. E2E in a throwaway repo: no task → `## Next`; "pause" → `wip:` commit + `resume.md`; new session → resumes · Claude Code and `agy`
+    - [ ] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
+- [ ] 2. Bug fix with a worker: a seeded bug in the test repo is fixed by a worker that read `worker.md` first, model from the `bug-fix` line; `verify:` passes; the main chat reviews the diff
+  - waits on: 1
+  - verify: the test repo's `verify:`
+- [ ] 3. Review panel (`interrogate`): the slice 2 diff is reviewed by an `agy` seat run headless; findings and verdict in the set format
+  - waits on: 2
+  - verify: a real review from the other tool
+- [ ] 4. Plan playbook: a 3-slice task is grilled, planned in `plans/<task>.md`, approved, slice 1 done; a new session goes on with slice 2
+  - waits on: 1
+  - verify: the plan file and `git log`
+- [ ] 5. Task playbooks `feature`, `refactoring`, `investigation`: one task each worked to done-when in the test repo
+  - waits on: 2, 3
+  - verify: `verify:` and a panel review
+- [ ] 6. Long runs and hand-off: `autonomous-run`, `figure-it-out`, `decisions.md`, `opening-a-pr`; "run until done" works to the end and stops only for irreversible steps
+  - waits on: 4, 5
+  - verify: the decision log and commits
+- [ ] 7. Release `0.3.0`: old tier and lead text gone, docs updated, P6 done-when met on two tools
+  - waits on: 1–6
+  - verify: E2E, a `live` run, review by `agy:gemini-4-neon-high`
