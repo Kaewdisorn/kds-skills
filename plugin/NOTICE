@@ -8,7 +8,10 @@ Adapted in:
 - skills/kds-mode/SKILL.md (from skills/poteto-mode/SKILL.md)
 - skills/kds-mode/worker.md (from skills/poteto-mode/worker.md)
 - skills/kds-mode/playbooks/session-pickup.md, pause-safely.md, bug-fix.md,
-  feature.md, refactoring.md, investigation.md (from skills/poteto-mode/playbooks/)
+  feature.md, refactoring.md, investigation.md, autonomous-run.md,
+  opening-a-pr.md (from skills/poteto-mode/playbooks/)
+- skills/kds-mode/playbooks/figure-it-out.md (from skills/figure-it-out/SKILL.md)
+- references/decision-log.md (from skills/show-me-your-work/SKILL.md)
 - skills/kds-mode/playbooks/interrogate.md (from skills/interrogate/SKILL.md)
 - skills/kds-mode/playbooks/plan.md (from skills/poteto-mode/playbooks/multi-phase-plan.md
   and skills/figure-it-out/SKILL.md)

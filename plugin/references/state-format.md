@@ -59,7 +59,7 @@ Append a short section per session or milestone:
 
 - **`plans/<task>.md`** — one per planned task (`kds-mode` `playbooks/plan.md` has the template): `## Goal` with done-when, `## Decisions`, then `## Slices`, each `- [ ] N. <title>: <what it demos>` with `waits on:` and `verify:` lines; `## In progress` in `state.md` names the plan and its slice; a slice's breakdown is written under it only when it starts; a finished slice is ticked `- [x]` with its evidence and commit. Kept after the task ends.
 - **`resume.md`** — pause note while a task is paused mid-flight (`task`, `branch`, `last_commit`, `done_when`, `verified`, `unverified`, `next_step`, `blockers`, `key files`); deleted when the task is done.
-- **`decisions.md`** — append-only markdown table for non-obvious autonomous choices during long runs: `| ts | task | decision | why | evidence | result |`.
+- **`decisions.md`** — append-only decision log for autonomous, `figure-it-out` and other long runs: `| ts | task | decision | why | evidence | result |`; rules in [decision-log.md](decision-log.md).
 
 ## Config format and keys (D9)
 

@@ -21,7 +21,9 @@ Answer in the user's language; write repo files in English. Every path below is 
 
 - No task in the message, or "continue" → `playbooks/session-pickup.md`.
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
-- A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: "plan first" always plans and "no plan" never does; otherwise several steps, files or layers, or work that will span sessions → `playbooks/plan.md`, and one or two files with an obvious approach → no plan. No plan → open the matching task playbook. Either way copy the playbook's steps into the todo list first. Playbooks here, in `playbooks/`: Session pickup, Pause safely, Plan (`plan.md`), Bug fix (`bug-fix.md`, something is broken), Feature (`feature.md`, new behaviour), Refactoring (`refactoring.md`, same behaviour, new structure), Investigation (`investigation.md`, a question; read-only), Interrogate (`interrogate.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
+- "run until done", "don't stop", "going to bed", or a goal to drive to unattended → `playbooks/autonomous-run.md` around the task's own route below.
+- "open a PR", "make a pull request" → `playbooks/opening-a-pr.md`.
+- A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: "plan first" always plans and "no plan" never does; otherwise several steps, files or layers, or work that will span sessions → `playbooks/plan.md`, and one or two files with an obvious approach → no plan. No plan → open the matching task playbook. Either way copy the playbook's steps into the todo list first. Playbooks here, in `playbooks/`: Session pickup, Pause safely, Plan (`plan.md`), Bug fix (`bug-fix.md`, something is broken), Feature (`feature.md`, new behaviour), Refactoring (`refactoring.md`, same behaviour, new structure), Investigation (`investigation.md`, a question; read-only), Interrogate (`interrogate.md`), Autonomous run (`autonomous-run.md`), Figure it out (`figure-it-out.md`), Opening a PR (`opening-a-pr.md`). "figure it out", or no playbook fits and the work is large or reviewed after stepping away → `figure-it-out.md`. Small with no playbook → say so in one line, then work it under **Work** below.
 - "review", "interrogate", "challenge this", "find blind spots" → `playbooks/interrogate.md`.
 - A question ("how does X work", "why is it like this", "which option") with no change asked → `playbooks/investigation.md`, read-only and never planned.
 - "new task" mid-session → route again; never carry the previous playbook on.
@@ -37,7 +39,7 @@ The Principles section grounds every trigger. In your reply, name each principle
 - Before editing → write a checkable done-when: a command's exit status, a file's state, or a behaviour seen in the real product.
 - Every claim carries its evidence: `read` (a file or page read), `ran` (a command run here, output seen), `live` (seen working in the real product). Not run → "not tested". Never hand the user a check you could run.
 - Public repo → no secrets, IPs, host names, customer names, local paths, session ids or private notes in any file, state included.
-- Long or unattended work → append non-obvious choices to `<store>/decisions.md`: `| ts | task | decision | why | evidence | result |`.
+- Long or unattended work → keep the decision log `<store>/decisions.md` by `../../references/decision-log.md`.
 
 ## Principles
 
@@ -82,7 +84,7 @@ A playbook step that delegates starts a worker with the adapter's `spawn_subagen
 2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
 3. A paused task that is now done → delete `<store>/resume.md` and update `## In progress`.
 4. Commit the state with the work when the store is `repo`, so the tree ends clean.
-5. Report: the goal, what changed, evidence, `not tested`, commit hashes, and the next items. End with one question only when the next move is the user's.
+5. Report: the goal, what changed, evidence, `not tested`, commit hashes, and the next items. End with one question only when the next move is the user's. On a branch other than the base branch with work not yet in a PR → that question offers `playbooks/opening-a-pr.md`.
 
 ## Writing the reply
 
