@@ -42,6 +42,7 @@ Optional resume and model overrides:
 - Output fields to inspect (`--output-format json`, `ran`): `session_id`, `result`, `subagent_stats`, `permission_denials`, `terminal_reason`, `total_cost_usd`, `num_turns`, `modelUsage`, `is_error` · the reported model is the `modelUsage` key.
 
 Quirks (`ran`):
+- Claude Code's own instructions can ask for a `Co-Authored-By` trailer on commits; a model may follow them over a skill's "no attribution" rule (seen once on sonnet, while another run amended the trailer away). The repo's commit-msg hook is what enforces it.
 - Redirect stdin (`< /dev/null`) in scripts to avoid a ~3 s wait warning.
 - Check `modelUsage` instead of assuming a `--model` alias maps literally: the same alias can map differently from run to run (on 2026-12-20 `--model haiku` reported `claude-haiku-5-5` in one run and `claude-sonnet-5-5` in a later one), so check it on every call; a full name (e.g. `claude-haiku-5-5`) is the way to pin it.
 
