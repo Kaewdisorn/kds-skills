@@ -1,16 +1,16 @@
 # kds-skills
 
-`kds` is an agent-skills plugin for Claude Code, Codex and Antigravity (`agy`). It gives any repo a way of working with AI agents that survives across sessions, machines and tools: one entry command, a lead / worker / reviewer flow, engineering playbooks, and state kept as plain markdown.
+`kds` is an agent-skills plugin for Claude Code, Codex and Antigravity (`agy`). It gives any repo a way of working with AI agents that survives across sessions, machines and tools: it works like [pstack](https://github.com/cursor/plugins/tree/main/pstack), with gaps filled from [mattpocock/skills](https://github.com/mattpocock/skills): one entry command that takes the task, playbooks by task type, verified work, and state kept as plain markdown.
 
-> Status: `v0.1.0` (`kds-help`, `kds-setup`, `kds-mode` with `lead` playbook; P5/P6 playbooks planned). See [docs/plan.md](docs/plan.md).
+> Status: `v0.1.0` works; the commands are being rewritten one at a time after pstack (`kds-setup`, then `kds-mode`, then `kds-help`). See [docs/plan.md](docs/plan.md).
 
 ## Commands
 
-| Command | What it does | Status |
+| Command | In `0.1.0` | After the rewrite |
 | --- | --- | --- |
-| `kds-help` | Shows the loaded tool, plugin version, this repo's kds setup, active task, next items, and the commands | available |
-| `kds-setup` | Sets up a repo for kds once (writes `.kds/` after confirmation) | available |
-| `kds-mode` | The entry: start a session, pick a task, work it to done (`lead` playbook; P5/P6 playbooks planned) | available |
+| `kds-setup` | sets up a repo once (writes `.kds/`) | once per user: budget and a model per role, like `setup-pstack` |
+| `kds-mode` | start a session, pick a task, work it (`lead` playbook) | `kds-mode <task>`: matches a playbook, works to a checkable done-when |
+| `kds-help` | loaded tool, version, repo setup, next items | which command, playbook or prompt fits |
 
 Commands carry the plugin prefix: `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode`.
 
@@ -71,7 +71,7 @@ Not tested yet: Codex is expected to read `.claude-plugin/`, but no install has 
 
 ## Repo layout
 
-The plugin that gets installed is [plugin/](plugin/). The rest (`docs/`, `.kds/`, `guards/`, `.github/`, `AGENTS.md`) is for developing it and is not installed.
+The plugin that gets installed is [plugin/](plugin/). The rest (`docs/`, `.kds/`, `guards/`, `.github/`, `ref/`, `AGENTS.md`) is for developing it and is not installed. `ref/` holds unchanged MIT copies of pstack and mattpocock/skills ([ref/README.md](ref/README.md)).
 
 ## Checks and optional git hooks
 

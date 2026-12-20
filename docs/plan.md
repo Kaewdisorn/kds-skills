@@ -1,17 +1,15 @@
 # kds-skills — plan
 
-> Status: draft, updated 2026-12-20 · the current task list lives in `.kds/state.md`; this file holds what the repo is, the decisions, and the phases.
+> Status: updated 2026-12-20 · the current task list lives in `.kds/state.md`; this file holds what the repo is, the decisions, and the phases.
 
 ## 1. What this repo is
 
-`kds-skills` is one plugin (`kds`) that installs into several coding agents: Claude Code, Codex and Antigravity (`agy`) first.
+`kds-skills` is one plugin (`kds`) that brings pstack's way of working to several coding agents: Claude Code, Codex and Antigravity (`agy`) first. pstack is the model; mattpocock/skills fills what pstack lacks (D19).
 
-It gives any repo a way of working with AI agents that survives across sessions, machines and tools:
-
-- **one entry** — the user runs `kds-mode`, picks a task, and the agent works it to its done-when on its own (D10, D16)
-- **roles** — lead (talks with the user, picks, hands out), worker (one task on its own branch), reviewer (a different model family from the lead) · all playbooks inside `kds-mode`
-- **engineering** — playbooks for plan, architecture, implement, debug, review and PR (D15)
-- **state** — what is in progress, next, waiting on the user, decided · plain markdown any person or tool can read
+- **one entry** — `kds-mode <task>`: it matches the task to a playbook, copies the steps into the todo list, and works to a checkable done-when (D10, D16)
+- **setup once per user** — `kds-setup` picks the reasoning budget and a model per role, like `setup-pstack` (D21)
+- **roles** — pstack's: the operator (the person), the main chat, workers that read `worker.md` first, review panels across model families (D20)
+- **state** — what is in progress, next, waiting on the user · plain markdown any person or tool can read (D6)
 - **guards** — optional git hooks and CI checks (secrets, force push, state format), the same whatever tool made the commit
 - **safety** — reversible work goes ahead · irreversible work is asked first (D16)
 
@@ -26,36 +24,38 @@ Goals:
 
 Non-goals:
 
-- copying skills from other packs (ideas only, written new)
+- features of one tool in the core (Cursor `/loop`, cloud agents, Bugbot): a tool that lacks a step skips it with one line
 - a new agent runtime or CLI
-- tool-specific features in the core (a tool that lacks a step skips it with one line)
 
 ## 3. Decisions
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D1 | Ship as a plugin, installed at user level (plugin-only; no manual copy fallback unless Codex plugin install fails in P1) · never copy skills into each work repo | one source, one install path, updates by version, works in every repo |
+| D1 | Ship as a plugin, installed at user level · never copy skills into each work repo | one source, one install path, updates by version |
 | D2 | Repo `kds-skills`, plugin `name: kds` · skill names keep the `kds-` prefix (`kds-mode`, `kds-setup`, `kds-help`), so Claude Code shows `/kds:kds-mode` | a tool without a plugin prefix would otherwise show `/help` or `/setup`, which clash with built-in commands |
 | D3 | One manifest set: `plugin/.claude-plugin/plugin.json` (explicit `skills` array) + `.claude-plugin/marketplace.json` at the repo root (source `./plugin`) | Codex falls back to `.claude-plugin/` and accepts a `skills` array; Copilot reads the same files · `agy` converts it on install (`docs/compat.md`) |
 | D4 | No symlinks inside the plugin | Codex copies the plugin into its cache and drops symlinks |
-| D5 | Skill and playbook text names no tool · a per-tool adapter (`adapters/<tool>.md`) maps tool names (subagent, todo list, ask the user) and says what is skipped · exception: a tool-specific frontmatter field is allowed when other tools ignore it, recorded in `docs/compat.md` (e.g. `allowed-tools: Read` for Claude Code) | same text in every tool |
+| D5 | Skill and playbook text names no tool · a per-tool adapter (`adapters/<tool>.md`) maps tool names (subagent, todo list, ask the user, model list) and says what is skipped · a tool-specific frontmatter field is allowed when other tools ignore it, recorded in `docs/compat.md` | same text in every tool |
 | D6 | State has one format; where it lives is configurable: `store: repo` (default, `<repo>/.kds/`) or `store: vault:<path in vault>` (a private markdown vault) | works with nothing, scales to a private record |
-| D7 | The repo's `.kds/config` names the store, never an absolute path · each machine's user config (`~/.config/kds/config`) holds its vault path | a public repo leaks no local path |
+| D7 | The repo's `.kds/config` names the store, never an absolute path · each machine's user config (`~/.config/kds/config`) holds its vault path, budget and models | a public repo leaks no local path |
 | D8 | A project set to `store: vault` whose vault is not found stops and asks · it never falls back to `.kds/` | otherwise state splits between two places |
 | D9 | Config resolution: repo config → user config → defaults in the skill | runs with no config at all |
-| D10 | Three user-invoked skills (`disable-model-invocation: true`): `kds-mode` (entry), `kds-setup` (once per repo, writes `.kds/`), `kds-help` (commands, loaded tool and plugin version, repo config) · everything else is a playbook file inside `kds-mode`, never a skill · a user-invoked skill never calls another one | one entry, nothing to hide from the `/` menu, small context |
+| D10 | Three user-invoked skills (`disable-model-invocation: true`): `kds-mode` (entry; takes the task in the same message), `kds-setup` (once per user, D21), `kds-help` (which command, playbook or prompt fits; loaded tool and version) · everything else is a playbook or reference inside the plugin, never a skill · a user-invoked skill never calls another one | one entry, a small `/` menu, small context |
 | D11 | This repo uses its own state format in `.kds/` (dogfooding) | the format is tested on real work from day one |
 | D12 | Files in English · plain markdown, no tool-specific syntax (no wikilinks) | readable in any tool and in Obsidian |
 | D13 | The repo is public: no secrets, IPs, host names, customer names, local paths or private notes in any file, `.kds/` included · private data goes to the user's private vault | everything committed here is published |
 | D14 | Nothing is pushed without the user's OK | a push publishes |
-| D15 | Engineering playbooks live in `kds-mode`: `plan`, `architecture`, `implement`, `debug`, `review`, `pr` · written new from ideas in pstack and mattpocock/skills · they use the same state, done-when and reviewer as the rest | the user works as an engineer; one entry and one state instead of a second pack |
-| D16 | Autonomy: after the user picks a task, `kds-mode` writes a checkable done-when and works to it without asking · small reversible choices are made and logged with the reason · it stops and asks only for: done-when met (report), an irreversible step (push, publish, delete, deploy, tool or permission settings), a preference no experiment can settle, a dead end or repeated review failure · a pause leaves a `wip:` commit and a resume note in the state store | the user picks once; safety stays with the user |
+| D15 | Playbooks follow pstack's set, by task type: `session-pickup`, `pause-safely`, `investigation`, `bug-fix`, `feature`, `refactoring`, `autonomous-run`, `opening-a-pr`, and `figure-it-out` when none fits · more are added one at a time · engineering gaps are filled from mattpocock/skills (`tdd`, `diagnosing-bugs`, `to-spec`, `to-tickets`) | the operator says the goal; the playbook holds the rigor |
+| D16 | Autonomy: `kds-mode` restates the goal, writes a checkable done-when and works to it without asking · reversible choices are made and logged with the reason · it stops and asks only for: done-when met (report), an irreversible step (push, publish, delete, deploy, tool or permission settings), a preference no experiment can settle, a dead end or repeated review failure · "going to bed", "don't stop", "run until done" keep it going on reversible work · a pause leaves a `wip:` commit and a resume note in the state store | the operator picks once; safety stays with the operator (pstack's "never block on the human", minus irreversible steps) |
 | D17 | License: MIT | others may install, change and reuse it; same as the prior art |
-| D18 | Shipped files live in `plugin/`; the repo root keeps the marketplace, docs, `.kds/` and agent instructions | an install gets only the plugin (no `.git/`, `.kds/`, `docs/`); root `CLAUDE.md` stays out of the plugin, so `validate --strict` passes |
+| D18 | Shipped files live in `plugin/`; the repo root keeps the marketplace, docs, `.kds/`, `ref/` and agent instructions | an install gets only the plugin; root `CLAUDE.md` stays out of the plugin, so `validate --strict` passes |
+| D19 | pstack is the model for behaviour; mattpocock/skills fills what pstack lacks (multi-tool packaging, engineering skills) · unchanged copies of both live in `ref/` · text is adapted from them, not only the ideas: each adapted file names its source path and keeps the MIT notice (`plugin/NOTICE`) · Cursor-only parts move to adapters or are cut | pstack's wording is what makes it work; rewriting from ideas loses it |
+| D20 | Roles are pstack's: the operator (the person), the main chat (owns the playbook, the todo list and every worker; reviews each diff itself), workers (`Read <path>/worker.md` is the first line of every kickoff; never ask the person), review panels (`interrogate`: models from other families try to break the diff) · config role names are pstack's, starting with `feature, refactoring`, `bug-fix`, `judgment and prose`, `swarm workers` (mechanical edits and every verification) and `interrogate reviewers` · a role is added only with the playbook that reads it · the main chat has no config line (it runs on the model the operator chose) | adapted playbooks read the same names; no translation layer |
+| D21 | `kds-setup` works like `setup-pstack`: once per user it asks for a budget (`large`/`medium`/`small`), shows each role's model per tool, writes `~/.config/kds/config`, then offers once to record the current repo's proof command (`verify:` in `.kds/config`) · a value is `<tool>:<model>`; a panel seat on another tool that cannot be reached is skipped with one line · a repo's `.kds/` is set up by `kds-mode` when missing (`references/setup-repo.md`), after confirmation | setup is about the person's models; repo state appears where it is needed |
 
 ## 4. Prior art
 
-Ideas from pstack and mattpocock/skills (both MIT), written new: `docs/prior-art.md`. Unchanged copies of both live in `ref/` (`ref/README.md`). If any text is ever copied, keep its MIT notice.
+pstack and mattpocock/skills (both MIT): `ref/` holds the copies, `docs/prior-art.md` maps what is taken, adapted or left out.
 
 ## 5. Layout (target)
 
@@ -69,32 +69,31 @@ plugin/             shipped (D18)
     kds-help/       SKILL.md
   adapters/         index.md  claude.md  codex.md  agy.md
   references/       state-format.md  setup-repo.md
-  LICENSE  README.md
+  LICENSE  NOTICE  README.md
 .github/workflows/ ci.yml
 guards/             check.py  allowlist.txt  README.md  hooks/
-tests/              lint/  evals/
-docs/               plan.md  design.md  compat.md  prior-art.md
 ref/                pstack/  mattpocock-skills/  (third-party reference, not shipped)
+tests/              evals/
+docs/               plan.md  design.md  compat.md  prior-art.md
 .kds/               this repo's own state
 CHANGELOG.md  LICENSE  README.md  AGENTS.md  CLAUDE.md
 ```
-
-Playbooks: `lead` (session start, pick, close), `worker`, `reviewer`, `handoff` / `pause`, `retro` · engineering per D15.
 
 How a skill finds its own files: a path relative to its `SKILL.md` folder (works in Claude Code and `agy`, `docs/compat.md`); adapters and shared references must sit where that path reaches.
 
 ## 6. Phases
 
-Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton (`kds` 0.0.2 in `plugin/`), P2 Design (`docs/design.md`, approved 2026-12-20), P3 CI and guards (CI green on `main`, `guards/` hooks and `check.py`), P4 Core (`kds` `0.1.0` live on `main`; E2E write+close verified headless on Claude Code & `agy`, Codex pending P1).
+The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0` live on `main`, built on the older lead / worker / reviewer design that D19–D21 replace).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P1 Compatibility (rest) | mid | Claude Code and `agy` install/update, headless subagents, resume, `agy` timeout, and `acceptEdits`/`accept-edits` E2E done (`docs/compat.md`) · left: Codex · `auto`/`--sandbox`, worktree/background, `--effort` and long autonomous runs | `docs/compat.md` covers Codex and autonomous run limits with evidence |
-| P5 Hand-off | hard | needs the P1 write-mode and long autonomous run tests · `worker`, `reviewer`, `handoff` / `pause`, `retro` playbooks, branch per task, autonomous run (D16), adapters | one task picked, worked to done-when and reviewed across two tools |
-| P6 Engineering | hard | read the source skills in full, then write `plan`, `architecture`, `implement`, `debug`, `review`, `pr` (D15) | each playbook used on one real task |
-| P7 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
-| P8 Evals | mid | 5–10 real tasks, with no plugin / with plugin · measure done-when passed, user corrections, tokens, right playbook picked | a results table in `tests/evals/` |
+| P5 `kds-setup` | mid | rewrite from `ref/pstack/skills/setup-pstack/` (D21) · user config shape in `docs/design.md` §5 · a `list_models` row in each adapter · `plugin/NOTICE` · `kds-mode` takes over repo setup · bump `0.2.0` | `kds-setup` writes a valid user config on Claude Code and `agy`, and records `verify:` in a test repo (`ran`) |
+| P6 `kds-mode` | hard | rewrite from `poteto-mode`: task in the same message, routing by task type, `worker.md`, the D15 playbooks, decision log, `interrogate` panel | one task per playbook worked to done-when on two tools, a diff reviewed by a panel seat on another tool |
+| P7 `kds-help` | tiny | rewrite from `poteto-help`: find what the operator wants, answer that part, hand back a prompt to type | asked "which playbook for X" on two tools, gives the right prompt |
+| P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, long autonomous runs · one tool calling another headless as a panel seat | `docs/compat.md` covers each with evidence |
+| P8 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
+| P9 Evals | mid | 5–10 real tasks, with no plugin / with plugin · measure done-when passed, operator corrections, tokens, right playbook picked | a results table in `tests/evals/` |
 
 ## 7. Open questions
 
-- None open. Post-P5 options: Copilot / Gemini CLI adapters, optional `kds-mode` user-config playbook.
+- None open. Later options: Copilot / Gemini CLI adapters, more pstack playbooks (`perf-issue`, `hillclimb`, `prototype`, `babysit`, `shipping`) and their roles.

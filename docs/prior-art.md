@@ -1,13 +1,31 @@
 # Prior art
 
-> Ideas taken from other packs, all written new · read this for P6 (engineering playbooks); `docs/plan.md` keeps only the rule · full copies of both sources: `ref/`
+> What kds takes from pstack (the model) and mattpocock/skills (fills gaps) · D19 · copies in `ref/` (`ref/README.md`) · adapted text names its source and keeps the MIT notice
 
-## Ideas taken
+## pstack (`ref/pstack/`) → kds
 
-- **pstack** (`github.com/cursor/plugins`, folder `pstack`, MIT): one entry skill that matches a task to a playbook and copies its steps into the todo list · subagents read a `worker.md` first · a checkable exit condition before an autonomous run · append-only decision log (`ts, phase, decision, why, evidence, result`) · verify a prior session's claims again on resume · help and setup skills beside the entry · `architect`, `blast-radius`, `interrogate` for engineering.
-- **mattpocock/skills** (`github.com/mattpocock/skills`, MIT): one `.claude-plugin/` manifest used by several tools · a setup skill run once per repo · version kept in sync by a script · `grill-with-docs`, `to-spec`, `to-tickets`, `codebase-design`, `tdd`, `diagnosing-bugs`, `code-review`, `pr` for engineering.
-- Ours, not from either: evidence levels `read` / `ran` / `live` (pstack has verdicts VERIFIED / NOT VERIFIED / INCONCLUSIVE and a "live lane", not this scale) · state as files in a store · asking before irreversible work.
-- Not taken: pstack's "never ask the human" (we ask before irreversible work) · tool-bound loops (Cursor `/loop`, cloud agents) in the core · many user-invoked skills.
+| pstack | kds | How |
+| --- | --- | --- |
+| `skills/setup-pstack` | `kds-setup` (P5) | adapt · values per tool (`<tool>:<model>`), plus `vault_root` and the repo `verify:` offer |
+| `skills/poteto-mode` | `kds-mode` (P6) | adapt · task in the same message, routing by task type, principles index |
+| `skills/poteto-mode/worker.md`, `agents/poteto-agent.md` | `kds-mode/worker.md` | adapt · plus kickoff and result fields (`docs/design.md` §2) |
+| playbooks `session-pickup`, `pause-safely`, `investigation`, `bug-fix`, `feature`, `refactoring`, `autonomous-run`, `opening-a-pr` | `kds-mode/playbooks/` (D15) | adapt · state comes from the kds store |
+| `skills/figure-it-out`, `skills/show-me-your-work` | playbook `figure-it-out`, `decisions.md` | adapt |
+| `skills/interrogate` | review panel (D20) | adapt · seats may run on another tool |
+| `skills/principle-*` | principles index in `kds-mode` | adapt the index; leaves on demand |
+| `skills/poteto-help` | `kds-help` (P7) | adapt |
+| other skills and playbooks (`arena`, `swarm`, `perf-issue`, `hillclimb`, `babysit`, `shipping`, …) | later, one at a time | — |
+| `/loop`, cloud agents, Bugbot, automations, `cursor-team-kit` skills | — | Cursor-only: adapter or cut |
+| "never block on the human" | D16 | kept for reversible work; irreversible steps still ask |
 
+## mattpocock/skills (`ref/mattpocock-skills/`) → kds
 
-If any text is ever copied, keep its MIT notice.
+| mattpocock | kds | How |
+| --- | --- | --- |
+| one `.claude-plugin/` manifest read by several tools | D3 | done in `0.1.0` |
+| version kept in sync by a script | `guards/check.py` version bump check | done |
+| `tdd`, `diagnosing-bugs`, `to-spec`, `to-tickets`, `grill-with-docs` | engineering steps in kds playbooks (D15) | adapt where pstack has no match |
+
+## Ours, in neither
+
+Evidence levels `read` / `ran` / `live` · state as files in a configurable store (D6) · several tools in one config (D21) · asking before irreversible work.

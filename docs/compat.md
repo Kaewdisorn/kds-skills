@@ -1,6 +1,6 @@
 # Compatibility
 
-> Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-20, plugin 0.1.0 (layout D18: plugin in `plugin/`)
+> Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-20, plugin 0.1.0
 
 | Tool | Version | Install | Command name | Updates | Subagents & resume (headless) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -36,14 +36,15 @@
 - CLI flag quirk: `-p` consumes the next argument as its prompt, so `-p --output-format json "..."` fails; put flags before `-p "..."` or use `-p="..."` (ran).
 - Long runs / resume: `--output-format json` returns `conversation_id`, `status`, `response`, `duration_seconds`, `num_turns` and `usage` (ran). `--conversation <id>` kept context across headless turns (ran). `--print-timeout 1s` aborted cleanly with exit code `1` and JSON `status: "ERROR"`, `finished_reason: "print_timeout"` (`DEADLINE_EXCEEDED`); `--help` gives default `0s` (wait until turn completes) (ran).
 - Headless write-mode E2E (`--mode accept-edits`, no bypass, fresh repo): `agy` GitHub `0.1.0` copies all 14 plugin files (`ran`). `/kds:kds-setup` read `adapters/`, `references/`, `README.md`, and checked `~/.config/kds/config`, then aborted with `denied_actions: ["read_file"]` specifically when attempting to read `.git/config` (`ran`, `stream-json`). Without reading `.git/config`, `/kds:kds-setup` created `.kds/state.md` + `log/` cleanly; `/kds:kds-mode` added `hello.txt` + updated `.kds/state.md` + `log/` before `git commit` was auto-denied (`denied_actions: ["command"]`) (`ran`).
-- Note for next plugin release (`plugin/adapters/agy.md`): instruct `agy` not to read `.git/config` directly during explore.
+- For the P5 rewrite (`plugin/adapters/agy.md`): tell `agy` not to read `.git/config` directly.
 - Seen in `--help` (not tested): `--input-format stream-json`, `--json-schema`, `--sandbox`, `--dangerously-skip-permissions`, `--remote-agent`.
 
 ### Codex
 
-- Not installed. Needed: install, command name, whether it reads `.claude-plugin/` (D3), update behaviour, whether it honours or ignores `allowed-tools` (D5).
+- Not installed. Needed: install, command name, whether it reads `.claude-plugin/` (D3), update behaviour, whether it honours or ignores `allowed-tools` (D5), how it lists models.
 
 ## Not tested yet
 
 - Codex.
-- `auto` write mode, `--sandbox`, worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, interactive (TTY) `agy` `git commit`, and multi-turn/long autonomous worker runs (needed for D16, P5).
+- `auto` write mode, `--sandbox`, worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, interactive (TTY) `agy` `git commit`, and multi-turn/long autonomous worker runs (D16, P6).
+- Listing available models per tool (`list_models`, P5) and one tool running another headless as a review panel seat (`run_other_tool`, D20, P6).
