@@ -13,7 +13,7 @@
 
 3. Read the `interrogate reviewers` line from `~/.config/kds/config`, else the default `claude:opus:high, agy:gemini-4-neon-xhigh`. One adversary per entry. Start them together where the tool allows, in the background.
    - **Same tool as this chat** → a subagent (kds-mode **Workers** for the model rules). Its kickoff starts with the `worker.md` line and then says, in so many words: read-only, no edits, no commits; this overrides `worker.md`.
-   - **Another tool** → that tool's adapter, `run_other_tool`: its read-only headless command with the seat's model. The other tool may have no shell and no access to `.git/`, so put the intent, the brief and the full diff text in the prompt itself, and say up front that shell commands may be unavailable. Check the result's status fields as its adapter says.
+   - **Another tool** → that tool's adapter, `run_other_tool`: its read-only headless command with the seat's model. The other tool may have no shell and no access to `.git/`, so write the intent, the brief and the full diff text to one prompt file outside the repo (the system temp folder), and pass a short prompt that says shell commands may be unavailable and to read that file. A long prompt on the command line can be refused. Check the result's status fields as its adapter says.
    - A seat that cannot be reached (tool missing, signed out, timed out, an error) → skip it with one line in the output. No seat reachable → print one self-contained review prompt (scope, diff, intent, brief, output format) for the user to run elsewhere, and stop.
 
 ## Brief
