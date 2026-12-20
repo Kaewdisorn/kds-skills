@@ -28,7 +28,7 @@ Read-only review (tested flags, `ran`):
 agy --mode plan --output-format json --print-timeout <duration> -p "<review prompt>"
 ```
 
-Model check, one line (`ran`): `status: "SUCCESS"` means the model answered · the JSON has no model field, so which model ran cannot be checked from the output:
+Model check, one line (`ran`): `status: "SUCCESS"` means the model answered · the JSON has no model field, so which model ran cannot be checked from the output · in `--mode plan` the reply may be a plan instead of `ok`: judge by `status` only (`ran`):
 
 ```sh
 agy --mode plan --model <slug> --output-format json --print-timeout 120s -p "Reply with the single word ok."
