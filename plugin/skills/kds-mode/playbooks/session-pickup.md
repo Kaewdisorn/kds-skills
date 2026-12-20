@@ -14,6 +14,6 @@ The trail is the state store and git, never a chat transcript: `<store>/state.md
 4. Reconstruct operational state: the branch, what already landed (`git log` since the last state change), uncommitted changes, open items, decisions made. The trail is authoritative input. Resist re-deriving it.
 5. Diff done against pending and name the resume point. A plan → the first unticked slice, checked against `git log`. A pause → `next_step` in `resume.md`. Do not rerun finished work or a prior repro.
 6. Verify the inherited claims the next step depends on (the branch, the last check, a passing `verify:`) on the real artifact (`prove-it-works`). A prior self-report is not proof.
-7. Route the remaining work to the matching playbook, or say none exists yet and work it under kds-mode **Work**. This playbook ends here.
+7. A plan → its **Run the plan** section (`plan.md` in this folder): a plan still waiting for the OK → show its slices and ask for the go. Otherwise route the remaining work to the matching playbook, or say none exists yet and work it under kds-mode **Work**. This playbook ends here.
 
 **Reply:** where the last session stopped, what you inherited versus redid (ideally nothing redone), the resume point, and the next action, or the `## Next` list and a question.

@@ -21,7 +21,7 @@ Answer in the user's language; write repo files in English. Every path below is 
 
 - No task in the message, or "continue" → `playbooks/session-pickup.md`.
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
-- A task → restate the goal and the smallest change that meets it, open the matching playbook and copy its steps into the todo list first. Playbooks here: Session pickup, Pause safely, Bug fix (`playbooks/bug-fix.md`), Interrogate (`playbooks/interrogate.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
+- A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: several steps, files or layers, work that will span sessions, or "plan first" → `playbooks/plan.md`; one or two files with an obvious approach, or "no plan" → no plan. Then open the matching playbook and copy its steps into the todo list first. Playbooks here: Session pickup, Pause safely, Bug fix (`playbooks/bug-fix.md`), Interrogate (`playbooks/interrogate.md`), Plan (`playbooks/plan.md`). A task type with no playbook yet: say so in one line, then work it under **Work** below.
 - "review", "interrogate", "challenge this", "find blind spots" → `playbooks/interrogate.md`.
 - "new task" mid-session → route again; never carry the previous playbook on.
 - Ambiguous → offer at most 3 readings and ask once.
