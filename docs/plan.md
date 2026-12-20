@@ -83,7 +83,7 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0` live on `main`, built on the older lead / worker / reviewer design that D19–D21 replace).
+The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0`, the older lead / worker / reviewer design that D19–D21 replace), P5 `kds-setup` (`0.2.0`).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
