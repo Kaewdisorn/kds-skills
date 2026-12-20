@@ -41,6 +41,12 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
 - [ ] 3. Review panel (`interrogate`): the slice 2 diff is reviewed by an `agy` seat run headless; findings and verdict in the set format
   - waits on: 2
   - verify: a real review from the other tool
+  - breakdown:
+    - [ ] a. `playbooks/interrogate.md` from pstack `interrogate`: frame (scope, intent), seats from `interrogate reviewers`, the adversary brief, verify each finding before keeping it, output with severity, D13 line and verdict (`docs/design.md` §2) · arena worktrees left out
+    - [ ] b. seats: same tool → read-only subagent; another tool → `run_other_tool` headless read-only, diff embedded in the prompt (no shell or `.git/` there); unreachable → one line; none → a prompt for the operator
+    - [ ] c. `kds-mode`: route "review", "interrogate", "challenge this" and contested designs to it; `bug-fix` offers it before close
+    - [ ] d. E2E on cheap models: interrogate the slice 2 fix (plus a planted flaw) with seats `claude:sonnet:medium, agy:gemini-4-neon-low`; both seats report; a finding is verified or dropped with a reason · Claude Code main chat; `agy` main chat with a Claude seat
+    - [ ] e. review by `agy:gemini-4-neon-high` to `pass`
 - [ ] 4. Plan playbook: a 3-slice task is grilled, planned in `plans/<task>.md`, approved, slice 1 done; a new session goes on with slice 2
   - waits on: 1
   - verify: the plan file and `git log`
