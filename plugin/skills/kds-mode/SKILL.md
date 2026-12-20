@@ -9,7 +9,7 @@ allowed-tools: Read
 
 > Adapted from pstack `skills/poteto-mode/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
-Answer in the user's language; write repo files in English. Every path below is relative to the folder of this `SKILL.md`.
+Answer in the user's language; write repo files in English. Every path below is relative to the folder of this `SKILL.md`. Read files with the file-reading tool, never through the shell: shell may be denied, and a shell read can print private values.
 
 ## Start
 
