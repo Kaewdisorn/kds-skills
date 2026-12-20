@@ -13,6 +13,6 @@ No shell → kds-mode **Work** step 4: a predicate you cannot run is `not tested
 5. **Mid-run finds are yours.** A related bug, a flaky check, a broken script, drift you can fix: fix it in its own commit, log a row, return to the exit condition. Reversible work is never parked for the operator (`never-block-on-the-human`).
 6. **Stops.** Only the kds-mode **Autonomy** stops. An irreversible step (push, publish, delete, a message out) the operator did not ask for in this session, for this step, is held: log it with result `held: <step>`, go on with what does not depend on it, and list it in the reply. A wait on something outside the run (CI, a review) with nothing else to do → stop and report what is pending and the check to run.
 7. **Plateau is not a stop.** No progress → change the approach (`attack-the-premise` after two failed fixes on one premise). The same blocker after 2 fix cycles, or a real dead end → stop and report, with the rows that show it.
-8. **Done.** The exit condition passes on the real artifact → the decision log's **Before handing back**, then kds-mode **Close**.
+8. **Done.** The exit condition passes on the real artifact → the decision log's **Before handing back**, then kds-mode **Close**, with the held steps and a `not reviewed` trail under `## Waiting on the user`.
 
 **Reply:** the exit condition and its final state, iterations run, what landed (commits), what was reverted, the held steps, and the `Attention` section.

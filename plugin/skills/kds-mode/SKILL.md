@@ -80,7 +80,7 @@ A playbook step that delegates starts a worker with the adapter's `spawn_subagen
 
 ## Close
 
-1. Update `<store>/state.md`: only lines you checked, current facts, ≤ 80 lines, the five headings kept.
+1. Update `<store>/state.md`: only lines you checked, current facts, ≤ 80 lines, the five headings kept. Refresh `## Next` and `## Status` for what changed; every held step, unrun check and question for the user goes under `## Waiting on the user`.
 2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
 3. A paused task that is now done → delete `<store>/resume.md` and update `## In progress`.
 4. Commit the state with the work when the store is `repo`, so the tree ends clean.
