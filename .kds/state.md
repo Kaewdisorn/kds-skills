@@ -28,3 +28,4 @@
 
 - `log/2026-12-19.md` — research and decisions that led to the first plan
 - `log/2026-12-20.md` — P0–P4 (`0.1.0` shipped) · `ref/` copies · redesign after pstack (D19–D21) · P5 `kds-setup` (`0.2.0`)
+- `log/2026-12-21.md` — P6 slice 1 (`kds-mode` entry, pickup, pause)
