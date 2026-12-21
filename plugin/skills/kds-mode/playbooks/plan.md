@@ -4,7 +4,7 @@
 
 **You own the plan, then run it slice by slice.** The plan is a checklist of vertical slices on disk, so any session and any tool can pick it up. Nothing is built before the operator's OK, and no session override skips that OK.
 
-No shell → kds-mode **Work** step 4: no throwaway branches, no `git log`, no commits, never read inside `.git/`, runtime checks `not tested`, and hand the operator the exact commands. Commits below are for store `repo`; a vault store commits only the code.
+No shell → kds-mode **Work** step 4: no throwaway branches, no `git log`, no commits, never read inside `.git/`, runtime checks `not tested`, stop at the first slice whose `verify:` cannot run (step 10), and hand the operator the exact commands. Commits below are for store `repo`; a vault store commits only the code.
 
 ## Make the plan
 
