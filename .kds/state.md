@@ -4,7 +4,7 @@
 
 ## In progress
 
-- plan: `.kds/plans/p6-kds-mode.md`, slices 1–6 of 7 done, slice 7 next (release `0.3.0`: old text out, docs, E2E on opus, a `live` run, review) · the work is on branch `p6-wip` (pushed, not on `main`): work slice 7 there, then merge into `main` with the `0.3.0` bump
+- plan: `.kds/plans/p6-kds-mode.md`, slice 7 of 7 in progress: a–d and f done (E2E `ran`, review `pass`), e (`live` run) waits on the user, then g (release `0.3.0`: `main` fast-forwards to `p6-wip`) · the work is on branch `p6-wip`
 
 ## Next
 
@@ -14,6 +14,7 @@
 
 ## Waiting on the user
 
+- P6 slice 7 e: on the work machine, restart Claude Code, run `/kds:kds-setup`, then `/kds:kds-mode <a small task>` in a real repo on a test branch, and report what happened
 - Install Codex on the work machine before P1 (Codex)
 
 ## Status
