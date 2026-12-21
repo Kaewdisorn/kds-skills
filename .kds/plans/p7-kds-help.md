@@ -36,6 +36,7 @@ Done when: asked "which playbook for X" on Claude Code and `agy`, it names the r
     - [x] b. `agy` reinstalled from the clone; E2E headless on all 6 questions
     - [x] c. review by `agy:gemini-4-neon-high` to `pass`, then rerun 2 questions per tool
   - done: Claude Code opus and `agy` `gemini-4-neon-low` headless (`ran`): all 6 questions gave the right playbook or command, one prompt, a public link and the status line; "fix this bug for me" got a `/kds:kds-mode` prompt and no edit; `agy` answered in one turn each; no file changed (`git status`); no permission denials · review: round 1 14 findings, round 2 7 (5 applied; "run the plan" kept: `plan.md` step 12 lists it), round 3 `pass` · after the fixes, 2 questions per tool rerun, same result · commit `fix(kds-help): apply slice 2 review`
-- [ ] 3. Release: docs say what `kds-help` does now, `0.4.0` ready to push
+- [x] 3. Release: docs say what `kds-help` does now, `0.4.0` ready to push
   - waits on: 2
   - verify: README, `docs/design.md`, `docs/prior-art.md`, `docs/compat.md`, `NOTICE` updated · `claude plugin validate plugin --strict` and `guards/check.py --all` pass · `chore(release): 0.4.0` committed, push waits on the operator
+  - done: README, `plugin/README.md`, `docs/design.md`, `docs/plan.md` (layout, P7 done), `docs/prior-art.md`, `docs/compat.md` updated (`NOTICE` in slice 1) · `claude plugin validate plugin --strict`, `claude plugin validate .` and `guards/check.py --all` pass (`ran`) · commits `docs: describe kds-help 0.4.0`, `chore(release): 0.4.0` · push waits on the operator
