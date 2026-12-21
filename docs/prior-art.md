@@ -14,7 +14,7 @@
 | `skills/figure-it-out`, `skills/show-me-your-work` | playbook `figure-it-out`, `decisions.md` | adapted |
 | `skills/interrogate` | review panel (D20), playbook `interrogate` | adapted · seats may run on another tool |
 | `skills/principle-*` | principles index in `kds-mode`, `references/principles/` | adapted · read on demand |
-| `skills/poteto-help` | `kds-help` (P7) | adapt |
+| `skills/poteto-help` | `kds-help` (done, `0.4.0`) | adapted · reads `kds-mode` Route at answer time, never runs work (D10), one status line · `references/prompting.md` + `recipes.md` merged into `kds-help/references/prompts.md` |
 | other skills and playbooks (`arena`, `swarm`, `perf-issue`, `hillclimb`, `babysit`, `shipping`, …) | later, one at a time | — |
 | `/loop`, cloud agents, Bugbot, automations, `cursor-team-kit` skills | — | Cursor-only: adapter or cut |
 | "never block on the human" | D16 | kept for reversible work; irreversible steps still ask |

@@ -1,6 +1,6 @@
 # Design
 
-> Status: the design of `kds` (`docs/plan.md` D19–D22), updated 2026-12-21 · `0.3.0`: `kds-setup` and `kds-mode` follow it; `kds-help` is rewritten to it in P7 · tool facts live in [compat.md](compat.md), with evidence tags from `AGENTS.md` (`read`, `ran`, `live`, `not tested`)
+> Status: the design of `kds` (`docs/plan.md` D19–D22), updated 2026-12-21 · `0.4.0`: all three commands follow it · tool facts live in [compat.md](compat.md), with evidence tags from `AGENTS.md` (`read`, `ran`, `live`, `not tested`)
 
 Each command is rewritten from its pstack counterpart in `ref/pstack/` (D19). This file says what kds keeps, changes or adds; the adapted text itself lives in `plugin/`.
 
@@ -19,7 +19,9 @@ plugin/
       worker.md              # read first by every worker, from pstack worker.md (P6)
       playbooks/             # by task type (D15)
     kds-setup/SKILL.md       # once per user, from setup-pstack (P5)
-    kds-help/SKILL.md        # from poteto-help (P7)
+    kds-help/
+      SKILL.md               # from poteto-help (P7)
+      references/prompts.md  # from poteto-help prompting.md + recipes.md
   adapters/                  # index.md, claude.md, codex.md, agy.md (D5)
   references/
     state-format.md          # state and config contract

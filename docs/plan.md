@@ -67,7 +67,7 @@ plugin/             shipped (D18)
   skills/
     kds-mode/       SKILL.md  worker.md  playbooks/
     kds-setup/      SKILL.md
-    kds-help/       SKILL.md
+    kds-help/       SKILL.md  references/prompts.md
   adapters/         index.md  claude.md  codex.md  agy.md
   references/       state-format.md  setup-repo.md  decision-log.md  principles/
   LICENSE  NOTICE  README.md
@@ -84,11 +84,10 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0`, the older lead / worker / reviewer design that D19–D21 replace), P5 `kds-setup` (`0.2.0`), P6 `kds-mode` (`0.3.0`).
+The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0`, the older lead / worker / reviewer design that D19–D21 replace), P5 `kds-setup` (`0.2.0`), P6 `kds-mode` (`0.3.0`), P7 `kds-help` (`0.4.0`).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P7 `kds-help` | tiny | rewrite from `poteto-help`: find what the operator wants, answer that part, hand back a prompt to type | asked "which playbook for X" on two tools, gives the right prompt |
 | P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, autonomous runs longer than one headless call · `agy` or Codex calling another tool headless as a panel seat (Claude Code calling `agy` works) | `docs/compat.md` covers each with evidence |
 | P8 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
 | P9 Evals | mid | 5–10 real tasks, with no plugin / with plugin, and with the main chat on two reasoning levels (it has no config line, D20) · measure done-when passed, operator corrections, tokens, right playbook picked | a results table in `tests/evals/` |
