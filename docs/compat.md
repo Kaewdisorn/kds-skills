@@ -1,12 +1,12 @@
 # Compatibility
 
-> Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-21, plugin 0.4.0
+> Per tool: how the `kds` plugin installs, how its commands are named, how updates reach it, and what failed · evidence levels as defined in `AGENTS.md` · updated 2026-12-21, plugin 0.4.0 (Codex row: 0.4.0 from a local clone)
 
 | Tool | Version | Install | Command name | Updates | Subagents & resume (headless) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | 2.1.353 | `claude plugin marketplace add <owner/repo or path>` then `claude plugin install kds@kds-skills` (user scope) | `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode` | local path: read from the folder in place, edits apply at once · GitHub: copied to a cache folder per version (`…/plugins/cache/kds-skills/kds/<version>/`), so a change reaches users only with a new `version` | foreground and background `Explore` subagents work under `--permission-mode plan` · `--resume <session_id>` works (ran) | works: local and GitHub (`0.0.1→0.0.2` update tested) · `0.2.0` `kds-setup` E2E headless (ran) and interactive (live) · `kds-mode` P6 E2E headless, every playbook across slices 1–7 (ran) · `kds-help` P7 E2E headless, 6 questions (ran) |
 | Antigravity (`agy`) | 1.6.1 | `agy plugin install <dir or https://github.com/owner/repo>` reads the root `marketplace.json`, follows its source, converts the Claude Code plugin (source `claude-code`) · `owner/repo` alone is refused | `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode` · `/kds-help` does not expand | install copies the folder: reinstall (`uninstall` + `install`) after each change | `research` subagent works under `--mode plan` (confirmed in `stream-json`) · `--conversation <id>` and `--print-timeout` work (ran) | works: GitHub `0.2.0` and the local clone (`0.3.1`, P7 text) installed · `kds-help` P7 E2E headless, 6 questions, one turn each (ran) · `kds-mode` P6 E2E headless, every playbook across slices 1–7 (plan: pickup only), no commits (no shell) (ran) · `kds-setup` E2E headless works with shell denied (models `unconfirmed`); `.git/config` reads and headless `git commit` are denied (ran) |
-| Codex | — | not installed yet | — | — | not tested | not tested |
+| Codex | 0.179.0 | `codex plugin marketplace add <path>` then `codex plugin add kds@kds-skills` (local clone; GitHub `not tested`) | skills `kds:kds-help`, `kds:kds-mode`, `kds:kds-setup`, named in the prompt | install copies to `~/.codex/plugins/cache/kds-skills/kds/<version>/`; update path `not tested` | `exec --subagents` spawns a subagent (`ran`) · `exec resume <thread_id>` keeps context (`ran`) | works: `kds-help` E2E (`ran`) · `kds-mode` writes a file and sets up `.kds/` but the commit is denied under `workspace-write` (`ran`) · `kds-setup` `not tested` |
 
 ## Notes
 
@@ -50,10 +50,20 @@
 
 ### Codex
 
-- Not installed. Needed: install, command name, whether it reads `.claude-plugin/` (D3), update behaviour, whether it honours or ignores `allowed-tools` (D5), how it lists models.
+- Version `0.179.0` on Windows, ChatGPT login, run from the local clone (2026-12-21). The adapter with the full mapping is `plugin/adapters/codex.md`; this is the evidence.
+- Install (`ran`): `codex plugin marketplace add .` read the root `.claude-plugin/marketplace.json` (name `kds-skills`), then `codex plugin add kds@kds-skills --json` copied `plugin/` to the cache folder as `0.4.0` (D3: no extra manifest needed; `adapters/`, `references/` and `skills/` are all there). `codex plugin list` and `codex plugin marketplace list` took about 3 minutes here because they also fetch a large remote catalog; `plugin add` took seconds.
+- Skills (`ran`): a headless prompt listing the skills returned `kds:kds-help`, `kds:kds-mode`, `kds:kds-setup`. The prompt names the skill ("Use the kds:kds-help skill …").
+- `kds-help` E2E (`ran`): it read the adapter index, the Codex adapter and the playbook, answered with the right command and named the tool (`Codex`) and plugin version (`0.4.0`).
+- `allowed-tools` (D5): not enforced. Codex has no read tool: it read plugin files through the shell and a Node REPL tool (`ran`).
+- Models (`ran`): `codex debug models` prints the catalog as JSON with `slug`, `visibility` and `supported_reasoning_levels` (`low`…`max`) · two visible models answered a one-line call with `-m` (`gpt-6-luna`, `gpt-5.6-luna`) · an unsupported one (`gpt-5`) ended with `turn.failed` and "not supported when using Codex with a ChatGPT account" · `-c 'model_reasoning_effort="low"'` and `"xhigh"` were accepted; both used 0 reasoning tokens on a one-word answer, so what an effort changes is `not tested`.
+- Headless `codex exec --json` needs closed stdin (it waits on a piped stdin otherwise), prints a warning event first, and has no timeout flag (`read`, `--help`).
+- Sandbox (`ran`, a temp repo): `-s read-only` denied a file write · `-s workspace-write` wrote it · both `git add` and `git commit` failed with `Unable to create '.git/index.lock': Permission denied`, with `workspace-write` and with `--approve-for-me`. `kds-mode` hit the same, stopped on the commit, wrote the evidence label `not tested` for it and handed over the two commands. The shell does not accept `&&`.
+- `--worktree` (`ran`): the session root was a worktree under `~/.codex/worktrees/<id>/<repo>` on a detached HEAD and stayed registered in the repo afterwards (removed with `git worktree remove --force`).
+- `kds-mode` E2E (`ran`, `workspace-write`, prompt gave consent for `.kds/` setup and the commit): read the skill, the adapter index and the Codex adapter (then marked `not tested`), created `b.txt`, `.kds/state.md` and the log, read the file back, and reported the blocked commit instead of claiming it. The state file said the commit was pending.
+- Calling Codex as a seat from another tool: Antigravity's shell ran `codex exec` headless with the flags above (`ran`). `agy -p` has no shell, so it cannot (`ran`, see Antigravity notes).
 
 ## Not tested yet
 
-- Codex.
+- Codex: install from GitHub and update to a new version, the slash form, `kds-setup`, an interactive session (`ask_user`, `todo_list`, approvals, a commit), `--sandbox danger-full-access`, background runs, what an effort level changes.
 - `auto` write mode, `--sandbox`, worktree/background runs (`--worktree`, `--bg`), custom subagents (`--agents`), `--effort` behaviour per model, interactive (TTY) `agy` `git commit`, autonomous runs longer than one headless call or multi-hour on Claude Code, and autonomous runs on `agy` with a shell (D16).
-- Codex `list_models`, and `agy` or Codex running another tool headless as a panel seat (`run_other_tool`, D20): Claude Code running `agy` works (ran, P6).
+- `agy -p` running another tool as a panel seat (`run_other_tool`, D20): it has no shell · Claude Code running `agy` works (ran, P6) · Codex called from a shell works (ran) · Claude Code running `codex` and Codex running `claude` or `agy` are `not tested`.

@@ -2,33 +2,55 @@
 
 ## 1. Identity & install notes
 
-- Tool: Codex (status: `not tested` — not installed yet).
+- Tool: Codex CLI (latest tested: `0.179.0`, Windows, ChatGPT login, `ran`).
 - Install / update details: see `docs/compat.md` in `https://github.com/Kaewdisorn/kds-skills`.
-- Expected manifest support: `.claude-plugin/` with `skills` array and no symlinks (D3, D4) — `not tested`.
+- Command prefix: skills show as `kds:kds-help`, `kds:kds-mode`, `kds:kds-setup` (`ran`); in a prompt, name the skill ("Use the kds:kds-mode skill. Task: …"). The slash form is `not tested`.
+- Manifest: Codex reads `.claude-plugin/` and the `skills` array, and the plugin's `adapters/` and `references/` folders are in the install (`ran`, D3, D4).
 
 ## 2. Capability mapping
 
 | Action | Mechanism / fallback |
 | --- | --- |
-| `read_files` | `not tested` |
-| `edit_files` | `not tested` |
-| `run_shell` | `not tested` |
+| `read_files` | No dedicated read tool: files are read through the shell (`Get-Content`) or a Node REPL tool, even where a skill says to use a file-reading tool (`ran`). A skill must not depend on the shell being absent. |
+| `edit_files` | Shell or Node REPL writes. Under `--sandbox read-only` a write is denied; under `workspace-write` it works inside the working folder (`ran`). |
+| `run_shell` | Works in headless `exec` (PowerShell on Windows). `&&` is rejected there: chain with `;` (`ran`). Writing inside `.git/` is denied even under `workspace-write` (see §4). |
 | `todo_list` | `not tested` (fallback: plain-text markdown checklist) |
-| `ask_user` | `not tested` |
-| `spawn_subagent` | `not tested` |
-| `background_or_worktree` | `not tested` |
-| `list_models` | `not tested` (fallback: ask the operator to paste the model names; mark them `unconfirmed`) |
-| `run_other_tool` | `not tested` (fallback: a seat on Codex is `unavailable`; a review falls back to the manual review prompt) |
+| `ask_user` | `not tested` interactively; headless `exec` cannot ask: the prompt must carry the answers (the run did not ask when told so, `ran`). Never ask inside a spawned worker. |
+| `spawn_subagent` | `codex exec --subagents`: the model calls `spawn_agent` and `wait`, and the subagent returns its result (`ran`, one read-only subagent). Choosing a model for a subagent is `not tested`. |
+| `background_or_worktree` | `--worktree` runs the session in a managed worktree under `~/.codex/worktrees/<id>/<repo>` on a detached HEAD (`ran`). It leaves a worktree registered in the repo: remove it with `git worktree remove` (`ran`). Background runs are `not tested`. |
+| `list_models` | `codex debug models` prints the model catalog as JSON: `slug`, `visibility` (`list` or `hide`) and the supported reasoning levels (`ran`). A model counts only after a one-line call succeeds (see §3). |
+| `run_other_tool` | `codex exec` with stdin closed (see §3): a read-only review or a one-line model check (`ran`). |
 
 ## 3. Headless invocation templates
 
-`not tested` — no model check and no headless review until Codex is installed and verified in P1.
+One-line model check (`ran`): a model the account cannot use ends with `turn.failed` and a message such as `The '<model>' model is not supported when using Codex with a ChatGPT account` · feed empty stdin, or `exec` waits on it ("Reading additional input from stdin"):
+
+```sh
+codex exec --skip-git-repo-check --json -m <model> -c 'model_reasoning_effort="low"' "Reply with the single word ok." < /dev/null
+```
+
+Read-only review (`ran`): `-s read-only` denies every write, so the reviewer cannot change the repo. Put a long prompt in a file the short prompt tells it to read:
+
+```sh
+codex exec -s read-only --json -m <model> "Read <prompt file> and follow it. Reply only in its output format." < /dev/null
+```
+
+- Output: `--json` prints one JSON event per line: `thread.started` (has `thread_id`), `item.completed` (`agent_message`, `command_execution`, `collab_tool_call`), `turn.completed` (has `usage`), `turn.failed`. The first lines include a warning about under-development features: read the line that has `agent_message` (`ran`).
+- Resume: `codex exec resume <thread_id> "<prompt>"` kept context across turns (`ran`).
+- Model from a role line `codex:<model>[:<effort>]` in `~/.config/kds/config`: `-m <model>` and `-c 'model_reasoning_effort="<effort>"'` (`ran`). Efforts in the catalog: `low`, `medium`, `high`, `xhigh`, `max` · what an effort changes is `not tested` (a one-word answer used no reasoning tokens at any level, `ran`).
+- Outside a git repo add `--skip-git-repo-check`.
+- Timeout flag: none seen in `exec --help` (`read`); wrap the call in the shell's own timeout.
 
 ## 4. Permission & safety limits
 
-- Never pass permission-bypass flags by default.
-- Whether Codex honours or ignores `allowed-tools` frontmatter (D5) is `not tested`.
+- Never pass `--dangerously-bypass-approvals-and-sandbox` by default.
+- Under `workspace-write`, `git add` and `git commit` fail with `Unable to create '.git/index.lock': Permission denied`, and `--approve-for-me` did not lift it (`ran`). A skill that commits headless on Codex must report the blocked commit and give the commands to run by hand: `kds-mode` did exactly that (`ran`). Committing needs an interactive approval or a wider sandbox the operator picks (`not tested`).
+- `allowed-tools` frontmatter is not enforced: the skill ran and read files through the shell (`ran`).
+- Reading `.git/config` or the user's `~/.config/git/ignore` may print a permission warning: harmless (`ran`).
 
 ## 5. Untested / gaps
 
-- Everything: install, command name, `.claude-plugin/` loading (including `adapters/` and `references/`), update behaviour, `allowed-tools`, subagents, resume, timeout, model listing and model/effort flags, and autonomous runs.
+- Install from the GitHub URL (`codex plugin marketplace add owner/repo`) and the update path to a new version (a local-path install of `0.4.0` ran).
+- Slash form of the skills, interactive `ask_user`, `todo_list`, background runs.
+- What an effort level changes; a model for a subagent; a commit made from an interactive session.
+- `kds-setup` on Codex.

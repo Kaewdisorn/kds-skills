@@ -67,7 +67,14 @@ In Git Bash, set `MSYS_NO_PATHCONV=1` before passing a `/command` to `agy -p`, o
 
 ### Codex
 
-Not tested yet: Codex is expected to read `.claude-plugin/`, but no install has been tried.
+Codex reads the same marketplace (tested from a local clone, `0.179.0`):
+
+```
+codex plugin marketplace add ./kds-skills
+codex plugin add kds@kds-skills
+```
+
+The skills are `kds:kds-help`, `kds:kds-mode` and `kds:kds-setup`: name one in the prompt (`Use the kds:kds-mode skill. Task: …`). The install is a copy per version. Installing from GitHub, updating, and `kds-setup` are not tested. In headless runs under `workspace-write`, `git commit` is denied: `kds-mode` stops and hands you the commands. Details: [docs/compat.md](docs/compat.md).
 
 ## Repo layout
 
