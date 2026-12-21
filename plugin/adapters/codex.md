@@ -39,6 +39,7 @@ codex exec -s read-only --json -m <model> "Read <prompt file> and follow it. Rep
 - Resume: `codex exec resume <thread_id> "<prompt>"` kept context across turns (`ran`).
 - Model from a role line `codex:<model>[:<effort>]` in `~/.config/kds/config`: `-m <model>` and `-c 'model_reasoning_effort="<effort>"'` (`ran`). Efforts in the catalog: `low`, `medium`, `high`, `xhigh`, `max` · what an effort changes is `not tested` (a one-word answer used no reasoning tokens at any level, `ran`).
 - Outside a git repo add `--skip-git-repo-check`.
+- Called from Claude Code (`ran`): the caller must run in a mode that executes shell commands (`acceptEdits` with `Bash(codex *)` allowed); under `plan` mode the call is not run. In Git Bash use `< /dev/null` and a prompt file inside the working folder. The seat returned a correct `FAIL` on a seeded bug.
 - Timeout flag: none seen in `exec --help` (`read`); wrap the call in the shell's own timeout.
 
 ## 4. Permission & safety limits
@@ -51,6 +52,7 @@ codex exec -s read-only --json -m <model> "Read <prompt file> and follow it. Rep
 ## 5. Untested / gaps
 
 - Install from the GitHub URL (`codex plugin marketplace add owner/repo`) and the update path to a new version (a local-path install of `0.4.0` ran).
+- Codex calling `claude` or `agy` as a seat.
 - Slash form of the skills, interactive `ask_user`, `todo_list`, background runs.
 - What an effort level changes; a model for a subagent; a commit made from an interactive session.
 - `kds-setup` on Codex.
