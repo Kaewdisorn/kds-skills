@@ -21,7 +21,7 @@
 - Codex `0.179.0` (this machine): `kds` `0.4.0` copy installed from the clone (reinstall for `0.4.1`); `kds-help` and `kds-mode` E2E, sandbox, `--worktree`, subagent, resume, models, Claude Code calling a Codex review seat `ran`; interactive `/skills`, `kds-setup`, `kds-mode` commit with approval `live` (`docs/compat.md`, `plugin/adapters/codex.md`)
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - Two machines, each with its own clone (hooks and plugin installs are per machine):
-  - home: Claude Code uses the local install (`plugin/` in place, so `git pull` brings the latest); `agy` holds a copy from before `0.3.0`: reinstall after the pull; `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
+  - home: Claude Code uses the local install (`plugin/` in place, so `git pull` brings the latest); `agy` holds a `0.4.1` copy (reinstalled from GitHub 2026-12-21, `ran`); `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
   - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` ran on the `0.3.0` push (`live`) · `kds` `0.4.0` installed from the clone in Claude Code (read in place), `agy` (a copy), and Codex `0.179.0` (a copy) · no `~/.config/kds/config` yet (test config removed) · Claude Code 2.1.353, `agy` 1.6.1, Codex 0.179.0, Python 3.13 (`python`; `python3` is the Store stub)
 - `claude plugin validate .`, `claude plugin validate plugin --strict` (`ICON_MISSING` notice only), and `guards/check.py --all` pass
 
