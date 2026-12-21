@@ -18,7 +18,7 @@
 
 ## Status
 
-- Plugin `kds` `0.3.0` on GitHub (`main`, pushed 2026-12-21): `kds-setup` (P5) and `kds-mode` (P6) rewritten after pstack; `kds-mode` E2E on Claude Code and `agy` (`ran`), review by `agy:gemini-4-neon-high` `pass`, `live` `not tested`; `kds-help` still the older design until P7
+- Plugin `kds` `0.3.1` on GitHub (`main`, pushed 2026-12-21; `0.3.1` = `0.3.0` plus a Codex adapter wording fix): `kds-setup` (P5) and `kds-mode` (P6) rewritten after pstack; `kds-mode` E2E on Claude Code and `agy` (`ran`), review by `agy:gemini-4-neon-high` `pass`, `live` `not tested`; `kds-help` still the older design until P7
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - Two machines, each with its own clone (hooks and plugin installs are per machine):
   - home: Claude Code uses the local install (`plugin/` in place, so `git pull` brings `0.3.0`); `agy` holds a copy from before `0.3.0`: reinstall after the pull; `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
