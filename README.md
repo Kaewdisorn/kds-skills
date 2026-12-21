@@ -2,14 +2,14 @@
 
 `kds` is an agent-skills plugin for Claude Code, Codex and Antigravity (`agy`). It gives any repo a way of working with AI agents that survives across sessions, machines and tools: it works like [pstack](https://github.com/cursor/plugins/tree/main/pstack), with gaps filled from [mattpocock/skills](https://github.com/mattpocock/skills): one entry command that takes the task, playbooks by task type, verified work, and state kept as plain markdown.
 
-> Status: `v0.2.0` · `kds-setup` is rewritten after pstack; `kds-mode` and `kds-help` come next, one at a time. See [docs/plan.md](docs/plan.md).
+> Status: `v0.3.0` · `kds-setup` and `kds-mode` are rewritten after pstack; `kds-help` comes next. See [docs/plan.md](docs/plan.md).
 
 ## Commands
 
-| Command | Now (`0.2.0`) | After the rewrite |
+| Command | Now (`0.3.0`) | After the rewrite |
 | --- | --- | --- |
 | `kds-setup` | once per user: budget and a model per role, like `setup-pstack`; offers this repo's proof command | done |
-| `kds-mode` | start a session, pick a task, work it (`lead` playbook) | `kds-mode <task>`: matches a playbook, works to a checkable done-when |
+| `kds-mode` | `kds-mode <task>`: matches a playbook (bug fix, feature, refactoring, investigation, plan, long runs, PR), works to a checkable done-when; with no task, picks up `## Next` | done |
 | `kds-help` | loaded tool, version, repo setup, next items | which command, playbook or prompt fits |
 
 Commands carry the plugin prefix: `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode`.

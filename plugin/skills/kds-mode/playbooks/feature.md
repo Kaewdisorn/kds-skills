@@ -2,7 +2,7 @@
 
 > Adapted from pstack `skills/poteto-mode/playbooks/feature.md` (MIT, Copyright (c) 2026 Lauren Tan) and mattpocock/skills `skills/engineering/tdd/SKILL.md` (MIT, Copyright (c) 2026 Matt Pocock); full notices in the plugin's `NOTICE` file.
 
-**You own the design. Plan, review, verify.** Delegate implementation (kds-mode **Workers**, role `feature, refactoring`) and stay in the lead.
+**You own the design. Plan, review, verify.** Delegate implementation (kds-mode **Workers**, role `feature, refactoring`) and stay in the main chat.
 
 No shell → kds-mode **Work** step 4: never read inside `.git/`, the red-then-green run and the real surface are `not tested`, no commits, and the worker is told up front.
 

@@ -69,7 +69,7 @@ plugin/             shipped (D18)
     kds-setup/      SKILL.md
     kds-help/       SKILL.md
   adapters/         index.md  claude.md  codex.md  agy.md
-  references/       state-format.md  setup-repo.md
+  references/       state-format.md  setup-repo.md  decision-log.md  principles/
   LICENSE  NOTICE  README.md
 .github/workflows/ ci.yml
 guards/             check.py  allowlist.txt  README.md  hooks/

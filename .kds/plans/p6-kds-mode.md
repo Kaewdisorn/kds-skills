@@ -83,3 +83,11 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
 - [ ] 7. Release `0.3.0`: old tier and lead text gone, docs updated, P6 done-when met on two tools
   - waits on: 1–6
   - verify: E2E, a `live` run, review by `agy:gemini-4-neon-high`
+  - breakdown:
+    - [x] a. old text out: `README.md` (`lead` playbook), `docs/design.md` status line, `docs/plan.md` done list and §5 layout, `AGENTS.md` commit example · "stay in the lead" → "stay in the main chat" in `bug-fix`, `feature`, `refactoring` · the retired-key list in `kds-setup` stays (migration)
+    - [ ] b. docs: `docs/compat.md` (0.3.0 rows), `docs/prior-art.md`, `plugin/README.md`, `NOTICE` matches the adapted files
+    - [ ] c. reinstall `agy` from the clone
+    - [ ] d. E2E, main chat on `opus`, only the gaps: `agy` feature, refactoring, autonomous-run, opening-a-pr, figure-it-out; figure-it-out on Claude Code · recheck that autonomous-run reads `feature.md` and uses workers · `agy` headless in `accept-edits` has no shell: done = work finished and what it could not do reported, not guessed (as slices 1–6) · temporary `~/.config/kds/config`, removed after; the real one is written by `kds-setup` after this step
+    - [ ] e. `live` run in a real repo the operator picks (no repo name in any file, D13)
+    - [ ] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
+    - [ ] g. `chore(release): 0.3.0` in its own commit · `main` fast-forwards to `p6-wip` (`--ff-only`) · push only when the operator says so

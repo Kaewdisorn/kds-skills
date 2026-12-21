@@ -2,7 +2,7 @@
 
 > Adapted from pstack `skills/poteto-mode/playbooks/bug-fix.md` (MIT, Copyright (c) 2026 Lauren Tan) and mattpocock/skills `skills/engineering/diagnosing-bugs/SKILL.md` (MIT, Copyright (c) 2026 Matt Pocock); full notices in the plugin's `NOTICE` file.
 
-**You own this task. Plan, review, verify.** Delegate the fix to a worker (kds-mode **Workers**, role `bug-fix`) and stay in the lead.
+**You own this task. Plan, review, verify.** Delegate the fix to a worker (kds-mode **Workers**, role `bug-fix`) and stay in the main chat.
 
 No shell → the loop, `git` and `verify:` cannot run: say so, find the cause by reading the code, tell the worker up front, mark every runtime check `not tested`, never read inside `.git/`, and end with the commands for the user to run (kds-mode **Work** step 4). Runtime evidence the fix truly needs → stop and ask for a shell instead.
 

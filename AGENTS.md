@@ -17,7 +17,7 @@ Update `.kds/state.md` (only lines you checked; current facts, not history) and 
 - Replies to the user: Thai · files: English
 - Public repo: no secrets, IPs, host names, customer names, local paths or private notes in any file (`docs/plan.md` D13)
 - Commit locally when a step is done · push only when the user says so, each time (D14) · never force push, never skip hooks
-- Commit message: one line, conventional commits (`type(scope): subject`, e.g. `feat(kds-mode): add lead playbook`) · no body, no `Co-Authored-By:` or other attribution lines
+- Commit message: one line, conventional commits (`type(scope): subject`, e.g. `feat(kds-mode): add plan playbook`) · no body, no `Co-Authored-By:` or other attribution lines
 - Version: before a push that changes shipped files (anything in `plugin/`, or `.claude-plugin/marketplace.json`), bump `version` in `plugin/.claude-plugin/plugin.json` in its own commit (`chore(release): x.y.z`) · patch = fix, minor = new command, playbook or behaviour (pre-1.0) · pushes that touch nothing shipped (`docs/`, `.kds/`, root `README.md`) need no bump · why: Claude Code GitHub installs are pinned to the version, so without a bump its users never get the change
 - A claim needs evidence: `read` (a file or web page was read) · `ran` (a command or test was run here and its output seen) · `live` (seen working in the real product: the installed plugin in a real session, a deployed system) · not run → say "not tested"
 - Ask before irreversible actions: delete, overwrite with no backup, push, publish, changing tool or permission settings

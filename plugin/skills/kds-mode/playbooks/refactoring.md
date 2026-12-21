@@ -2,7 +2,7 @@
 
 > Adapted from pstack `skills/poteto-mode/playbooks/refactoring.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
-**You own the contract. The structure changes. The behaviour does not.** Distinct from Feature, which adds behaviour, and Bug fix, which corrects it. Delegate the edits (kds-mode **Workers**, role `feature, refactoring`; trivial mechanical edits use `swarm workers`) and stay in the lead.
+**You own the contract. The structure changes. The behaviour does not.** Distinct from Feature, which adds behaviour, and Bug fix, which corrects it. Delegate the edits (kds-mode **Workers**, role `feature, refactoring`; trivial mechanical edits use `swarm workers`) and stay in the main chat.
 
 If the cleanup reveals a missing feature or a real bug, split it out and ship the structural change first against the pinned contract. A redesign is allowed, but name it and route to Feature (`feature.md` in this folder). Large or cross-cutting structural work goes to the plan playbook (`plan.md` in this folder). This playbook is the focused-to-medium change.
 
