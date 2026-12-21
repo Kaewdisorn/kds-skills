@@ -1,6 +1,6 @@
 # Design
 
-> Status: target design for the redesign (`docs/plan.md` D19–D22, phases P5–P7), updated 2026-12-20 · shipped `0.3.0`: `kds-setup` and `kds-mode` follow this design; `kds-help` still runs the older design until P7 · tool facts live in [compat.md](compat.md), with evidence tags from `AGENTS.md` (`read`, `ran`, `live`, `not tested`)
+> Status: target design for the redesign (`docs/plan.md` D19–D22, phases P5–P7), updated 2026-12-21 · shipped `0.3.0`: `kds-setup` and `kds-mode` follow this design; `kds-help` still runs the older design until P7 · tool facts live in [compat.md](compat.md), with evidence tags from `AGENTS.md` (`read`, `ran`, `live`, `not tested`)
 
 Each command is rewritten from its pstack counterpart in `ref/pstack/` (D19). This file says what kds keeps, changes or adds; the adapted text itself lives in `plugin/`.
 
@@ -24,6 +24,8 @@ plugin/
   references/
     state-format.md          # state and config contract
     setup-repo.md            # repo .kds/ setup, loaded by kds-mode
+    decision-log.md          # decisions.md rules for long runs
+    principles/              # pstack principles, read on demand
   LICENSE  NOTICE  README.md
 ```
 

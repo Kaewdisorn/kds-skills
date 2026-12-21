@@ -2,7 +2,7 @@
 
 ## 1. Identity & install notes
 
-- Tool: Claude Code (latest tested: `2.1.346`, `ran`).
+- Tool: Claude Code (latest tested: `2.1.353`, `ran`).
 - Install / update details: see `docs/compat.md` in `https://github.com/Kaewdisorn/kds-skills`.
 - Command prefix: `/kds:<command>` (user-invoked skills).
 - Tool version is not visible inside a skill; report `"unknown"` when asked.
@@ -57,4 +57,4 @@ Quirks (`ran`):
 - Headless `auto` permission mode.
 - Background sessions (`--bg`, `claude agents`), worktree isolation (`--worktree`), custom `--agents`.
 - `--effort` behaviour per model, effort for an `Agent` subagent (the tool takes a model, not an effort), and built-in timeout control.
-- Long multi-turn autonomous worker runs (D16, P6).
+- Runs longer than one headless call: an autonomous run with sonnet workers finished a 2-slice plan in one `-p` call (`ran`, P6); multi-hour runs are `not tested`.
