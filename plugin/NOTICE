@@ -6,6 +6,9 @@ pstack — https://github.com/cursor/plugins/tree/main/pstack
 Adapted in:
 - skills/kds-setup/SKILL.md (from skills/setup-pstack/SKILL.md)
 - skills/kds-mode/SKILL.md (from skills/poteto-mode/SKILL.md)
+- skills/kds-help/SKILL.md (from skills/poteto-help/SKILL.md)
+- skills/kds-help/references/prompts.md (from skills/poteto-help/references/prompting.md
+  and recipes.md)
 - skills/kds-mode/worker.md (from skills/poteto-mode/worker.md)
 - skills/kds-mode/playbooks/session-pickup.md, pause-safely.md, bug-fix.md,
   feature.md, refactoring.md, investigation.md, autonomous-run.md,

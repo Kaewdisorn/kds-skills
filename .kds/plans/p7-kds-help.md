@@ -19,9 +19,15 @@ Done when: asked "which playbook for X" on Claude Code and `agy`, it names the r
 
 ## Slices
 
-- [ ] 1. Pick a playbook: "which playbook for X" names the playbook, gives one prompt to type, links the file, and starts no work
+- [x] 1. Pick a playbook: "which playbook for X" names the playbook, gives one prompt to type, links the file, and starts no work
   - waits on: —
   - verify: Claude Code headless `/kds:kds-help` in a throwaway repo with 3 questions (a bug, a plan, a question about code) → right playbook each time, a `/kds:kds-mode …` prompt, no file changed
+  - breakdown:
+    - [x] a. `kds-help/references/prompts.md` from pstack `prompting.md` + `recipes.md`, kds commands only
+    - [x] b. `kds-help/SKILL.md` rewritten from `poteto-help` (all sections, so slice 2 only tests and reviews): find the need, setup, start a task, pick a playbook (reads `kds-mode` Route), fix a run, reply with one status line · `NOTICE` lists both
+    - [x] c. `claude plugin validate plugin --strict` and `guards/check.py --all`
+    - [x] d. E2E Claude Code headless: 3 questions in a throwaway repo
+  - done: Claude Code headless, opus (`ran`): bug → `bug-fix`, multi-day features → `plan` (with `figure-it-out` as the close call), "how does storage work, change nothing" → `investigation`; each gave one `/kds:kds-mode …` prompt, a public link and the status line; no file changed (`git status`) · round 1 tried `Grep`/`Glob` on plugin files and `~/.config/kds` and was denied → the read rule now says open whole files by path; round 2: no denials · validate and `check.py --all` pass · commit `feat(kds-help): rewrite from poteto-help`
 - [ ] 2. The rest of help: setup questions, a work request, a run that went wrong, and the one-line status; reviewed
   - waits on: 1
   - verify: Claude Code and `agy` headless (`/kds:kds-help`): slice 1's questions plus "how do I set up", "fix this bug for me" (prompt only, no edit), "kds-mode stopped asking/ignored my model" → right answers, no file changed · review `pass`

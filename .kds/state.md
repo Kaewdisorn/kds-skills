@@ -4,7 +4,7 @@
 
 ## In progress
 
-- P7 `kds-help`: plan `plans/p7-kds-help.md`, slice 0 of 3, waiting for OK
+- P7 `kds-help`: plan `plans/p7-kds-help.md`, slice 1 of 3 done
 
 ## Next
 

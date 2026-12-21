@@ -1,38 +1,91 @@
 ---
 name: kds-help
-description: Shows which agent tool loaded the kds plugin and its version, whether the current repo is set up for kds, active task and next items, and the kds commands. Use when the user runs kds-help or asks what kds can do or whether it is installed.
+description: Points the user to the kds command, playbook or prompt that fits what they want, and how to set kds up or fix a run, after pstack's poteto-help. Answers with a prompt to type and starts no work. Use when the user runs kds-help or asks how to use kds, which playbook fits a task, or whether kds is installed.
 disable-model-invocation: true
 allowed-tools: Read
 ---
 
 # kds-help
 
-Answer in the user's language. Read only: use file-reading tools, run no shell command, change no file.
+> Adapted from pstack `skills/poteto-help/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
-## Steps
+Answer in the user's language. Read only: open each file whole, by its path, with the file-reading tool; search and listing tools may be denied on plugin files and outside the repo. Run no shell command, change no file. A read that fails → say which file and answer from the rest. Every path below is relative to the folder of this `SKILL.md`.
 
-1. **Tool.** Read `../../adapters/index.md` (relative to the folder of this `SKILL.md`) to match the agent tool you are running in and name it (plus its version if visible; otherwise `"unknown"`). If the file cannot be read, say so and give the path you tried; if no entry matches, report `"unknown"`.
-2. **Plugin version.** Read `../../.claude-plugin/plugin.json`, relative to the folder of this `SKILL.md`. Report its `name` and `version`. If the file cannot be read, say so and give the path you tried.
-3. **This repo.** In the current working repo, look for `.kds/config` and `.kds/state.md`.
-   - Neither: `"not set up for kds"`.
-   - `.kds/config` with a `store: vault:…` line: `"set up, store: vault:…"` · the state is in the vault, not here; do not look for `.kds/state.md`.
-   - Otherwise the store is `repo` (also when there is no config).
-     - `.kds/state.md` present: `"set up, store: repo"`, the items under `## In progress`, and the first three items under `## Next`.
-     - `.kds/state.md` missing: `"partly set up: .kds/state.md missing"`.
-4. **Commands.** List them. Tools with a plugin prefix show them as `/kds:<command>`.
+Answer the user's question about kds, hand them a prompt they can type, and link the file the answer came from. Do not start the work: the user asked how, and a `kds-mode` run spends real tokens, so let them send the prompt. A message that asks for work ("fix this bug", "use kds to add X") gets the same answer: the `kds-mode` prompt for that task, to type. Never run `kds-mode` or its playbooks from here; one user-invoked skill never runs another.
 
-| Command | What it does | Status |
-| --- | --- | --- |
-| `kds-help` | This report | available |
-| `kds-setup` | Once per user: budget and a model per role (writes `~/.config/kds/config`), and this repo's proof command | available |
-| `kds-mode` | Start a session, pick a task, work it to done; sets up `.kds/` in a new repo | available |
+This file maps questions to the files that hold the answers. Those files own the details: read the file you route to before you quote it, and trust it when it disagrees with this map. They sit in the installed plugin, which the user may not open, so link the public copy: `https://github.com/Kaewdisorn/kds-skills/blob/main/plugin/` followed by the path inside the plugin (for example `skills/kds-mode/playbooks/bug-fix.md`). `main` can be newer than the installed version.
 
-## Reply format
+Commands carry the plugin prefix: `/kds:kds-mode`, `/kds:kds-setup`, `/kds:kds-help`. Read `../../adapters/index.md` and the running tool's adapter when the prefix or a tool limit matters to the answer.
+
+## Find out what they need
+
+Infer the need from the message and the conversation. A named situation ("which playbook for a bug?") goes straight to its section. Still unclear → ask one multiple-choice question, then answer only the section picked:
+
+- Get set up
+- Start a task with `kds-mode`
+- Pick a playbook
+- Fix a run that went wrong
+
+Check the state that changes the answer, and mention it only when it does:
+
+- No `~/.config/kds/config` → `kds-setup` has not run for this user, so every role uses its default model. When the user is new or the question is about setup, cost or models, add one line: run `/kds:kds-setup` once.
+- No `.kds/state.md` in the current repo and no `store: vault:…` line in `.kds/config` → the first `kds-mode` run proposes a `.kds/` folder and waits for an OK.
+- No `verify:` line in `.kds/config` and the question is about proving a change works → `kds-setup` offers to record the repo's proof command, or the prompt can state the check.
+
+## Get set up
+
+1. Install: the README at `https://github.com/Kaewdisorn/kds-skills#install` has the commands for each tool (Claude Code, `agy`).
+2. Run `/kds:kds-setup` once per user. It asks for a reasoning budget, shows a model for each role, writes `~/.config/kds/config`, then offers once to record the current repo's proof command. Read `../kds-setup/SKILL.md` before you quote it.
+3. Start a real task with `/kds:kds-mode`, a goal, and a check that can pass or fail.
+
+Installing changes nothing until the user types a command: all three are user-invoked. Offer to word the first prompt with them, per `references/prompts.md`.
+
+Cost: the tokens go to workers and review panels. Rerun `/kds:kds-setup` with a smaller budget or cheaper models · a role set to `inherit-parent` runs on the main chat's model · a shorter `interrogate reviewers` list runs fewer seats, one per entry · save `kds-mode` for work that needs rigor.
+
+## Start a task with `kds-mode`
+
+`/kds:kds-mode <task>` takes the task in the same message, matches it to a playbook, copies the playbook's steps into the todo list, and works to a checkable done-when. With no task, or "continue", it picks up from `.kds/state.md`. A good prompt states the goal and how to tell it is done; it does not list steps. Read `references/prompts.md` before you help word one.
+
+- Several steps, files or layers, or work across sessions → it writes a plan and stops for an OK before building · "plan first" always plans, "no plan" never does
+- "new task" mid-chat → it routes again instead of carrying on the last playbook
+- "pause" → a `wip:` commit and a resume note · "continue" in a new session resumes
+- "run until done", "going to bed" → it keeps going on reversible work · pushes, deletes and other irreversible steps still wait for the user
+
+## Pick a playbook
+
+Playbooks are step lists inside `kds-mode`, not commands. Describing the task picks one; a phrase can name one. Read the Route section of `../kds-mode/SKILL.md` and the playbook file in `../kds-mode/playbooks/` before you name it, and give one prompt.
+
+Close calls:
+
+- `plan` breaks a multi-step task into slices and stops for an OK · `figure-it-out` runs one large or unattended change by itself and writes its own plan
+- `investigation` answers a question and changes nothing · `bug-fix` repairs something broken, failing test first
+- `feature` adds behaviour · `refactoring` keeps behaviour and changes structure
+- `interrogate` has models from other families try to break a diff · `kds-mode` already reviews each worker's diff itself
+- `autonomous-run` wraps any other route ("run until done") · `session-pickup` and `pause-safely` resume and stop one
+
+Principles are one-rule files `kds-mode` reads and cites. The user steers with the name, as in "apply prove-it-works: show me the real output". The Principles section of `../kds-mode/SKILL.md` lists them.
+
+Not in kds: pstack's other skills (`/how`, `/why`, `/arena`, `/swarm`, `/blast-radius`, `/reflect`, …) and Cursor features (`/loop`, Custom Modes, Bugbot). Questions about how or why code works go to `investigation`; resuming earlier work goes to `session-pickup`.
+
+## Fix a run that went wrong
+
+| Symptom | Fix |
+| --- | --- |
+| A question got treated as the next step of the last task | Say "new task", or ask outside `kds-mode`. |
+| A new model choice had no effect | `kds-mode` reads `~/.config/kds/config` when it starts: start the next task with `/kds:kds-mode`. |
+| Runs cost more than expected | See the cost paragraph under Get set up. |
+| The reply claims success without proof | Ask for the real command output or the behaviour seen. That is the prove-it-works principle. |
+| It stops to ask about reversible work | Say "don't stop", or pre-answer the question in the prompt. It still stops for irreversible steps. |
+| It stopped and asked about a vault | `.kds/config` says `store: vault:…` but this machine has no `vault_root`, or the folder is missing. It never falls back to `.kds/`. |
+| It made no commits and marked checks `not tested` | The tool had no shell (for example `agy` headless). Run the commit and check commands it listed. |
+| `/kds-help` does nothing | Type it with the prefix: `/kds:kds-help`. |
+
+`references/prompts.md` has one-line steers for a run that drifts.
+
+## Reply
+
+Lead with the answer. Give at most one example prompt in a code block, adapted from `references/prompts.md` when one fits, then the public link to the file the answer came from. Keep it short unless the user asked for the whole map. End with one status line, from files you read:
 
 ```
-kds <version> (read | unknown) · loaded by <tool> <tool version or "unknown">
-repo: <not set up for kds | set up, store: … | partly set up: … missing> (read)
-in progress: <items, or "-">
-next: <up to three items, or "-">
-commands: <the table above>
+kds <version from ../../.claude-plugin/plugin.json, or "unknown"> · <tool, from the adapter match, or "unknown"> · repo: <set up, store: repo | set up, store: vault:… | not set up>
 ```
