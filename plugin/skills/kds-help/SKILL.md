@@ -9,13 +9,13 @@ allowed-tools: Read
 
 > Adapted from pstack `skills/poteto-help/SKILL.md` (MIT, Copyright (c) 2026 Lauren Tan; full notice in the plugin's `NOTICE` file).
 
-Answer in the user's language. Read only: open each file whole, by its path, with the file-reading tool; search and listing tools may be denied on plugin files and outside the repo. Run no shell command, change no file. A read that fails → say which file and answer from the rest. Every path below is relative to the folder of this `SKILL.md`.
+Answer in the user's language. Read only: open each file whole, by its path, with the file-reading tool; search and listing tools may be denied on plugin files and outside the repo. Run no shell command, change no file. Never print private values (such as `vault_root`). A plugin file that fails to read → say which file and answer from the rest; a missing config or state file is a fact to use, not an error. Every path below is relative to the folder of this `SKILL.md`.
 
-Answer the user's question about kds, hand them a prompt they can type, and link the file the answer came from. Do not start the work: the user asked how, and a `kds-mode` run spends real tokens, so let them send the prompt. A message that asks for work ("fix this bug", "use kds to add X") gets the same answer: the `kds-mode` prompt for that task, to type. Never run `kds-mode` or its playbooks from here; one user-invoked skill never runs another.
+Answer the user's question about kds, hand them a prompt they can type, and link the file the answer came from. Do not start the work: the user asked how, and a `kds-mode` run spends real tokens, so let them send the prompt. A message that asks for work ("fix this bug", "use kds to add X") gets the same answer: the `kds-mode` prompt for that task, to type. A setup request ("set up my models") gets `/kds:kds-setup` to type. Never run `kds-mode`, `kds-setup` or a playbook from here; one user-invoked skill never runs another.
 
 This file maps questions to the files that hold the answers. Those files own the details: read the file you route to before you quote it, and trust it when it disagrees with this map. They sit in the installed plugin, which the user may not open, so link the public copy: `https://github.com/Kaewdisorn/kds-skills/blob/main/plugin/` followed by the path inside the plugin (for example `skills/kds-mode/playbooks/bug-fix.md`). `main` can be newer than the installed version.
 
-Commands carry the plugin prefix: `/kds:kds-mode`, `/kds:kds-setup`, `/kds:kds-help`. Read `../../adapters/index.md` and the running tool's adapter when the prefix or a tool limit matters to the answer.
+First read `../../adapters/index.md`, then the running tool's adapter, and `../../.claude-plugin/plugin.json`: they give the tool, its command prefix and limits, and the plugin version for the status line. Then read `.kds/config` and `.kds/state.md` in the current repo for the `repo:` part: a `store: vault:…` line → `set up, store: vault:…` · `.kds/state.md` present → `set up, store: repo` · otherwise `not set up`. Commands here are written with the `/kds:` prefix; use the prefix the adapter gives.
 
 ## Find out what they need
 
@@ -34,22 +34,22 @@ Check the state that changes the answer, and mention it only when it does:
 
 ## Get set up
 
-1. Install: the README at `https://github.com/Kaewdisorn/kds-skills#install` has the commands for each tool (Claude Code, `agy`).
+1. Install: the README at `https://github.com/Kaewdisorn/kds-skills#install` has the install commands for each supported tool.
 2. Run `/kds:kds-setup` once per user. It asks for a reasoning budget, shows a model for each role, writes `~/.config/kds/config`, then offers once to record the current repo's proof command. Read `../kds-setup/SKILL.md` before you quote it.
 3. Start a real task with `/kds:kds-mode`, a goal, and a check that can pass or fail.
 
 Installing changes nothing until the user types a command: all three are user-invoked. Offer to word the first prompt with them, per `references/prompts.md`.
 
-Cost: the tokens go to workers and review panels. Rerun `/kds:kds-setup` with a smaller budget or cheaper models · a role set to `inherit-parent` runs on the main chat's model · a shorter `interrogate reviewers` list runs fewer seats, one per entry · save `kds-mode` for work that needs rigor.
+Cost: the tokens go to workers and review panels. Rerun `/kds:kds-setup` with a smaller budget or cheaper models · a role set to `inherit-parent` runs on the main chat's model, which saves tokens when that model is cheaper · a shorter `interrogate reviewers` list runs fewer seats, one per entry (one seat loses the other-family check) · save `kds-mode` for work that needs rigor.
 
 ## Start a task with `kds-mode`
 
-`/kds:kds-mode <task>` takes the task in the same message, matches it to a playbook, copies the playbook's steps into the todo list, and works to a checkable done-when. With no task, or "continue", it picks up from `.kds/state.md`. A good prompt states the goal and how to tell it is done; it does not list steps. Read `references/prompts.md` before you help word one.
+`/kds:kds-mode <task>` takes the task in the same message, matches it to a playbook, copies the playbook's steps into the todo list, and works to a checkable done-when. With no task, or "continue", it picks up from the state store (`.kds/state.md`, or the vault the repo's `.kds/config` names). A good prompt states the goal and how to tell it is done; it does not list steps. Read `references/prompts.md` before you help word one.
 
 - Several steps, files or layers, or work across sessions → it writes a plan and stops for an OK before building · "plan first" always plans, "no plan" never does
 - "new task" mid-chat → it routes again instead of carrying on the last playbook
 - "pause" → a `wip:` commit and a resume note · "continue" in a new session resumes
-- "run until done", "going to bed" → it keeps going on reversible work · pushes, deletes and other irreversible steps still wait for the user
+- "run until done", "going to bed" → it keeps going on reversible work · pushes, deletes and other irreversible steps still wait for the user, and so does the OK on a new plan · for unattended multi-step work say "figure it out", or approve the plan first and then say "run the plan"
 
 ## Pick a playbook
 
@@ -71,14 +71,14 @@ Not in kds: pstack's other skills (`/how`, `/why`, `/arena`, `/swarm`, `/blast-r
 
 | Symptom | Fix |
 | --- | --- |
-| A question got treated as the next step of the last task | Say "new task", or ask outside `kds-mode`. |
-| A new model choice had no effect | `kds-mode` reads `~/.config/kds/config` when it starts: start the next task with `/kds:kds-mode`. |
+| A question got treated as the next step of the last task | Say "new task", or start a new chat. |
+| A new model choice had no effect | `kds-mode` reads `~/.config/kds/config` when it starts: start the next task with `/kds:kds-mode`. The main chat has no config line: it runs on the model picked in the tool. A worker runs on the main chat's model when its role is `inherit-parent`, names another tool, or the tool rejects the model, or when the adapter cannot pass a model or has no subagents; the run's reply says which. |
 | Runs cost more than expected | See the cost paragraph under Get set up. |
 | The reply claims success without proof | Ask for the real command output or the behaviour seen. That is the prove-it-works principle. |
-| It stops to ask about reversible work | Say "don't stop", or pre-answer the question in the prompt. It still stops for irreversible steps. |
-| It stopped and asked about a vault | `.kds/config` says `store: vault:…` but this machine has no `vault_root`, or the folder is missing. It never falls back to `.kds/`. |
-| It made no commits and marked checks `not tested` | The tool had no shell (for example `agy` headless). Run the commit and check commands it listed. |
-| `/kds-help` does nothing | Type it with the prefix: `/kds:kds-help`. |
+| It stops to ask about reversible work | Say "don't stop", or pre-answer the question in the prompt. It still stops for irreversible steps and for a new plan's OK. |
+| It stopped and asked about a vault | `.kds/config` says `store: vault:…` but this machine has no `vault_root`, or the folder is missing. It never falls back to `.kds/`. Add a `vault_root: <path>` line to `~/.config/kds/config` by hand (`kds-setup` keeps it but does not ask for it), get the vault folder onto this machine, or fix the `store:` line. |
+| It made no commits and marked checks `not tested` | The tool had no shell, or shell commands were denied. Commit the uncommitted files it listed with the command it gave, and run the checks yourself. |
+| `/kds-help` does nothing | Type it with the prefix the adapter gives (`/kds:kds-help` where the tool has a plugin prefix), and check the plugin is installed. |
 
 `references/prompts.md` has one-line steers for a run that drifts.
 
