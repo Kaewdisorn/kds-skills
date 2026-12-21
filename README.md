@@ -74,7 +74,7 @@ codex plugin marketplace add ./kds-skills
 codex plugin add kds@kds-skills
 ```
 
-The skills are `kds:kds-help`, `kds:kds-mode` and `kds:kds-setup`: name one in the prompt (`Use the kds:kds-mode skill. Task: …`). The install is a copy per version. Installing from GitHub, updating, and `kds-setup` are not tested. In headless runs under `workspace-write`, `git commit` is denied: `kds-mode` stops and hands you the commands. Details: [docs/compat.md](docs/compat.md).
+The skills are `kds:kds-help`, `kds:kds-mode` and `kds:kds-setup`: pick one from the `/skills` list, or name it in the prompt (`Use the kds:kds-mode skill. Task: …`); a typed `/kds:<skill>` is not offered. The install is a copy per version. Installing from GitHub and updating are not tested. Headless runs under `workspace-write` cannot `git commit`: `kds-mode` stops and hands you the commands; an interactive run asks for approval and commits (tested). Details: [docs/compat.md](docs/compat.md).
 
 ## Repo layout
 

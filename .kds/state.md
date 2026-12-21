@@ -8,23 +8,22 @@
 
 ## Next
 
-- [mid] P1 Compatibility (rest): Codex from GitHub and its update path · `kds-setup` on Codex · interactive Codex (approvals, a commit, `ask_user`) · `agy -p` cannot run another tool (no shell) · autonomous runs longer than one headless call (`docs/compat.md`)
+- [mid] P1 Compatibility (rest): Codex from GitHub and its update path · reinstall `kds` `0.4.1` in Codex and rerun `kds-setup` (every model showed `unconfirmed`; the `agy` seat was not lowered under `small`) · `agy -p` cannot run another tool (no shell) · autonomous runs longer than one headless call (`docs/compat.md`)
 - [mid] More pstack skills as `kds-mode` playbooks (`/arena`, `/blast-radius`, `/architect`, `/reflect`, …): pick which, one at a time (D10, D15)
 
 ## Waiting on the user
 
 - P6 `live` run (after the release): restart Claude Code, run `/kds:kds-setup`, then `/kds:kds-mode <a small task>` in a real repo on a test branch, and report what happened
-- Decide: how `kds-mode` commits on Codex headless (`.git` is read-only under `workspace-write`): hand over the commands (now) or an interactive run or a wider sandbox you pick
 - Push the Codex adapter and docs: the adapter is a shipped file, so it needs a `0.4.1` bump first
 
 ## Status
 
 - Plugin `kds` `0.4.0` on GitHub (`main`, pushed 2026-12-21, CI `success`): `kds-setup` (P5), `kds-mode` (P6) and `kds-help` (P7) rewritten after pstack; E2E on Claude Code and `agy` (`ran`), reviews by `agy:gemini-4-neon-high` `pass`, `live` `not tested`
-- Codex `0.179.0` (this machine): `kds` `0.4.0` installed from the clone; `kds-help` and `kds-mode` E2E, sandbox, `--worktree`, subagent, resume, models `ran` (`docs/compat.md`, `plugin/adapters/codex.md`); not pushed
+- Codex `0.179.0` (this machine): `kds` `0.4.0` installed from the clone; `kds-help` and `kds-mode` E2E, sandbox, `--worktree`, subagent, resume, models, Claude Code calling a Codex review seat `ran`; interactive `/skills`, `kds-setup`, `kds-mode` commit with approval `live` (`docs/compat.md`, `plugin/adapters/codex.md`); not pushed
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - Two machines, each with its own clone (hooks and plugin installs are per machine):
   - home: Claude Code uses the local install (`plugin/` in place, so `git pull` brings the latest); `agy` holds a copy from before `0.3.0`: reinstall after the pull; `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
-  - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` ran on the `0.3.0` push (`live`) · `kds` `0.4.0` installed from the clone in Claude Code (read in place) and `agy` (a copy), both `ran` · no `~/.config/kds/config` yet (run `kds-setup`) · Claude Code 2.1.353, `agy` 1.6.1, Python 3.13 (`python`; `python3` is the Store stub), Codex not installed
+  - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` ran on the `0.3.0` push (`live`) · `kds` `0.4.0` installed from the clone in Claude Code (read in place), `agy` (a copy), and Codex `0.179.0` (a copy) · `~/.config/kds/config` written via Codex `kds-setup` (`live`: `budget: small`, models `unconfirmed`, `agy` seat still `xhigh`) · Claude Code 2.1.353, `agy` 1.6.1, Codex 0.179.0, Python 3.13 (`python`; `python3` is the Store stub)
 - `claude plugin validate .`, `claude plugin validate plugin --strict` (`ICON_MISSING` notice only), and `guards/check.py --all` pass
 
 ## Log

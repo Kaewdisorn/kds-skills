@@ -4,7 +4,7 @@
 
 - Tool: Codex CLI (latest tested: `0.179.0`, Windows, ChatGPT login, `ran`).
 - Install / update details: see `docs/compat.md` in `https://github.com/Kaewdisorn/kds-skills`.
-- Command prefix: skills show as `kds:kds-help`, `kds:kds-mode`, `kds:kds-setup` (`ran`); in a prompt, name the skill ("Use the kds:kds-mode skill. Task: …"). The slash form is `not tested`.
+- Command prefix: skills show as `kds:kds-help`, `kds:kds-mode`, `kds:kds-setup` (`ran`). Interactive: pick one from the `/skills` list (`live`); typing `/kds:<skill>` does not appear as a command (`live`). Headless or typed: name the skill in the prompt ("Use the kds:kds-mode skill. Task: …").
 - Manifest: Codex reads `.claude-plugin/` and the `skills` array, and the plugin's `adapters/` and `references/` folders are in the install (`ran`, D3, D4).
 
 ## 2. Capability mapping
@@ -15,7 +15,7 @@
 | `edit_files` | Shell or Node REPL writes. Under `--sandbox read-only` a write is denied; under `workspace-write` it works inside the working folder (`ran`). |
 | `run_shell` | Works in headless `exec` (PowerShell on Windows). `&&` is rejected there: chain with `;` (`ran`). Writing inside `.git/` is denied even under `workspace-write` (see §4). |
 | `todo_list` | `not tested` (fallback: plain-text markdown checklist) |
-| `ask_user` | `not tested` interactively; headless `exec` cannot ask: the prompt must carry the answers (the run did not ask when told so, `ran`). Never ask inside a spawned worker. |
+| `ask_user` | Interactive runs ask the user (`live`, tool used not recorded); headless `exec` cannot ask: the prompt must carry the answers (the run did not ask when told so, `ran`). Never ask inside a spawned worker. |
 | `spawn_subagent` | `codex exec --subagents`: the model calls `spawn_agent` and `wait`, and the subagent returns its result (`ran`, one read-only subagent). Choosing a model for a subagent is `not tested`. |
 | `background_or_worktree` | `--worktree` runs the session in a managed worktree under `~/.codex/worktrees/<id>/<repo>` on a detached HEAD (`ran`). It leaves a worktree registered in the repo: remove it with `git worktree remove` (`ran`). Background runs are `not tested`. |
 | `list_models` | `codex debug models` prints the model catalog as JSON: `slug`, `visibility` (`list` or `hide`) and the supported reasoning levels (`ran`). A model counts only after a one-line call succeeds (see §3). |
@@ -45,7 +45,7 @@ codex exec -s read-only --json -m <model> "Read <prompt file> and follow it. Rep
 ## 4. Permission & safety limits
 
 - Never pass `--dangerously-bypass-approvals-and-sandbox` by default.
-- Under `workspace-write`, `git add` and `git commit` fail with `Unable to create '.git/index.lock': Permission denied`, and `--approve-for-me` did not lift it (`ran`). A skill that commits headless on Codex must report the blocked commit and give the commands to run by hand: `kds-mode` did exactly that (`ran`). Committing needs an interactive approval or a wider sandbox the operator picks (`not tested`).
+- Under `workspace-write`, `git add` and `git commit` fail with `Unable to create '.git/index.lock': Permission denied`, and `--approve-for-me` did not lift it (`ran`). A skill that commits headless on Codex must report the blocked commit and give the commands to run by hand: `kds-mode` did exactly that (`ran`). Interactive session: `git commit` raises an approval prompt and succeeds once approved (`live`, `kds-mode` task "add a file and commit it"). So a commit on Codex needs an interactive run; a headless run hands the commands over.
 - `allowed-tools` frontmatter is not enforced: the skill ran and read files through the shell (`ran`).
 - Reading `.git/config` or the user's `~/.config/git/ignore` may print a permission warning: harmless (`ran`).
 
@@ -53,6 +53,6 @@ codex exec -s read-only --json -m <model> "Read <prompt file> and follow it. Rep
 
 - Install from the GitHub URL (`codex plugin marketplace add owner/repo`) and the update path to a new version (a local-path install of `0.4.0` ran).
 - Codex calling `claude` or `agy` as a seat.
-- Slash form of the skills, interactive `ask_user`, `todo_list`, background runs.
-- What an effort level changes; a model for a subagent; a commit made from an interactive session.
-- `kds-setup` on Codex.
+- Interactive `todo_list` and which tool asks questions (`kds-setup` and `kds-mode` did ask, `live`), background runs.
+- `kds-setup` model checks: the first `live` run showed every model `unconfirmed`. Likely cause (`read`, not retested): the installed copy was `0.4.0` from before this adapter, whose Codex page said `not tested`, so it had no model-check command: reinstall and rerun. The same run left the `agy` panel seat at `xhigh` under budget `small` (an earlier `live` run on Claude Code lowered it to `medium`): recheck.
+- What an effort level changes; a model for a subagent.
