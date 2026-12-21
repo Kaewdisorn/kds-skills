@@ -14,6 +14,7 @@
 
 - `claude plugin validate .` checks the marketplace: passes · `claude plugin validate plugin --strict` passes (ran) · the only non-failing directory catalog warning is `ICON_MISSING` (`README_TRIVIAL` cleared in `0.1.0`).
 - Headless (`claude -p`) from a folder outside the plugin: reading the plugin's own files needs permission. `allowed-tools: Read` in the skill frontmatter fixes it (ran). Other tools ignore the field.
+- `claude plugin marketplace add .` is refused ("Invalid marketplace source format"); give the path as `./<dir>` from the parent folder (ran, 2.1.353).
 - Update a GitHub install: `claude plugin marketplace update kds-skills` first, then `claude plugin update kds@kds-skills`, then restart. `plugin update` alone says "already at the latest version" because the marketplace copy is stale (ran, 0.0.1 → 0.0.2). Old versions stay in the cache folder.
 - The tool's own version is not visible to the skill; it reports "unknown".
 - The relative path `../../.claude-plugin/plugin.json` from the skill folder works, in place for a local install and in the version cache for a GitHub install (ran).

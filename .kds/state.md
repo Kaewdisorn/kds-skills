@@ -22,7 +22,7 @@
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - Two machines, each with its own clone (hooks and plugin installs are per machine):
   - home: Claude Code uses the local install (`plugin/` in place); `agy` has the local clone installed (unreleased P6 work); `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
-  - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` not tested · `kds` not installed in Claude Code or `agy`, no `~/.config/kds/config` yet · Claude Code 2.1.353, `agy` 1.6.1, Python 3.13 (`python`; `python3` is the Store stub), Codex not installed
+  - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` not tested · `kds` installed from the clone in Claude Code (read in place) and `agy` (a copy), both `ran` · no `~/.config/kds/config` yet (run `kds-setup`) · Claude Code 2.1.353, `agy` 1.6.1, Python 3.13 (`python`; `python3` is the Store stub), Codex not installed
 - `claude plugin validate .`, `claude plugin validate plugin --strict` (`ICON_MISSING` notice only), and `guards/check.py --all` pass
 
 ## Log
