@@ -6,11 +6,11 @@
 
 ## Commands
 
-| Command | Now (`0.3.0`) | After the rewrite |
+| Command | What it does (`0.3.0`) | Next |
 | --- | --- | --- |
-| `kds-setup` | once per user: budget and a model per role, like `setup-pstack`; offers this repo's proof command | done |
-| `kds-mode` | `kds-mode <task>`: matches a playbook (bug fix, feature, refactoring, investigation, plan, long runs, PR), works to a checkable done-when; with no task, picks up `## Next` | done |
-| `kds-help` | loaded tool, version, repo setup, next items | which command, playbook or prompt fits |
+| `kds-setup` | once per user: budget and a model per role, like `setup-pstack`; offers this repo's proof command | — |
+| `kds-mode` | `kds-mode <task>`: matches a playbook (bug fix, feature, refactoring, investigation, plan, long runs, PR), works to a checkable done-when; with no task, picks up `## Next` | — |
+| `kds-help` | loaded tool, version, repo setup, next items | P7: which command, playbook or prompt fits |
 
 Commands carry the plugin prefix: `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode`.
 

@@ -1,6 +1,6 @@
 # kds-skills — plan
 
-> Status: updated 2026-12-20 · the current task list lives in `.kds/state.md`; this file holds what the repo is, the decisions, and the phases.
+> Status: updated 2026-12-21 · the current task list lives in `.kds/state.md`; this file holds what the repo is, the decisions, and the phases.
 
 ## 1. What this repo is
 
@@ -58,7 +58,7 @@ Non-goals:
 
 pstack and mattpocock/skills (both MIT): `ref/` holds the copies, `docs/prior-art.md` maps what is taken, adapted or left out.
 
-## 5. Layout (target)
+## 5. Layout
 
 ```
 .claude-plugin/     marketplace.json            (source ./plugin)
@@ -89,7 +89,7 @@ The redesign goes one command at a time. Each phase ends in a commit the user ha
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
 | P7 `kds-help` | tiny | rewrite from `poteto-help`: find what the operator wants, answer that part, hand back a prompt to type | asked "which playbook for X" on two tools, gives the right prompt |
-| P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, long autonomous runs · one tool calling another headless as a panel seat | `docs/compat.md` covers each with evidence |
+| P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, autonomous runs longer than one headless call · `agy` or Codex calling another tool headless as a panel seat (Claude Code calling `agy` works) | `docs/compat.md` covers each with evidence |
 | P8 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
 | P9 Evals | mid | 5–10 real tasks, with no plugin / with plugin, and with the main chat on two reasoning levels (it has no config line, D20) · measure done-when passed, operator corrections, tokens, right playbook picked | a results table in `tests/evals/` |
 

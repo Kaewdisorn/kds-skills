@@ -2,7 +2,7 @@
 
 ## 1. Identity & install notes
 
-- Tool: Codex (status: `not tested` — not installed on the first machine).
+- Tool: Codex (status: `not tested` — not installed yet).
 - Install / update details: see `docs/compat.md` in `https://github.com/Kaewdisorn/kds-skills`.
 - Expected manifest support: `.claude-plugin/` with `skills` array and no symlinks (D3, D4) — `not tested`.
 
