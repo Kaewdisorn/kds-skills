@@ -14,6 +14,8 @@
 
 Commands carry the plugin prefix: `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode`.
 
+Run `/kds:kds-mode <task>` once at the start of each piece of work. The rules stay in the conversation, so plain follow-up messages need no prefix. Run it again for a new task (it picks a new playbook), after `/clear` or in a new session, and when a long session starts to skip done-when or evidence. Nothing forces the model to keep following it (not tested on long sessions).
+
 ## Install
 
 Install once per user; the commands then work in every repo. Tested results per tool: [docs/compat.md](docs/compat.md).
