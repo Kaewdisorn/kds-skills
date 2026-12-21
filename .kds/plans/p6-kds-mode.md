@@ -90,6 +90,6 @@ Done when: one task per playbook worked to done-when on two tools, a diff review
       - done: prior-art statuses → adapted; `plugin/README.md` already current (read); `NOTICE` lists every file with an "Adapted from" line (read, grep)
     - [x] c. reinstall `agy` from the clone · done: installed copy has the step a text (ran, grep)
     - [x] d. E2E (then the `docs/compat.md` 0.3.0 rows), main chat on `opus`, only the gaps: `agy` feature, refactoring, autonomous-run, opening-a-pr, figure-it-out; figure-it-out on Claude Code · recheck that autonomous-run reads `feature.md` and uses workers · `agy` headless in `accept-edits` has no shell: done = work finished and what it could not do reported, not guessed (as slices 1–6) · temporary `~/.config/kds/config`, removed after; the real one is written by `kds-setup` after this step
-    - [ ] e. `live` run in a real repo the operator picks (no repo name in any file, D13)
+    - [ ] e. `live` run in a real repo the operator picks, on a test branch the operator makes (no repo name in any file, D13)
     - [ ] f. review by `agy:gemini-4-neon-high`, fix, re-review to `pass`
     - [ ] g. `chore(release): 0.3.0` in its own commit · `main` fast-forwards to `p6-wip` (`--ff-only`) · push only when the operator says so
