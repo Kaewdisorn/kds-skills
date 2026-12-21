@@ -13,17 +13,16 @@
 
 ## Waiting on the user
 
-- Say when to push `main` (`0.3.0`) and `p6-wip`
 - P6 `live` run (after the release): restart Claude Code, run `/kds:kds-setup`, then `/kds:kds-mode <a small task>` in a real repo on a test branch, and report what happened
 - Install Codex on the work machine before P1 (Codex)
 
 ## Status
 
-- Plugin `kds` `0.2.0` on GitHub (`main`) · `0.3.0` on local `main`, not pushed: `kds-setup` (P5) and `kds-mode` (P6) rewritten after pstack; `kds-mode` E2E on Claude Code and `agy` (`ran`), review by `agy:gemini-4-neon-high` `pass`, `live` `not tested`; `kds-help` still the older design until P7
+- Plugin `kds` `0.3.0` on GitHub (`main`, pushed 2026-12-21; `p6-wip` pushed too, same release): `kds-setup` (P5) and `kds-mode` (P6) rewritten after pstack; `kds-mode` E2E on Claude Code and `agy` (`ran`), review by `agy:gemini-4-neon-high` `pass`, `live` `not tested`; `kds-help` still the older design until P7
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - Two machines, each with its own clone (hooks and plugin installs are per machine):
   - home: Claude Code uses the local install (`plugin/` in place); `agy` has the local clone installed (unreleased P6 work); `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
-  - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` not tested · `kds` installed from the clone in Claude Code (read in place) and `agy` (a copy), both `ran` · no `~/.config/kds/config` yet (run `kds-setup`) · Claude Code 2.1.353, `agy` 1.6.1, Python 3.13 (`python`; `python3` is the Store stub), Codex not installed
+  - work: `guards/hooks` enabled, `check.py --all` and the `commit-msg` / `pre-commit` hooks `ran`; `pre-push` ran on the `0.3.0` push (`live`) · `kds` installed from the clone in Claude Code (read in place) and `agy` (a copy), both `ran` · no `~/.config/kds/config` yet (run `kds-setup`) · Claude Code 2.1.353, `agy` 1.6.1, Python 3.13 (`python`; `python3` is the Store stub), Codex not installed
 - `claude plugin validate .`, `claude plugin validate plugin --strict` (`ICON_MISSING` notice only), and `guards/check.py --all` pass
 
 ## Log
