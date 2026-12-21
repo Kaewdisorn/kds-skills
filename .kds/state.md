@@ -4,12 +4,13 @@
 
 ## In progress
 
-- (none)
+- P7 `kds-help`: plan `plans/p7-kds-help.md`, slice 0 of 3, waiting for OK
 
 ## Next
 
-- [tiny] P7 `kds-help`: rewrite from `poteto-help`
+- [tiny] P7 `kds-help`: rewrite from `poteto-help` (plan written)
 - [mid] P1 Compatibility (rest): Codex · `auto`/`--sandbox`, worktree/background, `--effort`, autonomous runs longer than one headless call · `agy` or Codex calling another tool headless (`docs/compat.md`)
+- [mid] More pstack skills as `kds-mode` playbooks (`/arena`, `/blast-radius`, `/architect`, `/reflect`, …): pick which, one at a time (D10, D15)
 
 ## Waiting on the user
 

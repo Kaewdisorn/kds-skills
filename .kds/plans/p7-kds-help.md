@@ -1,0 +1,30 @@
+# P7 `kds-help` — plan
+
+## Goal
+
+Rewrite `kds-help` from pstack `poteto-help` (D10, D19; `docs/plan.md` P7): find what the operator wants, answer that part, hand back a prompt to type.
+
+Done when: asked "which playbook for X" on Claude Code and `agy`, it names the right playbook and gives a prompt to type, and starts no work.
+
+## Decisions
+
+- Work requests: `kds-help` never does the work (D10: a user-invoked skill never calls another one); it hands back `/kds:kds-mode <task>` to type
+- Status report: kept as one closing line (tool, plugin version, repo set up or not); `## In progress` / `## Next` items are dropped (`kds-mode` session-pickup shows them) · no `~/.config/kds/config` → suggest `/kds:kds-setup`
+- Prompting: pstack `references/prompting.md` and `references/recipes.md` merge into one `kds-help/references/prompts.md`, kds commands and playbooks only · layout in `docs/plan.md` §5, `docs/design.md` §1 and `NOTICE` follow
+- Routing source: read the Route section of `kds-mode/SKILL.md` and the playbook files at answer time; no copied playbook table · `SKILL.md` keeps only short close calls (`plan` vs `figure-it-out`, `investigation` vs `bug-fix`)
+- Links: public GitHub copies (`…/kds-skills/blob/main/plugin/…`); `main` may be newer than the installed version
+- Version: `0.4.0` (minor: new behaviour)
+- Review: one `agy:gemini-4-neon-high` review after the skill text is done (slice 2), fixed to `pass`
+- Cut as Cursor-only: Custom Modes, `/loop`, Bugbot, the rules file, verification skills · pstack skills kds lacks (`/how`, `/arena`, …) are not listed; adding them as `kds-mode` playbooks is a later task (`.kds/state.md` `## Next`)
+
+## Slices
+
+- [ ] 1. Pick a playbook: "which playbook for X" names the playbook, gives one prompt to type, links the file, and starts no work
+  - waits on: —
+  - verify: Claude Code headless `/kds:kds-help` in a throwaway repo with 3 questions (a bug, a plan, a question about code) → right playbook each time, a `/kds:kds-mode …` prompt, no file changed
+- [ ] 2. The rest of help: setup questions, a work request, a run that went wrong, and the one-line status; reviewed
+  - waits on: 1
+  - verify: Claude Code and `agy` headless (`/kds:kds-help`): slice 1's questions plus "how do I set up", "fix this bug for me" (prompt only, no edit), "kds-mode stopped asking/ignored my model" → right answers, no file changed · review `pass`
+- [ ] 3. Release: docs say what `kds-help` does now, `0.4.0` ready to push
+  - waits on: 2
+  - verify: README, `docs/design.md`, `docs/prior-art.md`, `docs/compat.md`, `NOTICE` updated · `claude plugin validate plugin --strict` and `guards/check.py --all` pass · `chore(release): 0.4.0` committed, push waits on the operator
