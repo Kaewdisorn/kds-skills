@@ -14,12 +14,11 @@
 ## Waiting on the user
 
 - P6 `live` run (after the release): restart Claude Code, run `/kds:kds-setup`, then `/kds:kds-mode <a small task>` in a real repo on a test branch, and report what happened
-- Push the Codex adapter and docs: the adapter is a shipped file, so it needs a `0.4.1` bump first
 
 ## Status
 
-- Plugin `kds` `0.4.0` on GitHub (`main`, pushed 2026-12-21, CI `success`): `kds-setup` (P5), `kds-mode` (P6) and `kds-help` (P7) rewritten after pstack; E2E on Claude Code and `agy` (`ran`), reviews by `agy:gemini-4-neon-high` `pass`, `live` `not tested`
-- Codex `0.179.0` (this machine): `kds` `0.4.0` installed from the clone; `kds-help` and `kds-mode` E2E, sandbox, `--worktree`, subagent, resume, models, Claude Code calling a Codex review seat `ran`; interactive `/skills`, `kds-setup`, `kds-mode` commit with approval `live` (`docs/compat.md`, `plugin/adapters/codex.md`); not pushed
+- Plugin `kds` `0.4.1` on GitHub (`main`, `72b749e`, pushed 2026-12-21): `kds-setup` (P5), `kds-mode` (P6), `kds-help` (P7), and Codex adapter (P1); E2E on Claude Code, `agy`, and Codex (`ran`), reviews by `agy:gemini-4-neon-high` `pass`, Codex interactive `live` (commit with approval, `/skills`, `kds-setup` wrote config with `unconfirmed` models)
+- Codex `0.179.0` (this machine): `kds` `0.4.0` copy installed from the clone (reinstall for `0.4.1`); `kds-help` and `kds-mode` E2E, sandbox, `--worktree`, subagent, resume, models, Claude Code calling a Codex review seat `ran`; interactive `/skills`, `kds-setup`, `kds-mode` commit with approval `live` (`docs/compat.md`, `plugin/adapters/codex.md`)
 - `ref/` holds unchanged copies of pstack `0.15.51` and mattpocock-skills `1.3.2` (`ref/README.md`, not shipped)
 - Two machines, each with its own clone (hooks and plugin installs are per machine):
   - home: Claude Code uses the local install (`plugin/` in place, so `git pull` brings the latest); `agy` holds a copy from before `0.3.0`: reinstall after the pull; `guards/hooks` enabled (`live`) · Claude Code 2.1.346, `agy` 1.6.1, Codex not installed
