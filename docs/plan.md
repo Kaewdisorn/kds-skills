@@ -84,11 +84,10 @@ How a skill finds its own files: a path relative to its `SKILL.md` folder (works
 
 ## 6. Phases
 
-The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0`, the older lead / worker / reviewer design that D19–D21 replace), P5 `kds-setup` (`0.2.0`).
+The redesign goes one command at a time. Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`. Done: P0 Skeleton, P2 Design, P3 CI and guards, P4 Core (`kds` `0.1.0`, the older lead / worker / reviewer design that D19–D21 replace), P5 `kds-setup` (`0.2.0`), P6 `kds-mode` (`0.3.0`).
 
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
-| P6 `kds-mode` | hard | rewrite from `poteto-mode`: task in the same message, routing by task type, `worker.md`, the D15 playbooks, the `plan` playbook and `<store>/plans/` (D22), decision log, `interrogate` panel | one task per playbook worked to done-when on two tools, a diff reviewed by a panel seat on another tool, a planned task resumed from its plan in a new session |
 | P7 `kds-help` | tiny | rewrite from `poteto-help`: find what the operator wants, answer that part, hand back a prompt to type | asked "which playbook for X" on two tools, gives the right prompt |
 | P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, long autonomous runs · one tool calling another headless as a panel seat | `docs/compat.md` covers each with evidence |
 | P8 Vault store | mid | `store: vault:…` (D6–D8), pull at start, commit and push at close | one project runs from a private vault on two machines |
