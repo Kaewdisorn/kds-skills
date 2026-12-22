@@ -7,7 +7,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 - At: slice 1 done and in `main`, not pushed; no version bump yet (slice 6)
 - Next: slice 2, on a go
-- Blocked by: Q1, Q3, Q4 below
+- Blocked by: nothing; the operator said to hold slice 2 until told
 
 ## Decisions
 
@@ -19,12 +19,10 @@ Done when: one real project is opened, closed and continued on a second machine 
 - `rules.md` and `notes.md` hold project rules and lasting facts; opened only when needed
 - One store per project, a one-time move, no convert skill (D23) · no branch rules in the vault, pushed without asking at close and pause (D24)
 - The vault never has to know about kds; its hooks and format check are never skipped
-
-To confirm (recommended: yes to all):
-
-- Q1: also push the board line when work starts, so other machines see who works on what
-- Q3: in a team repo `.kds/config` stays on the machine through `.git/info/exclude`, asked per repo at setup
-- Q4: work with no code repo runs in the project's vault folder; a `state.md` there, under `vault_root`, makes it the store
+- Q1, claim at the start (slice 2): the board line is pushed when work starts, so other machines see who works on what · a signal, not a lock
+- Q3, team repos (slice 4): `.kds/config` stays on the machine through `.git/info/exclude`, asked per repo at setup · the operator's own repos commit it
+- Q4, no code repo (slice 5): open the tool in the project's vault folder; a `state.md` there, under `vault_root`, makes it the store, with no `.kds/` at all · opened at the vault's top → ask which project
+- With a vault store the repo's `.kds/` holds only `config` (which vault folder, `verify:`); where the vault is on this machine stays in `~/.config/kds/config`
 
 Sync rules to test:
 
