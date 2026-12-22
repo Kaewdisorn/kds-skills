@@ -74,6 +74,8 @@ A playbook step that delegates starts a worker with the adapter's `spawn_subagen
 
 ## Work
 
+A task finished in one go needs no card. One that will not finish in this session gets one (`playbooks/pause-safely.md` step 4). You alone edit the board and the cards.
+
 1. Small reversible steps, each checked before the next (`sequence-verifiable-units`). Drop a dead experiment instead of piling workarounds on it.
 2. Commit locally when a step passes: one-line conventional commit (`type(scope): subject`), no body, no attribution lines, never skip hooks. The repo's own instruction file (for example `AGENTS.md`) wins where it says more, for example about versions.
 3. Never push or publish unless the user asked for it in this session, for this push.
@@ -81,9 +83,9 @@ A playbook step that delegates starts a worker with the adapter's `spawn_subagen
 
 ## Close
 
-1. Update `<store>/state.md`: only lines you checked, current facts, ≤ 80 lines, the five headings kept. Refresh `## Next` and `## Status` for what changed; every held step, unrun check and question for the user goes under `## Waiting on the user`.
+1. Update the board, `<store>/state.md`, by `../../references/state-format.md`: only lines you checked. An unfinished task: overwrite `## Now` in its card and keep its line under the right heading. Every held step, unrun check and question for the user goes under `## Waiting on the user`.
 2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
-3. A paused task that is now done → delete `<store>/resume.md` and update `## In progress`.
+3. A finished task → remove its board line. It has a card → move facts worth keeping to `notes.md`, commit the card in its final form, then delete it in the closing commit. Git does not hold it (no shell, a vault store) → leave the card and say so.
 4. Commit the state with the work when the store is `repo`, so the tree ends clean.
 5. Report: the goal, what changed, evidence, `not tested`, commit hashes, and the next items. End with one question only when the next move is the user's. On a branch other than the base branch with work not yet in a PR → that question offers `playbooks/opening-a-pr.md`.
 

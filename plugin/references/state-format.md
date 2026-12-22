@@ -14,52 +14,92 @@ If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_ro
 
 ## Files inside `<store>/`
 
-### `state.md` (current facts only, ≤80 lines)
+A board and cards: `state.md` shows every task on one page, `tasks/<task>.md` holds all that is needed to go on with one task. A session reads the board and one card. Nothing else in the store is read at the start.
 
-Never store history here. Use these five headings verbatim:
+### `state.md`: the board (about 2 KB, never over 80 lines)
+
+One line per task. The heading it sits under is its status, and that status is written nowhere else: moving a task means moving its line. Keep these five headings:
 
 ```markdown
 # <repo-name> — state
 
-> Public file: no private data (D13)
+> The board: one line per task, its heading is its status · details in `tasks/<task>.md` · public file: no private data (D13)
 
 ## In progress
 
 - (none)
 
-## Next
-
-- [tiny | mid | hard] <next item>
-
 ## Waiting on the user
 
 - (none)
 
+## Next
+
+- [tiny | mid | hard] <task> → `tasks/<task>.md`
+
 ## Status
 
-- <short current verified snapshot>
+- <current verified facts that belong to no task>
 
 ## Log
 
-- `log/<YYYY-MM-DD>.md` — <one-line summary>
+- `log/<YYYY-MM-DD>.md`, history only
 ```
 
-Remove the D13 note only if the user confirms the repo is private (keep it by default).
+- **A line:** `` - [size] <task> · <where it is> → `tasks/<task>.md` ``. No card → no arrow.
+- **`## In progress`:** where it is, then who and since when: `slice 2/6 · <tool> · 2026-05-24 11:30`, or `slice 2/6 · paused 2026-05-24 12:10`. Local time from the shell's clock; no shell → the date.
+- **`## Waiting on the user`:** what is needed from them (`OK on the plan`, `pick a name`). A task that cannot go on without the user sits here, not under `## In progress`.
+- **`## Next`:** at most 7 lines, in order. The rest goes in `backlog.md`.
+- Remove the D13 note only if the user confirms the repo is private.
 
-### `log/<YYYY-MM-DD>.md` (append-only daily log)
+### `tasks/<task>.md`: a card (about 6 KB)
 
-Append a short section per session or milestone:
-- Heading: `## <task or session>`
-- Actions taken with evidence tags: `read` (file/page read), `ran` (command/test run and output seen), `live` (seen working in the real product)
-- Unverified items: explicitly mark `not tested`
-- Reversible choices made and why
-- What is left / next pick
+One card per planned or paused task, named in kebab case. A plan is its card: slices never get cards of their own. Work finished in one go needs no card.
 
-### Optional files (created on demand)
+```markdown
+# <Task>
 
-- **`plans/<task>.md`** — one per planned task (`kds-mode` `playbooks/plan.md` has the template): `## Goal` with done-when, `## Decisions`, then `## Slices`, each `- [ ] N. <title>: <what it demos>` with `waits on:` and `verify:` lines; `## In progress` in `state.md` names the plan and its slice; a slice's breakdown is written under it only when it starts; a finished slice is ticked `- [x]` with its evidence and commit. Kept after the task ends.
-- **`resume.md`** — pause note while a task is paused mid-flight (`task`, `branch`, `last_commit`, `done_when`, `verified`, `unverified`, `next_step`, `blockers`, `key files`); deleted when the task is done.
+Goal: <the goal>
+Done when: <a check that can fail>
+
+## Now
+
+- At: <slice and unit, or what is done>
+- Next: <the first action on resume>
+- Blocked by: <what, or nothing>
+
+## Decisions
+
+- <choice>: <why, with its evidence>
+
+## Steps
+
+- [x] 1. <title> · done: <evidence>, <commit subjects>
+- [ ] 2. <title>: <what it demos>
+  - waits on: 1 · verify: <the check, and what passing looks like>
+  - [ ] a. <unit, written only when the slice starts>
+```
+
+- **`## Now`** is overwritten, never appended to. It must be enough for a cold start without the log.
+- **A finished slice** shrinks to its one `done:` line; its units and `verify:` go.
+- **Over 6 KB** after that → the task is too big: split it into two cards.
+- **One writer.** Only the main chat edits the board and the cards; workers report back. Two sessions at once → two cards.
+- **A finished task:** facts worth keeping go to `notes.md` or `knowledge/`, a short summary to the log, and the card is committed in its final form, then deleted in the closing commit with its board line, so git keeps it. A card git does not hold (no shell, no commit) is never deleted: say so and leave it.
+
+### `log/<YYYY-MM-DD>.md` (append-only, history)
+
+Append a short section per session or milestone, headed `## <task or session>`: actions with evidence tags (`read`, `ran`, `live`), items `not tested`, reversible choices and why, what is left. Never needed to go on; open it to look back.
+
+### Optional files (created on demand, opened only when needed)
+
+- **`backlog.md`** — tasks for later, one line each.
+- **`rules.md`** — rules of this project that belong in no repo instruction file. Name it under `## Status`: a session that changes anything reads it.
+- **`notes.md`, `knowledge/`** — lasting facts.
 - **`decisions.md`** — append-only decision log for autonomous, `figure-it-out` and other long runs: `| ts | task | decision | why | evidence | result |`; rules in [decision-log.md](decision-log.md).
+
+### Older stores (`plans/`, `resume.md`)
+
+Stores written before the cards keep a plan in `plans/<task>.md` and a pause note in `resume.md`. Read them: the plan is that task's card (`## Goal`, `## Slices`), `resume.md` its `## Now`. Go on with the task in those files and offer once to convert; new tasks get cards. That task done → commit, then delete `resume.md`. Only after an OK: move each open plan to `tasks/<task>.md` in the card format, fold `resume.md` into its `## Now`, delete `resume.md`, point the board lines at the cards, and commit that alone. Finished plans stay where they are unless the user says to delete them.
 
 ## Config format and keys (D9)
 

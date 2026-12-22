@@ -10,7 +10,7 @@
 | `skills/poteto-mode` | `kds-mode` | adapted · task in the same message, routing by task type, principles index |
 | `skills/poteto-mode/worker.md`, `agents/poteto-agent.md` | `kds-mode/worker.md` | adapted · plus kickoff and result fields |
 | playbooks `session-pickup`, `pause-safely`, `investigation`, `bug-fix`, `feature`, `refactoring`, `autonomous-run`, `opening-a-pr` | `kds-mode/playbooks/` (D15) | adapted · state comes from the kds store |
-| playbook `multi-phase-plan` + mattpocock `to-tickets` + `figure-it-out` loop | playbook `plan`, `<store>/plans/` (D22) | adapted · vertical slices, OK before the first slice, breakdown only when a slice starts |
+| playbook `multi-phase-plan` + mattpocock `to-tickets` + `figure-it-out` loop | playbook `plan`, `<store>/tasks/` (D22, D25) | adapted · vertical slices, OK before the first slice, breakdown only when a slice starts |
 | `skills/figure-it-out`, `skills/show-me-your-work` | playbook `figure-it-out`, `decisions.md` | adapted |
 | `skills/interrogate` | review panel (D20), playbook `interrogate` | adapted · seats may run on another tool |
 | `skills/principle-*` | principles index in `kds-mode`, `references/principles/` | adapted · read on demand |

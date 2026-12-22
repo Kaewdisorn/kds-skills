@@ -37,6 +37,9 @@ REQUIRED_STATE_HEADINGS = (
 SKILL_MAX_LINES = 120
 PLAYBOOK_MAX_LINES = 150
 STATE_MAX_LINES = 80
+STATE_MAX_BYTES = 2500  # warn only: the board is read in every session
+CARD_MAX_BYTES = 6000  # warn only: a longer card should be split
+CARD_REF_RE = re.compile(r"tasks/([A-Za-z0-9._-]+)\.md")
 
 COMMIT_RE = re.compile(
     r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|wip)"
@@ -429,6 +432,25 @@ def check_state_format(rep: Reporter, staged: bool) -> None:
     for req in REQUIRED_STATE_HEADINGS:
         if req not in headings:
             rep.error(f"{STATE_REL}: missing required heading {req!r}")
+
+    size = len(text.encode("utf-8"))
+    if size > STATE_MAX_BYTES:
+        rep.warn(f"{STATE_REL}: {size} bytes, keep the board under {STATE_MAX_BYTES}")
+
+    prefix = STATE_REL.rsplit("/", 1)[0] + "/tasks/"
+    if staged:
+        cards = {p for p in tracked_files(prefix) if p.endswith(".md")}
+    else:
+        cards = {p.relative_to(ROOT).as_posix() for p in (ROOT / prefix).glob("*.md")}
+    named = {f"{prefix}{name}.md" for name in CARD_REF_RE.findall(text)}
+    for rel in sorted(named - cards):
+        rep.error(f"{STATE_REL}: names a card that does not exist: {rel}")
+    for rel in sorted(cards):
+        if rel not in named:
+            rep.warn(f"{rel}: no line for this card in {STATE_REL}")
+        card_size = len((read_repo_text(rel, staged) or "").encode("utf-8"))
+        if card_size > CARD_MAX_BYTES:
+            rep.warn(f"{rel}: {card_size} bytes, keep a card under {CARD_MAX_BYTES}")
 
 
 def scan_text_for_d13(

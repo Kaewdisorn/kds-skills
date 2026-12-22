@@ -19,7 +19,7 @@ A markdown table, created with this header on first use:
 - **task.** The plan or task in kebab case, with the slice or phase (`csv-export/2`).
 - **decision.** What was chosen or done, one line.
 - **why.** The reason in plain words. A principle that drove it → say it plainly, not as a tag.
-- **evidence.** A pointer, never prose: a commit hash, `file:line`, a command and its exit status, a plan line.
+- **evidence.** A pointer, never prose: a commit hash, `file:line`, a command and its exit status.
 - **result.** The outcome or the predicate's state: `tests green`, `reverted`, `held: push`, `inconclusive`, `open`.
 
 Cells stay on one line: no line breaks, `|` written as `\|`. Public repo → no private data in any cell (D13).
@@ -34,7 +34,7 @@ Cells stay on one line: no line breaks, `|` written as `\|`. Public repo → no 
 
 ## Before handing back
 
-1. **Audit.** Walk this run's rows against what happened: every row maps to a real decision or action, every evidence pointer resolves (`git log`, the file, the plan), and a fork, pivot or dropped approach that shaped the work but has no row is a gap: add it. Correct the log with new rows, never the story. No shell → check the pointers you can read (files, the plan) and mark commit pointers `not tested`.
+1. **Audit.** Walk this run's rows against what happened: every row maps to a real decision or action, every evidence pointer resolves (`git log`, the file, the card), and a fork, pivot or dropped approach that shaped the work but has no row is a gap: add it. Correct the log with new rows, never the story. No shell → check the pointers you can read (files, the card) and mark commit pointers `not tested`.
 2. **Trail review.** One reviewer reads the log and this run's change, not a redo of the work. It flags rows with weak or missing evidence, checks claimed without proof, risky choices, and gaps a skim would miss.
    - **The seat.** Resolve `interrogate reviewers` as `../skills/kds-mode/playbooks/interrogate.md` step 3 does, default included. Take the first seat on another tool than this chat. None → a seat on this tool with another model, only where the adapter's `spawn_subagent` can pass that model. Never a seat on the running model: that is self-review.
    - **The change.** This run's commits, from the parent of its first commit through the working tree. No shell → the changed files in place of a diff.

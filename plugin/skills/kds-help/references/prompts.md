@@ -46,7 +46,7 @@ Away and back:
 
 - `/kds:kds-mode im going to bed. figure it out: <goal> on a new branch off <base>. done means <checks>. keep a decision log. if you're truly stuck, stop and write up why.` A plain multi-step goal writes a plan and waits for your OK; "figure it out" runs without it, and an approved plan runs on with "run the plan".
 - `/kds:kds-mode continue` resumes from the state store; read the decision log first when there is one.
-- `/kds:kds-mode pause` leaves a `wip:` commit and a resume note.
+- `/kds:kds-mode pause` leaves a `wip:` commit and the next step in the task's card.
 
 ## Follow up short
 

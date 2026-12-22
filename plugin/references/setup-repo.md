@@ -19,7 +19,7 @@ Always follow **explore → propose draft → wait for user confirmation → wri
      - `vault:<relative-path>` — state stored in `<vault_root>/<relative-path>/` (must not start with `/` or contain `..`; full vault pull/commit/push sync is planned for P8)
    - **Public or private repo?** (default: treat as public — apply D13 rules).
    - **Instruction file pointer proposals** (only for files that need creating or updating — never overwrite existing content):
-     - If `AGENTS.md` is missing: propose creating a short one pointing sessions to read `<store>/state.md` at start and update it + `log/<YYYY-MM-DD>.md` at close.
+     - If `AGENTS.md` is missing: propose creating a short one pointing sessions to read `<store>/state.md` (the board) and the card of their task at start, and to update both and `log/<YYYY-MM-DD>.md` at close.
      - If `AGENTS.md` exists without that pointer: propose adding those lines.
      - If `CLAUDE.md` is missing: propose creating it with `@AGENTS.md`.
    - Show the exact file list before writing anything. Wait for user confirmation; if the user declines, stop without editing files.

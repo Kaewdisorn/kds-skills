@@ -48,7 +48,8 @@ Cost: the tokens go to workers and review panels. Rerun `/kds:kds-setup` with a 
 
 - Several steps, files or layers, or work across sessions → it writes a plan and stops for an OK before building · "plan first" always plans, "no plan" never does
 - "new task" mid-chat → it routes again instead of carrying on the last playbook
-- "pause" → a `wip:` commit and a resume note · "continue" in a new session resumes
+- "pause" → a `wip:` commit and the next step in the task's card · "continue" in a new session resumes
+- To see all work → open `.kds/state.md`: one line per task, its heading is its status, details in `.kds/tasks/<task>.md`
 - "run until done", "going to bed" → it keeps going on reversible work · pushes, deletes and other irreversible steps still wait for the user, and so does the OK on a new plan · for unattended multi-step work say "figure it out", or approve the plan first and then say "run the plan"
 
 ## Pick a playbook
