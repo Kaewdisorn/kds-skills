@@ -5,9 +5,9 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 1, unit a done: this repo's `.kds/` uses the new format
-- Next: the operator looks at the format, then unit b
-- Blocked by: that look, and Q1, Q3, Q4 below (needed from slice 2)
+- At: slice 1 done and in `main`, not pushed; no version bump yet (slice 6)
+- Next: slice 2, on a go
+- Blocked by: Q1, Q3, Q4 below
 
 ## Decisions
 
@@ -35,12 +35,7 @@ Sync rules to test:
 
 ## Steps
 
-- [ ] 1. Board and cards: `kds-mode` starts, pauses and continues a task from the board and one card alone
-  - waits on: — · verify: throwaway repo, Claude Code headless: a planned task is paused mid-slice, a new session names the same next step without opening the log · an old `plans/` + `resume.md` store is still picked up
-  - [x] a. this repo's `.kds/` converted as the sample
-  - [ ] b. the format in the plugin: state format, plan, pickup, pause and close
-  - [ ] c. every other playbook, help text and check that names `plans/` or `resume.md`
-  - [ ] d. run the verify line, review the diff
+- [x] 1. Board and cards · done: Claude Code headless on throwaway repos (`ran`): plan, pause mid-slice, fresh resume without the log, finish and delete the card, old store continued, paused and converted; reviews by `agy:gemini-4-neon-high`, log 2026-12-22 · "track work on a board with one card per task" and the fixes after it
 - [ ] 2. Open and close from the vault: next items come from the vault project, and the new state is on the vault's remote
   - waits on: 1 · verify: throwaway repo and vault with a bare remote: a second clone has the new state · no state in the code repo, nothing pushed there · an unrelated changed vault file is not committed
 - [ ] 3. Continue on another machine: a task paused in one clone resumes in a second at the right step; a conflict stops
