@@ -48,15 +48,15 @@ No shell → kds-mode **Work** step 4: no throwaway branches, no `git log`, no c
 
 ## Run the plan
 
-7. **Pick the slice.** The first unticked slice whose waits-on are all ticked. Check the ticks against `git log` first. Commits landed for an unticked slice → run its `verify:` and tick it before going on. A ticked slice with no commits behind it → stop and report the drift.
+7. **Pick the slice.** The first unticked slice whose waits-on are all ticked. Its number, your tool and the time go on the board line, in place of `paused`. Check the ticks against `git log` first. Commits landed for an unticked slice → run its `verify:` and tick it before going on. A ticked slice with no commits behind it → stop and report the drift.
 8. **Break it down now, never earlier.** Under its checkbox, add small lettered sub-checkboxes, each one verifiable unit. A breakdown already there (a paused slice) → resume at its first unticked unit; do not rewrite it. Write no breakdown for later slices: that is guessing.
 9. **Work each unit** under the matching task playbook, or kds-mode **Work** when none fits: state the hypothesis, make the smallest change, check it on the real artifact, keep it or revert it (`sequence-verifiable-units`). As each unit lands, tick it and overwrite `## Now`. A task playbook used for a unit returns here instead of running kds-mode **Close**.
-10. **Close the slice.** Run its `verify:` line.
-    - Pass → tick it and shrink it to one line, `- [x] N. <title> · done: <evidence>, <commit subjects>`. Overwrite `## Now`, update the slice number on the board, add a log entry, and commit.
+10. **Close the slice.** Run its `verify:` line. Any stop below, or in step 11, that needs the operator → write what blocks in `## Now`, move the board line to `## Waiting on the user`, and commit both before you stop.
+    - Pass → tick it and shrink it to one line, `- [x] N. <title> · done: <evidence>, <commit subjects>`. Overwrite `## Now`, set the board line to the slice number and, when step 12 will stop, `paused <date> <time>`, add a log entry, and commit.
     - Fail → fix it within the slice, or change the plan (step 11). The same failure after 2 fix cycles → stop and ask.
-    - Cannot run (no shell, a denied command) or inconclusive → do not tick it. Record the `not tested` check in `## Now`, move the board line to `## Waiting on the user`, give the operator the exact `verify:` and commit commands, and stop. "Inconclusive" is not a pass.
+    - Cannot run (no shell, a denied command) or inconclusive → do not tick it. Record the `not tested` check in `## Now`, give the operator the exact `verify:` and commit commands, and stop. "Inconclusive" is not a pass.
 11. **The plan was wrong** (a slice does not fit, a waits-on edge is wrong, a new fact) → edit the plan first, record why under `## Decisions`, and tell the operator. A changed goal or a new one-way decision → stop and ask.
-12. **Between slices,** set the board line to `paused <date> <time>`, commit it with the slice's state, report the slice and stop for a go, unless the operator said to run the plan through ("run the plan", "run until done", "don't stop", "going to bed"). Then go on under `autonomous-run.md` in this folder (decision log included), still stopping for every kds-mode **Autonomy** stop. A new session opened with "continue" counts as the go for the next slice.
+12. **Between slices,** report the slice and stop for a go, unless the operator said to run the plan through ("run the plan", "run until done", "don't stop", "going to bed"). Then go on under `autonomous-run.md` in this folder (decision log included), still stopping for every kds-mode **Autonomy** stop. A new session opened with "continue" counts as the go for the next slice.
 13. **All slices ticked** → check the card's done-when on the real product, then kds-mode **Close**, which removes the card and its line.
 
 **Reply:** while planning, the grill round or the card path with its numbered slices and a request for the OK. While running, the slice done, its evidence and commits, what changed in the plan, and the next slice.

@@ -16,12 +16,12 @@ Answer in the user's language; write repo files in English. Every path below is 
 1. **Adapter.** Read `../../adapters/index.md`, match the running tool and read its adapter. It maps every action named here (todo list, subagent, shell, ask the user) to the tool. No match: say what you checked and go on without tool-specific steps.
 2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, never fall back to `.kds/`.
 3. **New repo.** Store `repo` and no `.kds/state.md`: run `../../references/setup-repo.md` (propose, wait for the user's OK, write). The user declines: stop without editing. Do not run `kds-setup`; it sets up models, not repos.
-4. **Board.** Read `<store>/state.md`, and `rules.md` when `## Status` names it. The task already has a line with a card → read that card and go on from it.
+4. **Board.** Read `<store>/state.md`, and `rules.md` when `## Status` names it.
 
 ## Route
 
 - "run until done", "don't stop", "going to bed", or a goal to drive to unattended → `playbooks/autonomous-run.md`, wrapped around whatever route the rest of the message takes below, "continue" included.
-- No task in the message, or "continue" → `playbooks/session-pickup.md`.
+- No task in the message, "continue", or a task that already has a card on the board (or an older-store file) → `playbooks/session-pickup.md`.
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
 - "open a PR", "make a pull request" → `playbooks/opening-a-pr.md`.
 - "figure it out", or a large task no narrower playbook fits (a migration, a change in many parts, work reviewed after stepping away) → `playbooks/figure-it-out.md`; it writes its own plan, so do not route it to `plan.md` first.
@@ -84,7 +84,7 @@ A task finished in one go needs no card. One that will not finish in this sessio
 
 ## Close
 
-1. Update the board, `<store>/state.md`, by `../../references/state-format.md`: only lines you checked. An unfinished task: overwrite `## Now` in its card and keep its line under the right heading. Every held step, unrun check and question for the user goes under `## Waiting on the user`.
+1. Update the board, `<store>/state.md`, by `../../references/state-format.md`: only lines you checked. An unfinished task: bring its card up to date (`playbooks/pause-safely.md` step 4, which makes one when it is missing) and keep its line under the right heading. Every held step, unrun check and question for the user goes under `## Waiting on the user`.
 2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
 3. A finished task with a card → move facts worth keeping to `notes.md`, commit the card in its final form, then delete the card and its board line together in the closing commit. Git cannot hold it (no shell, no commit, a vault store) → remove the line, leave the card and say so. No card → remove the line. An older store (`plans/`, `resume.md`) → its section in the state format.
 4. Commit the state with the work when the store is `repo`, so the tree ends clean.

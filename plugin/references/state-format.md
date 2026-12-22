@@ -102,7 +102,7 @@ Append a short section per session or milestone, headed `## <task or session>`: 
 Stores written before the cards keep a plan in `plans/<task>.md` and a pause note in `resume.md`. Read them, offer once to convert, and give new tasks cards. Until the user says yes, a task that has these files keeps them, and this section wins over what a playbook says about its card:
 
 - The plan file holds its goal, decisions and slices, `resume.md` its `## Now`. A pause writes `resume.md`; no second card is made.
-- The task is done → the plan file stays. `resume.md` is deleted once git holds it, else left, and say so.
+- The task is done → its board line goes, the plan file stays. `resume.md` is deleted once git holds it, else left, and say so.
 
 Converting, only after an OK and only where the change can be committed (no shell or a vault store → leave the files): each open plan moves to `tasks/<task>.md` in the card format, `resume.md` becomes the `## Now` of its task's card (a task with no plan gets a new card), then `resume.md` is deleted, the board lines point at the cards, and that is one commit. Finished plans stay unless the user says to delete them.
 
