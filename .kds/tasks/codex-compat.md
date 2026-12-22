@@ -13,4 +13,4 @@ Done when: `docs/compat.md` has evidence for each step below.
 
 - [ ] 1. `kds-setup` in Codex on `0.4.1` · on `0.4.0` every model showed `unconfirmed` and the `agy` seat was not lowered under `small`
 - [ ] 2. Install from GitHub
-- [ ] 3. Update to a new version (needs `0.5.0`)
+- [ ] 3. Update to a new version (`0.4.1` → `0.5.0`)

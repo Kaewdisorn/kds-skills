@@ -18,7 +18,7 @@
 
 ## Status
 
-- `kds` `0.4.1` on GitHub, installed on both machines (`notes.md`) · the board and cards are in `main` only: Claude Code on the work machine has them (it reads the clone), copies in `agy` and Codex do not
+- `kds` `0.5.0` (board and cards) on GitHub, 2026-12-22 · Claude Code reads the clone on both machines: `git pull` on the home one · copies still `0.4.1`, reinstall: `agy` on both, Codex on the work one (`notes.md`)
 
 ## Log
 

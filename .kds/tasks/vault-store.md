@@ -5,7 +5,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 1 done and in `main`, not pushed; no version bump yet (slice 6)
+- At: slice 1 done and released as `0.5.0`
 - Next: slice 2, on a go
 - Blocked by: nothing; the operator said to hold slice 2 until told
 
@@ -42,7 +42,7 @@ Sync rules to test:
   - waits on: 2 · verify: no user config + fresh repo → a working vault store, clean `git status`, vault path never printed
 - [ ] 5. Move and repo-less work: a `.kds/` moves into the vault once; kds runs in a vault folder with no code repo
   - waits on: 4 · verify: same files and next items after the move, only the config left in the repo · a task in a vault folder opens and closes with one commit
-- [ ] 6. Release `0.5.0`: help answers vault questions, docs match, the text is reviewed
+- [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed
   - waits on: 3, 5 · verify: slice 1 and 2 checks repeated on `agy` · review by `agy:gemini-4-neon-high` is `pass` · validate and `check.py --all` pass · the push waits on the operator
 - [ ] 7. Real use: one small real project on both machines
   - waits on: 6 · verify: `live`, closed on one machine and continued on the other · the vault's format check must accept a `state.md` project first (separate work, in the vault)
