@@ -5,12 +5,12 @@ A portable agent-skills plugin (`kds`) for Claude Code, Codex and Antigravity th
 ## Start of every session
 
 1. `git pull` · fails → tell the user, never force or reset
-2. Read `.kds/state.md` (what is in progress, next, waiting on the user) and the plan it names, if any · open `docs/plan.md` (decisions D1–D24, phases) only when the task touches a decision
+2. Read `.kds/state.md` (the board: one line per task) and the card of the task you work on (`.kds/tasks/<task>.md`), nothing else in `.kds/` · open `docs/plan.md` (decisions D1–D25, phases) only when the task touches a decision
 3. Tell the user the top `## Next` items and `## Waiting on the user`, then wait for a pick · if the user's first message already asks for something, do that instead of waiting
 
 ## End of every session
 
-Update `.kds/state.md` (only lines you checked; current facts, not history) and add to `.kds/log/<YYYY-MM-DD>.md` (what was done, evidence, what is left)
+Update the card (`## Now` is overwritten, a finished slice shrinks to one `done:` line) and its line in `.kds/state.md` (only what you checked; current facts, not history), and add to `.kds/log/<YYYY-MM-DD>.md` (what was done, evidence, what is left)
 
 ## Rules
 

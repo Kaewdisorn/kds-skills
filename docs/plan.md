@@ -55,6 +55,7 @@ Non-goals:
 | D22 | Planning is a `kds-mode` playbook (`plan`), not a fourth skill (D10) · it opens with a grill (mattpocock `grilling`) for decisions that are the operator's; facts are looked up, never asked · the plan is `<store>/plans/<task>.md`: a checklist of vertical slices (mattpocock `to-tickets`) · nothing is built before the operator's OK · a slice is broken down only when it starts · ADRs and a glossary are left out for now | a plan on disk survives context resets and reads the same in every tool; breaking down later slices early is guessing |
 | D23 | A project has one store, never a synced copy · private or team work, or a public repo with private notes: the vault · otherwise `.kds/` · changing store is a one-time move, a step in `kds-mode`, not a convert skill (P8, not built yet) | two copies drift, and an agent then continues from the wrong one |
 | D24 | The vault is only the record: kds brings no branch rules to it · it works on the branch the vault is on: pull at the start, commit only the project's own files, push without asking · a conflict or a failing hook stops and asks, never force, never skip a hook · code repos keep D14 (P8, not built yet) | agents on any machine continue from the same state with the least process |
+| D25 | State is a board and cards: `state.md` holds one line per task, its heading is the status (about 2 KB, at most 7 under `## Next`) · `tasks/<task>.md` holds all that is needed to go on (`## Now`, `## Decisions`, `## Steps`, about 6 KB) and replaces `plans/` and `resume.md` · status is never repeated in the card · a finished card is deleted (P8 slice 1; so far only this repo's `.kds/` uses it) | people see all work on one page; an agent reads two short files, not the history |
 
 ## 4. Prior art
 
@@ -91,7 +92,7 @@ Each phase ends in a commit the user has seen. Sizes: `[tiny]` `[mid]` `[hard]`.
 | Phase | Size | Work | Done when |
 | --- | --- | --- | --- |
 | P1 Compatibility (rest) | mid | Codex install and run · `auto`/`--sandbox`, worktree/background, `--effort`, autonomous runs longer than one headless call · `agy` or Codex calling another tool headless as a panel seat (Claude Code calling `agy` works) | `docs/compat.md` covers each with evidence |
-| P8 Vault store | mid | D23, D24 · plan: `.kds/plans/p8-vault-store.md` | one real project is opened, closed and continued on a second machine through the vault, with no state left in its code repo |
+| P8 Vault store | hard | D23–D25 · card: `.kds/tasks/vault-store.md` | one real project is opened, closed and continued on a second machine through the vault, with no state left in its code repo |
 | P9 Evals | mid | 5–10 real tasks, with no plugin / with plugin, and with the main chat on two reasoning levels (it has no config line, D20) · measure done-when passed, operator corrections, tokens, right playbook picked | a results table in `tests/evals/` |
 
 ## 7. Open questions
