@@ -21,10 +21,11 @@ Answer in the user's language; write repo files in English. Every path below is 
 ## Route
 
 - "run until done", "don't stop", "going to bed", or a goal to drive to unattended → `playbooks/autonomous-run.md`, wrapped around whatever route the rest of the message takes below, "continue" included.
-- No task in the message, "continue", or a task that already has a card on the board (or an older-store file) → `playbooks/session-pickup.md`.
+- No task in the message, or "continue" → `playbooks/session-pickup.md`.
 - "pause", "stop here", "hand off" → `playbooks/pause-safely.md`.
 - "open a PR", "make a pull request" → `playbooks/opening-a-pr.md`.
 - "figure it out", or a large task no narrower playbook fits (a migration, a change in many parts, work reviewed after stepping away) → `playbooks/figure-it-out.md`; it writes its own plan, so do not route it to `plan.md` first.
+- Work to go on with that already has a card on the board (or an older-store file) → `playbooks/session-pickup.md`. Pausing, reviewing, a PR or a question about it takes its own route in this list.
 - A task → restate the goal and the smallest change that meets it. Plan or not, and say which and why: "plan first" always plans and "no plan" never does; otherwise several steps, files or layers, or work that will span sessions → `playbooks/plan.md`, and one or two files with an obvious approach → no plan. No plan → open the matching task playbook. Either way copy the playbook's steps into the todo list first. Playbooks here, in `playbooks/`: Session pickup, Pause safely, Plan (`plan.md`), Bug fix (`bug-fix.md`, something is broken), Feature (`feature.md`, new behaviour), Refactoring (`refactoring.md`, same behaviour, new structure), Investigation (`investigation.md`, a question; read-only), Interrogate (`interrogate.md`), Autonomous run (`autonomous-run.md`), Figure it out (`figure-it-out.md`), Opening a PR (`opening-a-pr.md`). No playbook fits and the task is small → say so in one line, then work it under **Work** below.
 - "review", "interrogate", "challenge this", "find blind spots" → `playbooks/interrogate.md`.
 - A question ("how does X work", "why is it like this", "which option") with no change asked → `playbooks/investigation.md`, read-only and never planned.
