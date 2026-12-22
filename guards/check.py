@@ -39,7 +39,7 @@ PLAYBOOK_MAX_LINES = 150
 STATE_MAX_LINES = 80
 STATE_MAX_BYTES = 2500  # warn only: the board is read in every session
 CARD_MAX_BYTES = 6000  # warn only: a longer card should be split
-CARD_REF_RE = re.compile(r"tasks/([A-Za-z0-9._-]+)\.md")
+CARD_REF_RE = re.compile(r"→ `tasks/([A-Za-z0-9._-]+)\.md`")  # a board line's arrow
 
 COMMIT_RE = re.compile(
     r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|wip)"

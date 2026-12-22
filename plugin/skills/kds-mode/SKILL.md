@@ -16,6 +16,7 @@ Answer in the user's language; write repo files in English. Every path below is 
 1. **Adapter.** Read `../../adapters/index.md`, match the running tool and read its adapter. It maps every action named here (todo list, subagent, shell, ask the user) to the tool. No match: say what you checked and go on without tool-specific steps.
 2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, never fall back to `.kds/`.
 3. **New repo.** Store `repo` and no `.kds/state.md`: run `../../references/setup-repo.md` (propose, wait for the user's OK, write). The user declines: stop without editing. Do not run `kds-setup`; it sets up models, not repos.
+4. **Board.** Read `<store>/state.md`, and `rules.md` when `## Status` names it. The task already has a line with a card → read that card and go on from it.
 
 ## Route
 
@@ -85,7 +86,7 @@ A task finished in one go needs no card. One that will not finish in this sessio
 
 1. Update the board, `<store>/state.md`, by `../../references/state-format.md`: only lines you checked. An unfinished task: overwrite `## Now` in its card and keep its line under the right heading. Every held step, unrun check and question for the user goes under `## Waiting on the user`.
 2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
-3. A finished task → remove its board line. It has a card → move facts worth keeping to `notes.md`, commit the card in its final form, then delete it in the closing commit. Git does not hold it (no shell, a vault store) → leave the card and say so.
+3. A finished task with a card → move facts worth keeping to `notes.md`, commit the card in its final form, then delete the card and its board line together in the closing commit. Git cannot hold it (no shell, no commit, a vault store) → remove the line, leave the card and say so. No card → remove the line. An older store (`plans/`, `resume.md`) → its section in the state format.
 4. Commit the state with the work when the store is `repo`, so the tree ends clean.
 5. Report: the goal, what changed, evidence, `not tested`, commit hashes, and the next items. End with one question only when the next move is the user's. On a branch other than the base branch with work not yet in a PR → that question offers `playbooks/opening-a-pr.md`.
 

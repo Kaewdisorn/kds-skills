@@ -84,7 +84,7 @@ Done when: <a check that can fail>
 - **A finished slice** shrinks to its one `done:` line; its units and `verify:` go.
 - **Over 6 KB** after that → the task is too big: split it into two cards.
 - **One writer.** Only the main chat edits the board and the cards; workers report back. Two sessions at once → two cards.
-- **A finished task:** facts worth keeping go to `notes.md` or `knowledge/`, a short summary to the log, and the card is committed in its final form, then deleted in the closing commit with its board line, so git keeps it. A card git does not hold (no shell, no commit) is never deleted: say so and leave it.
+- **A finished task:** facts worth keeping go to `notes.md` or `knowledge/`, a short summary to the log, and the card is committed in its final form, then deleted in the closing commit with its board line, so git keeps it. A card git does not hold (no shell, no commit, a vault store) is never deleted: say so and leave it.
 
 ### `log/<YYYY-MM-DD>.md` (append-only, history)
 
@@ -99,7 +99,12 @@ Append a short section per session or milestone, headed `## <task or session>`: 
 
 ### Older stores (`plans/`, `resume.md`)
 
-Stores written before the cards keep a plan in `plans/<task>.md` and a pause note in `resume.md`. Read them: the plan is that task's card (`## Goal`, `## Slices`), `resume.md` its `## Now`. Go on with the task in those files and offer once to convert; new tasks get cards. That task done → commit, then delete `resume.md`. Only after an OK: move each open plan to `tasks/<task>.md` in the card format, fold `resume.md` into its `## Now`, delete `resume.md`, point the board lines at the cards, and commit that alone. Finished plans stay where they are unless the user says to delete them.
+Stores written before the cards keep a plan in `plans/<task>.md` and a pause note in `resume.md`. Read them, offer once to convert, and give new tasks cards. Until the user says yes, a task that has these files keeps them, and this section wins over what a playbook says about its card:
+
+- The plan file holds its goal, decisions and slices, `resume.md` its `## Now`. A pause writes `resume.md`; no second card is made.
+- The task is done → the plan file stays. `resume.md` is deleted once git holds it, else left, and say so.
+
+Converting, only after an OK and only where the change can be committed (no shell or a vault store → leave the files): each open plan moves to `tasks/<task>.md` in the card format, `resume.md` becomes the `## Now` of its task's card (a task with no plan gets a new card), then `resume.md` is deleted, the board lines point at the cards, and that is one commit. Finished plans stay unless the user says to delete them.
 
 ## Config format and keys (D9)
 
