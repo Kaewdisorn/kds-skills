@@ -11,7 +11,7 @@ Needs a shell and the vault's git; without them, say so and stop. Never print `v
 3. **The target `<rel>`,** found as in setup-repo.md step 2. The move needs a folder of its own. Check it, and check again whenever another folder is picked:
    - Not there → fine.
    - Every file in it is the same as its namesake in `.kds/` → a move that was cut off. Do step 1.4 and step 2 all the same, and say in the proposal that the copy is there: an OK from another session does not count. After the OK, copy only what is missing.
-   - It has a different `state.md` → stop: show its title and task lines, and ask. Never merge two boards and never overwrite one.
+   - It has a `state.md`, and any file differs from `.kds/` → stop: show its title, its task lines and the files that differ, and ask. (The copy of a move that stopped at the push, with `.kds/` changed since → say so; after the user's OK the files from `.kds/` replace that copy, which the vault's git keeps.) Never merge two boards and never overwrite one.
    - It holds other files, the user's notes → leave them alone and propose `<rel>/kds` inside it, after the same checks on that one.
 4. **Who reads the old files.** `git ls-files .kds`, the other branches and worktrees (`git branch -a`, `git worktree list`), and every file that points at `.kds/` (`git grep -n "\.kds/"`).
 

@@ -19,8 +19,8 @@ With `repo` recommended, show the step 3 draft for it in the same message, so on
 
 **The user picks the vault:**
 
-1. No `vault_root` → **Vault folder on this machine**, below. Ask for it in the same message when you can.
-2. Run **Open** steps 1 and 2 of [vault-sync.md](vault-sync.md), with their stops: the project's folder may already be there from another machine. The user goes on without a pull → never create a folder in the vault, only join one that is there; otherwise stop.
+1. No `vault_root` → **Vault folder on this machine**, below. Ask for it in the same message when you can. The working folder turns out to be inside that vault, and no git repo of its own → stop this setup, write no `.kds/`, and go to kds-mode **Start** step 3.
+2. Run **Open** steps 1 and 2 of [vault-sync.md](vault-sync.md), with their stops: the project's folder may already be there from another machine. The user goes on without a pull → never create a folder or a board in the vault, only join a folder that has a `state.md`; otherwise stop.
 3. Find the project's folder `<rel>`. The user named one → that. Otherwise look at how the vault lays out its projects (its `AGENTS.md` or `README.md`, the folders at its top) and suggest `<where projects sit>/<repo name>`, with the name from the git remote; the folder's own name only when there is no remote, since a worktree or a clone is often named differently. It must not start with `/` or contain `..`.
    - It has a `state.md` → the project looks set up from elsewhere: propose to join it, and create nothing there. Show its title and its task lines, so the user can tell it is this project and not another one with the same name.
    - It is there without a `state.md` → say what is in it, and that every **Save** commits and pushes all changes in that folder, the user's own notes included. Offer the board there, or in `<rel>/kds` inside it, after these same checks on that folder: it may hold the board already.
