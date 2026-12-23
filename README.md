@@ -2,7 +2,7 @@
 
 `kds` is an agent-skills plugin for Claude Code, Codex and Antigravity (`agy`). It gives any repo a way of working with AI agents that survives across sessions, machines and tools: it works like [pstack](https://github.com/cursor/plugins/tree/main/pstack), with gaps filled from [mattpocock/skills](https://github.com/mattpocock/skills): one entry command that takes the task, playbooks by task type, verified work, and state kept as plain markdown.
 
-> Status: `v0.5.0` · all three commands work in Claude Code, Codex and `agy`; limits per tool: [docs/compat.md](docs/compat.md) · keeping state in a private vault is planned, not ready. See [docs/plan.md](docs/plan.md).
+> Status: `v0.5.0` · all three commands work in Claude Code, Codex and `agy`; limits per tool: [docs/compat.md](docs/compat.md) · state can live in a private notes vault (tested headless in Claude Code, not yet in long real use). See [docs/plan.md](docs/plan.md).
 
 ## Commands
 
@@ -15,6 +15,15 @@
 Commands carry the plugin prefix: `/kds:kds-help`, `/kds:kds-setup`, `/kds:kds-mode`.
 
 Run `/kds:kds-mode <task>` once at the start of each piece of work. The rules stay in the conversation, so plain follow-up messages need no prefix. Run it again for a new task (it picks a new playbook), after `/clear` or in a new session, and when a long session starts to skip done-when or evidence. Nothing forces the model to keep following it (not tested on long sessions).
+
+## Where the state lives
+
+The first `kds-mode` run in a repo asks, and writes nothing before your OK:
+
+- **`.kds/` in the repo** (default): the board and the task cards travel with the code.
+- **A folder in your private notes vault**, best a git repo: the same state on every machine, nothing of it in the code repo. kds pulls the vault at the start, and commits and pushes only that project's folder. The repo keeps one file, `.kds/config`; in a team or public repo it stays out of git.
+
+Move an existing `.kds/` with `/kds:kds-mode move the state to the vault`; there is no move back. For work with no code repo, open the tool in the project's folder inside the vault. A tool with no shell cannot pull the vault, so it stops and asks first; a permission rule that asks before `git push` applies to the vault too.
 
 ## Install
 

@@ -6,7 +6,7 @@
     {
       "name": "kds",
       "source": "./plugin",
-      "description": "Portable agent-skills plugin: kds-mode entry (sets up a repo's .kds/), kds-setup per-user models and budget, kds-help status, tool adapters and plain-markdown state."
+      "description": "Portable agent-skills plugin: kds-mode entry (keeps state in a repo's .kds/ or a private notes vault), kds-setup per-user models and budget, kds-help status, tool adapters and plain-markdown state."
     }
   ]
 }
