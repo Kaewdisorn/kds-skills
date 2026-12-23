@@ -5,7 +5,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 2 done, merged into `main`, not pushed
+- At: slice 2 done and reviewed, merged into `main`, not pushed
 - Next: slice 3, on a go: break it down, starting with a pause in clone A and a resume in clone B
 - Blocked by: nothing
 
@@ -26,7 +26,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - A vault push is a plain `git push`, never a variant: the user's own ask or deny rule applies to it, and a denied push is reported in the reply, not on the board (an early run passed the ask rule by adding a flag)
 - Only a task with a board line is claimed; a small task without one is not
 - A finished card is deleted in the vault too: its git keeps it
-
+- The user's own unpushed vault commits are not pushed along without asking once
 - The sync rules are in `plugin/references/vault-sync.md` · staged changes outside the project's folder block a merge: stop and name them, never unstage for the user
 - Push tests run headless with `--setting-sources project`, throwaway repos only, with the operator's OK (2026-12-23)
 
