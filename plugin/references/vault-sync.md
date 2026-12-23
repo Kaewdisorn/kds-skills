@@ -9,7 +9,7 @@ Never: force, reset, rebase, stash, switch branch, `git add` without `-- "<rel>"
 ## Open: before the board is read
 
 1. `git status -uno`. A detached `HEAD`, or a merge, rebase or cherry-pick in progress → stop and ask the user to finish it; nothing is committed in that state, whatever the user says about old state.
-2. `git pull --ff-only`. It fails (diverged, offline, a local change in the way) → say why and stop; do not work from state that may be old, unless the user says to.
+2. `git pull --no-rebase --ff-only`. It fails (diverged, offline, a local change in the way) → say why and stop; do not work from state that may be old, unless the user says to.
 3. `git status --short --ignored -- "<rel>"`. Changes already there come from the user or a cut-off session: read them as the current state, say so, and let the next **Save** take them. A state file or folder marked `!!` is ignored and would never leave this machine → stop and ask the user to change the ignore rule; never `git add -f`. `git log -5 --format=%s` shows the vault's commit style.
 4. No `state.md` in the folder → ask before creating the board from [state-format.md](state-format.md).
 
@@ -21,10 +21,10 @@ Move its line under `## In progress` with the tool and the time, then **Save** b
 
 ## Save: wherever a playbook commits the state, and at every pause, stop and close
 
-1. `git status --short --ignored -- "<rel>"`. Nothing changed → no commit, go to step 4. A state file marked `!!` → as in **Open**.
+1. `git status -uno`, with the stops of **Open** step 1. Then `git status --short --ignored -- "<rel>"`. Nothing changed → no commit, go to step 4. A state file marked `!!` → as in **Open**.
 2. `git add -- "<rel>"`, then `git commit -m "<message>" -- "<rel>"`. The path at the end keeps out whatever else is staged. Message: the style seen in **Open** and the vault's instruction file; neither says → `chore(kds): <start | pause | close | update> <task>`.
-3. A hook refuses the message → reword it to the rule it names and commit once more. The commit fails for anything else (another hook, a merge in progress) → stop, show what it said and leave the files as they are.
-4. `git log --name-only --format=%h "@{u}.."` lists what a push would send. Nothing → done. A file outside `<rel>` → those commits are the user's: ask once whether the push may take them; a no, or no one to ask → keep the state local and say so as in step 6.
+3. A hook refuses the message → reword it to the rule it names and commit once more. The commit fails for anything else (another hook) → stop, show what it said and leave the files as they are.
+4. `git log --name-only --format=%h "@{u}.."` lists what a push would send. Nothing, or no file in `<rel>` → done. Files in `<rel>` and also outside it → the ones outside are the user's: ask once whether the push may take them; a no, or no one to ask → keep the state local and say so as in step 6.
 5. `git push`, alone and with no flags, so the user's own permission rule for it applies. The remote moved → `git pull --no-rebase --ff --no-edit` once, read the board again, then push once more. The merge does not start (staged changes outside `<rel>` block it) → stop, name those files, and leave them to the user. It starts and then conflicts or fails → `git merge --abort`, stop, and name the files: both versions still exist, one in the local commit and one on the remote.
 6. The tool denies the push, or it fails another way → go on with the work, never try another form of the command, and say in the reply that the state is committed but not pushed, with the command to run. That goes in the reply only: a board line about it would need a push of its own.
 
