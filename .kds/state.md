@@ -4,11 +4,10 @@
 
 ## In progress
 
-- (none)
+- [hard] Vault store · slice 2/7 · Claude Code · 2026-12-23 10:10 → `tasks/vault-store.md`
 
 ## Waiting on the user
 
-- [hard] Vault store · slice 1/7 done · the go for slice 2 → `tasks/vault-store.md`
 - [mid] kds-mode live run · needs a code task in a real repo → `tasks/kds-mode-live.md`
 - [tiny] Run `kds-setup` once on the work machine
 

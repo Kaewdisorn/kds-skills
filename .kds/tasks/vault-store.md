@@ -5,9 +5,9 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 1 done and released as `0.5.0`
-- Next: slice 2, on a go
-- Blocked by: nothing; the operator said to hold slice 2 until told
+- At: slice 2, unit a
+- Next: write the vault sync reference and point the playbooks at it, on branch `feat/vault-open-close`
+- Blocked by: nothing
 
 ## Decisions
 
@@ -36,6 +36,9 @@ Sync rules to test:
 - [x] 1. Board and cards · done: Claude Code headless on throwaway repos (`ran`): plan, pause mid-slice, fresh resume without the log, finish and delete the card, old store continued, paused and converted; reviews by `agy:gemini-4-neon-high`, log 2026-12-22 · "track work on a board with one card per task" and the fixes after it
 - [ ] 2. Open and close from the vault: next items come from the vault project, and the new state is on the vault's remote
   - waits on: 1 · verify: throwaway repo and vault with a bare remote: a second clone has the new state · no state in the code repo, nothing pushed there · an unrelated changed vault file is not committed
+  - [ ] a. The sync steps (open, claim, save) in one reference, and every place that commits state points at them
+  - [ ] b. Throwaway repo and vault with bare remotes: a task closes, a planned task is claimed and closed, headless
+  - [ ] c. Edge runs: the remote moved, a failing vault hook, a missing vault
 - [ ] 3. Continue on another machine: a task paused in one clone resumes in a second at the right step; a conflict stops
   - waits on: 2 · verify: clone B names clone A's next step · conflicting edits → it stops, both versions exist, no force push
 - [ ] 4. Set up a new project in the vault: `kds-setup` asks for the vault folder, the first `kds-mode` run offers vault or repo
