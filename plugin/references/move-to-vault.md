@@ -6,13 +6,13 @@ Needs a shell and the vault's git; without them, say so and stop. Never print `v
 
 ## 1. Check, nothing written
 
-1. **The code repo.** `git fetch`, then `git status --short --branch`. Behind its remote, or it has a remote and the fetch failed → stop: the state may be newer there. Uncommitted changes under `.kds/` → ask to commit them first. Work under `## In progress` that another session holds (not paused, from about the last hour) → ask.
-2. **The vault.** No `vault_root` → **Vault folder on this machine** in [setup-repo.md](setup-repo.md). Then **Open** steps 1 and 2 of [vault-sync.md](vault-sync.md), with their stops.
-3. **The target `<rel>`,** found as in setup-repo.md step 2. The move needs a folder of its own:
+1. **The code repo.** `git fetch`, then `git status --short --branch`. Behind its remote, or it has a remote and the fetch failed → stop: the state may be newer there. Uncommitted changes under `.kds/`, or anything staged elsewhere → ask to commit or unstage it first. Work under `## In progress` that another session holds (not paused, from about the last hour) → ask.
+2. **The vault.** No `vault_root` → **Vault folder on this machine** in [setup-repo.md](setup-repo.md). Then **Open** steps 1 and 2 of [vault-sync.md](vault-sync.md). The pull did not succeed → stop the move; here a yes to go on without it does not count, since another machine may have written to the target. (No remote or no upstream → step 2 asks.)
+3. **The target `<rel>`,** found as in setup-repo.md step 2. The move needs a folder of its own. Check it, and check again whenever another folder is picked:
    - Not there → fine.
    - Every file in it is the same as its namesake in `.kds/` → a move that was cut off. Do step 1.4 and step 2 all the same, and say in the proposal that the copy is there: an OK from another session does not count. After the OK, copy only what is missing.
    - It has a different `state.md` → stop: show its title and task lines, and ask. Never merge two boards and never overwrite one.
-   - It holds other files, the user's notes → leave them alone and propose a new folder inside it, `<rel>/kds`.
+   - It holds other files, the user's notes → leave them alone and propose `<rel>/kds` inside it, after the same checks on that one.
 4. **Who reads the old files.** `git ls-files .kds`, the other branches and worktrees (`git branch -a`, `git worktree list`), and every file that points at `.kds/` (`git grep -n "\.kds/"`).
 
 ## 2. Propose, and wait for the OK
@@ -28,7 +28,7 @@ Needs a shell and the vault's git; without them, say so and stop. Never print `v
 2. Compare: `git diff --no-index --stat -- .kds "<vault_root>/<rel>"`. `config` and `.gitignore` show as missing from the vault, and nothing else differs. Anything else → stop and show it.
 3. **Save** in the vault. The push did not succeed, for any reason → stop here: the repo is untouched, `.kds/` stays the store, and the copy waits in the vault. Give the push command and say to ask for the move again after it. Neither a "yes" nor "don't stop" skips this. No remote or no upstream → the OK to that in step 2 stands in for the push; without it, stop.
 4. Only now the repo. First `store: vault:<rel>` in `.kds/config`, keeping its other lines (hidden → `.kds/.gitignore` with `*` before it). Then `git rm` the old files, naming each path, and remove untracked ones only if step 2 found them the same in the vault. Then the pointer lines.
-5. One commit in the repo with exactly that (`chore(kds): move state out of the repo`, or the repo's own style; no vault folder name in the message). `git status --short` is clean, and `.kds/` holds only `config`, and `.gitignore` when hidden.
+5. One commit in the repo with exactly that (`chore(kds): move state out of the repo`, or the repo's own style; no vault folder name in the message). `git status --short` shows nothing this move touched, and `.kds/` holds only `config`, and `.gitignore` when hidden.
 6. In the vault: take the public-file note off the board, add a log entry, **Save**.
 
 ## 4. Cut off after the config

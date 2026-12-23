@@ -32,7 +32,7 @@ The code repo gets its own commits, with the work only: no state file, and no pu
 
 ## No code repo
 
-The tool is open in a project's folder inside the vault: that folder is `<rel>`, the work and the state both live in it, and there is no `.kds/`.
+The tool is open inside the vault. `<rel>` is the project's folder that kds-mode **Start** step 3 found, never the folder the tool happens to be open in, a folder that holds several projects, or the vault's top. The work and the state both live in it, and there is no `.kds/`.
 
 **This section wins over kds-mode and every playbook:** they assume a code repo, and here the only git repo is the user's vault.
 
@@ -41,7 +41,8 @@ The tool is open in a project's folder inside the vault: that folder is `<rel>`,
 - **Undoing** means editing back what you changed in `<rel>`, never `git reset`, `git checkout` or `git restore`: the file may also hold the user's own edits.
 - **Work only inside `<rel>`,** and read `git log`, `git status` and `git diff` with `-- "<rel>"`. A task that needs another file of the vault → name the file and ask; after the yes, add its path beside `"<rel>"` in the commands of that **Save** only.
 - **Workers** get no branch, make no commit and stay inside `<rel>`; say so in the kickoff.
-- **No board yet,** a small task: run **Open** step 3 on the folder first. Changes of the user's already there → name them and ask before a **Save** takes them. At the close write no board and no log: **Save** the work, and offer the board in the report.
+- **The user's own drafts.** Run **Open** step 3 on `<rel>` before the first edit, board or not. State files with changes are the current state, as there. Any other changed file is the user's: name it, and ask before a **Save** takes it. Until the yes, a **Save** names its own files after `--` in place of `"<rel>"`.
+- **No board yet,** a small task: at the close write no board and no log. **Save** the work, and offer the board in the report.
 - The vault's own instruction file wins over kds on how notes are written.
 - No `verify:` line here: the done-when is a check on the files themselves.
 
