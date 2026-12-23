@@ -5,8 +5,8 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 5 started
-- Next: unit 5a
+- At: slice 5 done on `main`, not pushed
+- Next: slice 6, on a go: break it down, the full review and the `agy` checks first
 - Blocked by: nothing
 
 ## Decisions
@@ -18,7 +18,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - The vault never has to know about kds; its hooks and format check are never skipped
 - Q1, claim at the start: the board line is pushed when work starts · a signal, not a lock
 - Q3, team repos (slice 4): `.kds/config` stays on the machine through a `.kds/.gitignore` holding `*`, asked per repo at setup (agents may not write in `.git/`) · the operator's own repos commit it · public repos: recommend the same as team repos, the config names a vault folder (the operator, 2026-12-23)
-- Setup in a new repo (slice 4, the operator, 2026-12-23): `.kds/` stays the default · vault picked and its project folder missing → offer to create it, after an OK · no `vault_root` on this machine → `kds-mode` asks for that one value and goes on · a repo already set to a vault folder that is missing → still stop and ask, never create
+- Setup in a new repo (slice 4): in `setup-repo.md` · `.kds/` stays the default · a repo already set to a vault folder that is missing → stop and ask, never create
 - Q4, no code repo (slice 5): open the tool in the project's vault folder; a `state.md` there, under `vault_root`, makes it the store, with no `.kds/` at all · opened at the vault's top → ask which project
 - With a vault store the repo's `.kds/` holds only `config` (which vault folder, `verify:`); where the vault is on this machine stays in `~/.config/kds/config`
 - A vault push is a plain `git push`, never a variant: the user's own ask or deny rule applies to it, and a denied push is reported in the reply, not on the board (an early run passed the ask rule by adding a flag)
@@ -27,7 +27,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - Push tests run headless with `--setting-sources project`, throwaway repos only, with the operator's OK (2026-12-23)
 - A pause never pushes the code (D14), so the card marks an unpushed branch and the reply gives the push command; the other machine stops and never rebuilds the work
 - No pull of the vault, for any reason (no shell, denied, offline, diverged) → stop and ask before any edit to code or state; only the user's yes to that question goes on, and the reports then say the state may be old (the operator, 2026-12-23)
-- The move (slice 5, the operator, 2026-12-23): only when asked for, never offered · the old files go only after the vault push succeeded, until then `.kds/` stays in use · a board already at the target → stop and ask, never merge · no move back to `.kds/` until someone needs it · git history is not rewritten, only named
+- The move (slice 5, the operator, 2026-12-23): in `move-to-vault.md` · only when asked for · the old files go only after the vault push · never merge two boards · no move back until someone needs it
 
 ## Steps
 
@@ -35,12 +35,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - [x] 2. Open and close from the vault · done: Claude Code headless on a throwaway repo and vault (`ran`): claim, run and close reach a fresh vault clone, a moved remote is merged and pushed, unrelated vault files and the code remote untouched, log 2026-12-23 · "open, claim and save state in a vault store" and the fixes after it
 - [x] 3. Continue on another machine · done: Claude Code headless, two clones of a throwaway repo and vault (`ran`): B resumes at A's next step and finishes; vault not pulled → B stops before any edit; code not pushed → B stops and names the push; conflicting board lines at the open and at a save → it stops with both versions kept, and merges once the user picks, log 2026-12-23 · "say at a pause when unpushed code blocks other machines", "stop before any edit when the vault was not pulled"
 - [x] 4. Set up a new project in the vault · done: Claude Code headless, throwaway repos and vaults (`ran`): no user config + fresh repo → working vault store, clean `git status`, vault path never printed; joining from a second clone, a declined folder, a missing folder and `.kds/` as before; `kds-setup` asks for the vault and keeps it, log 2026-12-23 · "set up a new project in the vault", "hide the local .kds folder with its own gitignore", "close repo setup gaps found in review"
-- [ ] 5. Move and repo-less work: a `.kds/` moves into the vault once; kds runs in a vault folder with no code repo
-  - waits on: 4 · verify: same files and next items after the move, only the config left in the repo · a task in a vault folder opens and closes with one commit
-  - [ ] a. move `.kds/` into the vault, with a cut-off move finished on a rerun
-  - [ ] b. work in a vault folder with no code repo
-  - [ ] c. help and docs
-  - [ ] d. headless runs: move, move in a team repo, board at the target, push denied then rerun, cut off after the config · vault folder: small task, new folder, vault top
+- [x] 5. Move and repo-less work · done: Claude Code headless, throwaway repos and vaults (`ran`): `.kds/` moved with the same bytes and next items, only the config left; a rejected push, another board at the target, a repo behind its remote and a cut-off move with a lost line all stop; a task in a vault folder opens and closes with one commit, log 2026-12-23 · "move the state into the vault and work without a code repo"
 - [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed
   - waits on: 3, 5 · verify: slice 1 and 2 checks repeated on `agy` · review by `agy:gemini-4-neon-high` is `pass` · validate and `check.py --all` pass · the push waits on the operator
 - [ ] 7. Real use: one small real project on both machines
