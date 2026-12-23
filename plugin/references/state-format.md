@@ -8,6 +8,7 @@ Shared contract loaded by `kds-mode` (and followed by `kds-setup` and `kds-help`
 - **State store (`<store>`):**
   - `store: repo` (default) → `<repo>/.kds/`
   - `store: vault:<relative-path>` → `<vault_root>/<relative-path>/` (where `<relative-path>` must not start with `/` or contain `..`)
+- **No code repo:** the tool is open in a project's folder inside the vault → that folder is the store, with no `.kds/` ([vault-sync.md](vault-sync.md), **No code repo**). An existing `.kds/` moves into the vault once, when the user asks: [move-to-vault.md](move-to-vault.md).
 - **User config (machine-local, never committed):** `~/.config/kds/config`.
 
 If repo config sets `store: vault:<rel>` and `vault_root` is unset, ask for it ([setup-repo.md](setup-repo.md)). If `<vault_root>/<rel>` does not exist, **stop and ask**. Never fall back to `.kds/`, and never create that folder or a vault (D8); only the setup of a new repo creates a project folder, after an OK. A vault that could not be pulled, for any reason, also stops and asks before anything is edited. Pulling, committing and pushing a vault store: [vault-sync.md](vault-sync.md).

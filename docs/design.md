@@ -12,6 +12,8 @@
 | budget, role defaults, model checks (D21) | `plugin/skills/kds-setup/SKILL.md` |
 | store, state files, config keys (D6–D9) | `plugin/references/state-format.md` |
 | first run in a repo | `plugin/references/setup-repo.md` |
+| vault: pull, claim, save, work with no code repo (D24) | `plugin/references/vault-sync.md` |
+| moving `.kds/` into the vault (D23) | `plugin/references/move-to-vault.md` |
 | decision log for long runs | `plugin/references/decision-log.md` |
 | tool names, commands, limits | `plugin/adapters/` |
 | repo checks and CI | `guards/check.py`, `guards/README.md` |

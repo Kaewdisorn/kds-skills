@@ -30,6 +30,15 @@ Move its line under `## In progress` with the tool and the time, then **Save** b
 
 The code repo gets its own commits, with the work only: no state file, and no push unless the user asked (kds-mode **Work** step 3).
 
+## No code repo
+
+The tool is open in a project's folder inside the vault: that folder is `<rel>`, the work and the state both live in it, and there is no `.kds/`.
+
+- **Open**, **Claim** and **Save** work as above. One **Save** takes the work and the state together: a small task is one commit at its close, and longer work is saved as each step passes. No other commits, no branches, no worktrees and no pull request. The user asks for one → before any edit, say that a **Save** goes straight to the vault's branch, and ask whether that is fine.
+- Work only inside `<rel>`. A task that needs another file of the vault → name the file and ask; after the yes, add its path beside `"<rel>"` in the commands of that **Save** only.
+- The vault's own instruction file wins over kds on how notes are written.
+- No `verify:` line here: the done-when is a check on the files themselves.
+
 ## No shell
 
 **Open** step 2 stops first: no pull, no edit without the user's yes. After the yes, or when the shell is lost later in the session: edit the files, and end with the commands of **Save** for the user to run.

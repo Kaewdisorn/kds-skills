@@ -15,7 +15,7 @@ Answer the user's question about kds, hand them a prompt they can type, and link
 
 This file maps questions to the files that hold the answers. Those files own the details: read the file you route to before you quote it, and trust it when it disagrees with this map. They sit in the installed plugin, which the user may not open, so link the public copy: `https://github.com/Kaewdisorn/kds-skills/blob/main/plugin/` followed by the path inside the plugin (for example `skills/kds-mode/playbooks/bug-fix.md`). `main` can be newer than the installed version.
 
-First read `../../adapters/index.md`, then the running tool's adapter, and `../../.claude-plugin/plugin.json`: they give the tool, its command prefix and limits, and the plugin version for the status line. Then read `.kds/config` and `.kds/state.md` in the current repo for the `repo:` part: a `store: vault:…` line → `set up, store: vault:…` · `.kds/state.md` present → `set up, store: repo` · otherwise `not set up`. Commands here are written with the `/kds:` prefix; use the prefix the adapter gives.
+First read `../../adapters/index.md`, then the running tool's adapter, and `../../.claude-plugin/plugin.json`: they give the tool, its command prefix and limits, and the plugin version for the status line. Then read `.kds/config` and `.kds/state.md` in the current repo for the `repo:` part: a `store: vault:…` line → `set up, store: vault:…` · `.kds/state.md` present → `set up, store: repo` · no `.kds/`, and a `state.md` in the working folder → `vault folder, no code repo` · otherwise `not set up`. Commands here are written with the `/kds:` prefix; use the prefix the adapter gives.
 
 ## Find out what they need
 
@@ -50,6 +50,8 @@ Cost: the tokens go to workers and review panels. Rerun `/kds:kds-setup` with a 
 - "new task" mid-chat → it routes again instead of carrying on the last playbook
 - "pause" → a `wip:` commit and the next step in the task's card · "continue" in a new session resumes
 - To see all work → open `.kds/state.md`: one line per task, its heading is its status, details in `.kds/tasks/<task>.md`
+- "move the state to the vault" → moves this repo's `.kds/` into the private vault once, after an OK; the old files go only after the vault is pushed. There is no move back
+- No code repo (notes, documents, planning) → open the tool in the project's folder in the vault and type the task: the board is that folder's `state.md`
 - "run until done", "going to bed" → it keeps going on reversible work · pushes, deletes and other irreversible steps still wait for the user, and so does the OK on a new plan · for unattended multi-step work say "figure it out", or approve the plan first and then say "run the plan"
 
 ## Pick a playbook
@@ -89,5 +91,5 @@ Not in kds: pstack's other skills (`/how`, `/why`, `/arena`, `/swarm`, `/blast-r
 Lead with the answer. Give at most one example prompt in a code block, adapted from `references/prompts.md` when one fits, then the public link to the file the answer came from. Keep it short unless the user asked for the whole map. End with one status line, from files you read:
 
 ```
-kds <version from ../../.claude-plugin/plugin.json, or "unknown"> · <tool, from the adapter match, or "unknown"> · repo: <set up, store: repo | set up, store: vault:… | not set up>
+kds <version from ../../.claude-plugin/plugin.json, or "unknown"> · <tool, from the adapter match, or "unknown"> · repo: <set up, store: repo | set up, store: vault:… | vault folder, no code repo | not set up>
 ```
