@@ -30,12 +30,13 @@ Done when: one real project is opened, closed and continued on a second machine 
 - The sync rules are in `plugin/references/vault-sync.md` · staged changes outside the project's folder block a merge: stop and name them, never unstage for the user
 - Push tests run headless with `--setting-sources project`, throwaway repos only, with the operator's OK (2026-12-23)
 - A pause never pushes the code (D14), so the card marks an unpushed branch and the reply gives the push command; the other machine stops and never rebuilds the work
+- No pull of the vault, for any reason (no shell, denied, offline, diverged) → stop and ask before any edit to code or state; only the user's yes to that question goes on, and the reports then say the state may be old (the operator, 2026-12-23)
 
 ## Steps
 
 - [x] 1. Board and cards · done: Claude Code headless on throwaway repos (`ran`): plan, pause mid-slice, fresh resume without the log, finish and delete the card, old store continued, paused and converted; reviews by `agy:gemini-4-neon-high`, log 2026-12-22 · "track work on a board with one card per task" and the fixes after it
 - [x] 2. Open and close from the vault · done: Claude Code headless on a throwaway repo and vault (`ran`): claim, run and close reach a fresh vault clone, a moved remote is merged and pushed, unrelated vault files and the code remote untouched, log 2026-12-23 · "open, claim and save state in a vault store" and the fixes after it
-- [x] 3. Continue on another machine · done: Claude Code headless, two clones of a throwaway repo and vault (`ran`): B resumes at A's next step and finishes; code not pushed → B stops and names the push; conflicting board lines at the open and at a save → it stops with both versions kept, and merges once the user picks, log 2026-12-23 · "say at a pause when unpushed code blocks other machines"
+- [x] 3. Continue on another machine · done: Claude Code headless, two clones of a throwaway repo and vault (`ran`): B resumes at A's next step and finishes; vault not pulled → B stops before any edit; code not pushed → B stops and names the push; conflicting board lines at the open and at a save → it stops with both versions kept, and merges once the user picks, log 2026-12-23 · "say at a pause when unpushed code blocks other machines", "stop before any edit when the vault was not pulled"
 - [ ] 4. Set up a new project in the vault: `kds-setup` asks for the vault folder, the first `kds-mode` run offers vault or repo
   - waits on: 2 · verify: no user config + fresh repo → a working vault store, clean `git status`, vault path never printed
 - [ ] 5. Move and repo-less work: a `.kds/` moves into the vault once; kds runs in a vault folder with no code repo
