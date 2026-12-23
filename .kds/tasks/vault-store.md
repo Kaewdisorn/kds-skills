@@ -5,9 +5,9 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 6, unit a: two review rounds done, all findings fixed and tested, verdict of round 2 still `fix-and-re-review`
-- Next: the operator picks: a third round, or go on to unit b
-- Blocked by: that pick
+- At: slice 6 done, `0.6.0` on `main`, not pushed
+- Next: the operator's yes to push, then slice 7
+- Blocked by: that yes
 
 ## Decisions
 
@@ -30,16 +30,11 @@ Done when: one real project is opened, closed and continued on a second machine 
 ## Steps
 
 - [x] 1. Board and cards · done: Claude Code headless on throwaway repos (`ran`): plan, pause mid-slice, fresh resume without the log, finish and delete the card, old store continued, paused and converted; reviews by `agy:gemini-4-neon-high`, log 2026-12-22 · "track work on a board with one card per task" and the fixes after it
-- [x] 2. Open and close from the vault · done: Claude Code headless on a throwaway repo and vault (`ran`): claim, run and close reach a fresh vault clone, a moved remote is merged and pushed, unrelated vault files and the code remote untouched, log 2026-12-23 · "open, claim and save state in a vault store" and the fixes after it
-- [x] 3. Continue on another machine · done: Claude Code headless, two clones of a throwaway repo and vault (`ran`): B resumes at A's next step and finishes; vault not pulled → B stops before any edit; code not pushed → B stops and names the push; conflicting board lines at the open and at a save → it stops with both versions kept, and merges once the user picks, log 2026-12-23 · "say at a pause when unpushed code blocks other machines", "stop before any edit when the vault was not pulled"
+- [x] 2. Open and close from the vault · done: headless on a throwaway repo and vault (`ran`), log 2026-12-23 · "open, claim and save state in a vault store" and the fixes after it
+- [x] 3. Continue on another machine · done: headless, two clones (`ran`): resumes, stops on old state, unpushed code or a conflict, log 2026-12-23 · "say at a pause when unpushed code blocks other machines", "stop before any edit when the vault was not pulled"
 - [x] 4. Set up a new project in the vault · done: Claude Code headless, throwaway repos and vaults (`ran`): no user config + fresh repo → working vault store, clean `git status`, vault path never printed; joining from a second clone, a declined folder, a missing folder and `.kds/` as before; `kds-setup` asks for the vault and keeps it, log 2026-12-23 · "set up a new project in the vault", "hide the local .kds folder with its own gitignore", "close repo setup gaps found in review"
 - [x] 5. Move and repo-less work · done: Claude Code headless, throwaway repos and vaults (`ran`): `.kds/` moved with the same bytes and next items, only the config left; a rejected push, another board at the target, a repo behind its remote and a cut-off move with a lost line all stop; a task in a vault folder opens and closes with one commit, log 2026-12-23 · "move the state into the vault and work without a code repo"
-- [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed
-  - waits on: 3, 5 · verify: slice 1 and 2 checks repeated on `agy` · review by `agy:gemini-4-neon-high` is `pass` · validate and `check.py --all` pass · the push waits on the operator
-  - [ ] a. review by `agy:gemini-4-neon-high`, fix, again until `pass`, at most 2 rounds before asking
-  - [ ] b. slice 1 and 2 checks on `agy`, vault stop included
-  - [ ] c. help answers vault questions, docs match
-  - [ ] d. version `0.6.0`, validate, `check.py --all`, then wait for the push
+- [x] 6. Release `0.6.0` · done: `agy:gemini-4-neon-high`, 3 rounds, 15 → 9 → 5 findings, the last with none high, all fixed; the operator agreed to no 4th round, so no `pass` verdict · `agy` headless: plan, pause, continue, vault stops (`ran`) · help and docs match · validate and `check.py --all` pass, log 2026-12-23 · "chore(release): 0.6.0", not pushed
 - [ ] 7. Real use: one small real project on both machines
   - waits on: 6 · verify: `live`, closed on one machine and continued on the other · the vault's format check must accept a `state.md` project first (separate work, in the vault) · the operator decides before it: approve each vault push, or change this machine's own ask rule for `git push`
 
