@@ -5,9 +5,9 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 6 started
-- Next: unit 6a
-- Blocked by: nothing
+- At: slice 6, unit a: two review rounds done, all findings fixed and tested, verdict of round 2 still `fix-and-re-review`
+- Next: the operator picks: a third round, or go on to unit b
+- Blocked by: that pick
 
 ## Decisions
 
