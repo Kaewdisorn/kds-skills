@@ -4,6 +4,8 @@
 
 **Only when the operator asks for a pull request in this session.** Pushing and opening a PR are irreversible and outward-facing: they wait for the operator's yes, every time.
 
+Vault folder with no code repo → no pull request and no branch: say that a **Save** goes straight to the vault's branch, and stop.
+
 No shell → write the title and body below, give the operator the branch, push and PR commands, and stop.
 
 1. **The branch.** Work on a branch off the base branch (the repo's trunk unless the operator names one), never on the base itself. Work on the base → create the branch at the current commit and say so. Unrelated work stays out: move it to its own branch.

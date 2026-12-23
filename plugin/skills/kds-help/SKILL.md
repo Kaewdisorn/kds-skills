@@ -26,7 +26,7 @@ Infer the need from the message and the conversation. A named situation ("which 
 - Pick a playbook
 - Fix a run that went wrong
 
-Check the state that changes the answer, and mention it only when it does:
+Check the state that changes the answer, and mention it only when it does (in a vault folder with no code repo the last two do not apply):
 
 - No `~/.config/kds/config`, or one with only `vault_root` → `kds-setup` has not run for this user, so every role uses its default model. When the user is new or the question is about setup, cost or models, add one line: run `/kds:kds-setup` once.
 - No `.kds/state.md` in the current repo and no `store: vault:…` line in `.kds/config` → the first `kds-mode` run asks where the state lives (`.kds/` in the repo, or a folder in a private notes vault) and waits for an OK.
