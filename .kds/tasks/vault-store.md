@@ -44,6 +44,6 @@ Done when: one real project is opened, closed and continued on a second machine 
 - [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed
   - waits on: 3, 5 · verify: slice 1 and 2 checks repeated on `agy` · review by `agy:gemini-4-neon-high` is `pass` · validate and `check.py --all` pass · the push waits on the operator
 - [ ] 7. Real use: one small real project on both machines
-  - waits on: 6 · verify: `live`, closed on one machine and continued on the other · the vault's format check must accept a `state.md` project first (separate work, in the vault)
+  - waits on: 6 · verify: `live`, closed on one machine and continued on the other · the vault's format check must accept a `state.md` project first (separate work, in the vault) · the operator decides before it: approve each vault push, or change this machine's own ask rule for `git push`
 
 Out of scope: changing the vault's notes, retiring the operator's older workflow.
