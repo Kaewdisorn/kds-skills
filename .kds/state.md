@@ -4,7 +4,7 @@
 
 ## In progress
 
-- [hard] Vault store · slice 5/7 done · paused 2026-12-23 14:48 → `tasks/vault-store.md`
+- [hard] Vault store · slice 6/7 · Claude Code · 2026-12-23 17:45 → `tasks/vault-store.md`
 
 ## Waiting on the user
 

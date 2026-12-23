@@ -5,17 +5,15 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 5 done on `main`, not pushed
-- Next: slice 6, on a go: break it down, the full review and the `agy` checks first
+- At: slice 6 started
+- Next: unit 6a
 - Blocked by: nothing
 
 ## Decisions
 
 - Board and cards (D25), in `.kds/` and the vault alike: easy for people to track, cheap for agents to read
-- Only the main chat edits a card, workers report back · two sessions at once → two cards
-- A finished card: lasting facts move to `notes.md` or `knowledge/`, a short summary to the log, then the card is deleted; git keeps it
 - One store per project, a one-time move, no convert skill (D23) · no branch rules in the vault, pushed without asking at close and pause (D24)
-- The vault never has to know about kds; its hooks and format check are never skipped
+- The vault's hooks and format check are never skipped
 - Q1, claim at the start: the board line is pushed when work starts · a signal, not a lock
 - Q3, team repos (slice 4): `.kds/config` stays on the machine through a `.kds/.gitignore` holding `*`, asked per repo at setup (agents may not write in `.git/`) · the operator's own repos commit it · public repos: recommend the same as team repos, the config names a vault folder (the operator, 2026-12-23)
 - Setup in a new repo (slice 4): in `setup-repo.md` · `.kds/` stays the default · a repo already set to a vault folder that is missing → stop and ask, never create
@@ -38,6 +36,10 @@ Done when: one real project is opened, closed and continued on a second machine 
 - [x] 5. Move and repo-less work · done: Claude Code headless, throwaway repos and vaults (`ran`): `.kds/` moved with the same bytes and next items, only the config left; a rejected push, another board at the target, a repo behind its remote and a cut-off move with a lost line all stop; a task in a vault folder opens and closes with one commit, log 2026-12-23 · "move the state into the vault and work without a code repo"
 - [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed
   - waits on: 3, 5 · verify: slice 1 and 2 checks repeated on `agy` · review by `agy:gemini-4-neon-high` is `pass` · validate and `check.py --all` pass · the push waits on the operator
+  - [ ] a. review by `agy:gemini-4-neon-high`, fix, again until `pass`, at most 2 rounds before asking
+  - [ ] b. slice 1 and 2 checks on `agy`, vault stop included
+  - [ ] c. help answers vault questions, docs match
+  - [ ] d. version `0.6.0`, validate, `check.py --all`, then wait for the push
 - [ ] 7. Real use: one small real project on both machines
   - waits on: 6 · verify: `live`, closed on one machine and continued on the other · the vault's format check must accept a `state.md` project first (separate work, in the vault) · the operator decides before it: approve each vault push, or change this machine's own ask rule for `git push`
 
