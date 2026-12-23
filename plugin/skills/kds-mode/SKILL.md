@@ -14,7 +14,7 @@ Answer in the user's language; write repo files in English. Every path below is 
 ## Start
 
 1. **Adapter.** Read `../../adapters/index.md`, match the running tool and read its adapter. It maps every action named here (todo list, subagent, shell, ask the user) to the tool. No match: say what you checked and go on without tool-specific steps.
-2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, never fall back to `.kds/`. A valid vault store → read `../../references/vault-sync.md` and run its **Open** now; its **Save** is what "commit the state" means from here on.
+2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, naming the key and never its value or a folder found near it, and never fall back to `.kds/`. A valid vault store → read `../../references/vault-sync.md` and run its **Open** now; its **Save** is what "commit the state" means from here on.
 3. **New repo.** Store `repo` and no `.kds/state.md`: run `../../references/setup-repo.md` (propose, wait for the user's OK, write). The user declines: stop without editing. Do not run `kds-setup`; it sets up models, not repos.
 4. **Board.** Read `<store>/state.md`, and `rules.md` when `## Status` names it.
 
