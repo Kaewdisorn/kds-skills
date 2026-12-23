@@ -6,7 +6,7 @@ Always **look → ask → propose → wait for the OK → write**. Never overwri
 
 ## 1. Look (read-only)
 
-`.kds/config`, `AGENTS.md`, `CLAUDE.md`, `guards/hooks/`, the remote, and whether `~/.config/kds/config` has a `vault_root`. `.kds/` already has cards or logs but no `state.md` → propose only what is missing, keep the rest, and skip the store question.
+`.kds/config`, `AGENTS.md`, `CLAUDE.md`, `guards/hooks/`, the remote, whether `~/.config/kds/config` has a `vault_root`, and which files under `.kds/` git tracks (`git ls-files .kds`; no shell → say it is not known). `.kds/` already has cards or logs but no `state.md` → propose only what is missing, keep the rest, and skip the store question.
 
 ## 2. Ask
 
@@ -15,16 +15,17 @@ One message, only what the user has not already said, each question with your re
 - **Where does the state live?** `repo` (default): `.kds/` in this repo. `vault`: a folder in the user's private notes vault, the same on every machine and never in this repo. Recommend the vault for private or team work, or a public repo with private notes, when the user has one.
 - **Whose repo is it?** The user's own and private, a team's, or public. Not known → treat it as public.
 
-With `repo` recommended, show the step 3 draft for it in the same message, so one "yes" settles everything.
+With `repo` recommended, show the step 3 draft for it in the same message, so one "yes" settles everything. An answer to only some of the questions is not an OK, and neither is an earlier OK once the facts change (another folder, a private repo that turns out to be a team's): show the changed proposal and wait again.
 
 **The user picks the vault:**
 
 1. No `vault_root` → **Vault folder on this machine**, below. Ask for it in the same message when you can.
 2. Run **Open** steps 1 and 2 of [vault-sync.md](vault-sync.md), with their stops: the project's folder may already be there from another machine.
-3. Find the project's folder `<rel>`. The user named one → that. Otherwise look at how the vault lays out its projects (its `AGENTS.md` or `README.md`, the folders at its top) and suggest `<where projects sit>/<repo name>`. It must not start with `/` or contain `..`.
-   - It has a `state.md` → the project is already set up from elsewhere: join it, create nothing there. Its title names another project → ask.
-   - It is there without a `state.md` → propose the board beside what is in it, and say what is in it.
+3. Find the project's folder `<rel>`. The user named one → that. Otherwise look at how the vault lays out its projects (its `AGENTS.md` or `README.md`, the folders at its top) and suggest `<where projects sit>/<repo name>`, with the name from the git remote; the folder's own name only when there is no remote, since a worktree or a clone is often named differently. It must not start with `/` or contain `..`.
+   - It has a `state.md` → the project looks set up from elsewhere: propose to join it, and create nothing there. Show its title and its task lines, so the user can tell it is this project and not another one with the same name.
+   - It is there without a `state.md` → say what is in it, and that every **Save** commits and pushes all changes in that folder, the user's own notes included. Offer the board there, or in a new folder inside it (`<rel>/kds`).
    - It is not there → propose to create it.
+4. The folder is there → run **Open** step 3 on it, and name in the proposal any change not yet committed.
 
 ## 3. Propose, and wait
 
@@ -32,17 +33,17 @@ List every file to create or touch, and the commits:
 
 - **Store `repo`:** `.kds/state.md` (the template in state-format.md) and `.kds/log/<YYYY-MM-DD>.md` with a short setup entry. `.kds/config` only for a key that is not a default.
 - **Store `vault`:** the same two files in `<rel>`, unless it is joined, without the template's public-file note. In the repo only `.kds/config` gets the line `store: vault:<rel>`; no other file under `.kds/` but the `.gitignore` below. Name `<rel>`, and say that the new vault files are committed and pushed to the vault.
-- **Store `vault`, is `.kds/config` committed?** The user's own private repo → yes, so their other machines find the vault folder. A team's or a public repo → recommend no: it names a folder in a private vault. It then stays on this machine, hidden by a `.kds/.gitignore` that hides itself too, and each other machine runs this setup once and joins the folder.
+- **Store `vault`, is `.kds/config` committed?** The user's own private repo → yes, so their other machines find the vault folder. A team's or a public repo → recommend no: it names a folder in a private vault. It then stays on this machine, hidden by a `.kds/.gitignore` that hides itself too, and each other machine, clone or worktree runs this setup once and joins the folder. Git already tracks `.kds/config` there → it cannot be hidden, and untracking it would take shared lines such as `verify:` from the team: say so now, before anything is written, and ask: store `repo`, or the vault folder's name visible to everyone who sees the repo.
 - **Agent instructions**, only when `.kds/config` or `.kds/state.md` is committed: no `AGENTS.md`, or one that does not point at the state → propose lines that say to read the board and the card of the task at the start, and to update both and the log at the close (store `vault` → "the board is `state.md` in the vault folder that `.kds/config` names"). No `CLAUDE.md` → propose one with `@AGENTS.md`.
-- **Commit in the repo:** the files above and nothing else, one commit, not pushed.
+- **Commit in the repo:** the files above that are not hidden, and nothing else, one commit, not pushed. All hidden → no commit, and no commit command for the user either.
 
 The user says no to creating the vault folder → offer `repo`, or stop. The user declines the whole setup → stop, nothing written. Never switch to `.kds/` on your own.
 
 ## 4. Write
 
-1. Store `vault`: create the files in `<rel>`, then **Save** ([vault-sync.md](vault-sync.md)). A push that was denied does not stop the setup.
-2. Add `store: vault:<rel>` to `.kds/config`, keeping its other lines. It stays out of git → first create `.kds/.gitignore` with the one line `*`: it hides the folder and itself, so nothing shows in `git status` and `git add -A` takes nothing. A `.kds/config` git already tracks cannot be hidden this way: say so and ask.
-3. Store `repo`: create its files.
+1. Store `vault`, not joined: create the files in `<rel>`, then **Save** ([vault-sync.md](vault-sync.md)). A push that was denied does not stop the setup. Joined: write nothing there.
+2. Add `store: vault:<rel>` to `.kds/config`, keeping its other lines. It stays out of git → first create `.kds/.gitignore` with the one line `*`: it hides the folder and itself, so nothing shows in `git status` and `git add -A` takes nothing.
+3. Store `repo`: create its files. A `.kds/.gitignore` holding only `*`, not tracked, is left from a vault setup that was cut off: remove it first, or git would not see the state.
 4. Add the agreed lines to `AGENTS.md` and `CLAUDE.md`.
 5. Commit in the repo what was proposed, in the repo's own message style (`chore(kds): set up state` when it has none). No shell → list the files and the command.
 6. `git status --short` shows nothing that this setup made.
