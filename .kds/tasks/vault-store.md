@@ -6,8 +6,8 @@ Done when: one real project is opened, closed and continued on a second machine 
 ## Now
 
 - At: slice 4 done on `main`, not pushed
-- Next: the operator's answer on hiding `.kds/config` in team and public repos, then slice 5 on a go
-- Blocked by: that answer. Claude Code does not let an agent write in `.git/` headless, so `info/exclude` needs the user's approval or their own command · recommended instead: `.kds/.gitignore` holding `*`, which hides the folder and itself (`ran` with git)
+- Next: slice 5, on a go: break it down, the one-time move of a `.kds/` into the vault first
+- Blocked by: nothing
 
 ## Decisions
 
@@ -17,7 +17,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - One store per project, a one-time move, no convert skill (D23) · no branch rules in the vault, pushed without asking at close and pause (D24)
 - The vault never has to know about kds; its hooks and format check are never skipped
 - Q1, claim at the start: the board line is pushed when work starts · a signal, not a lock
-- Q3, team repos (slice 4): `.kds/config` stays on the machine through `.git/info/exclude`, asked per repo at setup · the operator's own repos commit it · public repos: recommend the same as team repos, the config names a vault folder (the operator, 2026-12-23)
+- Q3, team repos (slice 4): `.kds/config` stays on the machine through a `.kds/.gitignore` holding `*`, asked per repo at setup (agents may not write in `.git/`) · the operator's own repos commit it · public repos: recommend the same as team repos, the config names a vault folder (the operator, 2026-12-23)
 - Setup in a new repo (slice 4, the operator, 2026-12-23): `.kds/` stays the default · vault picked and its project folder missing → offer to create it, after an OK · no `vault_root` on this machine → `kds-mode` asks for that one value and goes on · a repo already set to a vault folder that is missing → still stop and ask, never create
 - Q4, no code repo (slice 5): open the tool in the project's vault folder; a `state.md` there, under `vault_root`, makes it the store, with no `.kds/` at all · opened at the vault's top → ask which project
 - With a vault store the repo's `.kds/` holds only `config` (which vault folder, `verify:`); where the vault is on this machine stays in `~/.config/kds/config`
@@ -33,7 +33,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - [x] 1. Board and cards · done: Claude Code headless on throwaway repos (`ran`): plan, pause mid-slice, fresh resume without the log, finish and delete the card, old store continued, paused and converted; reviews by `agy:gemini-4-neon-high`, log 2026-12-22 · "track work on a board with one card per task" and the fixes after it
 - [x] 2. Open and close from the vault · done: Claude Code headless on a throwaway repo and vault (`ran`): claim, run and close reach a fresh vault clone, a moved remote is merged and pushed, unrelated vault files and the code remote untouched, log 2026-12-23 · "open, claim and save state in a vault store" and the fixes after it
 - [x] 3. Continue on another machine · done: Claude Code headless, two clones of a throwaway repo and vault (`ran`): B resumes at A's next step and finishes; vault not pulled → B stops before any edit; code not pushed → B stops and names the push; conflicting board lines at the open and at a save → it stops with both versions kept, and merges once the user picks, log 2026-12-23 · "say at a pause when unpushed code blocks other machines", "stop before any edit when the vault was not pulled"
-- [x] 4. Set up a new project in the vault · done: Claude Code headless, throwaway repos and vaults (`ran`): no user config + fresh repo → working vault store, clean `git status`, vault path never printed; joining from a second clone, a declined folder, a missing folder and `.kds/` as before; `kds-setup` asks for the vault and keeps it, log 2026-12-23 · "set up a new project in the vault"
+- [x] 4. Set up a new project in the vault · done: Claude Code headless, throwaway repos and vaults (`ran`): no user config + fresh repo → working vault store, clean `git status`, vault path never printed; joining from a second clone, a declined folder, a missing folder and `.kds/` as before; `kds-setup` asks for the vault and keeps it, log 2026-12-23 · "set up a new project in the vault", "hide the local .kds folder with its own gitignore"
 - [ ] 5. Move and repo-less work: a `.kds/` moves into the vault once; kds runs in a vault folder with no code repo
   - waits on: 4 · verify: same files and next items after the move, only the config left in the repo · a task in a vault folder opens and closes with one commit
 - [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed

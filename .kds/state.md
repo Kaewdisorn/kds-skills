@@ -4,11 +4,10 @@
 
 ## In progress
 
-- (none)
+- [hard] Vault store · slice 4/7 done · paused 2026-12-23 14:22 → `tasks/vault-store.md`
 
 ## Waiting on the user
 
-- [hard] Vault store · slice 4/7 done · paused 2026-12-23 14:12 · how to hide `.kds/config` in team repos → `tasks/vault-store.md`
 - [mid] kds-mode live run · needs a code task in a real repo → `tasks/kds-mode-live.md`
 - [tiny] Run `kds-setup` once on the work machine
 
