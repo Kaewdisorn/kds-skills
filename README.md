@@ -2,7 +2,7 @@
 
 `kds` is an agent-skills plugin for Claude Code, Codex and Antigravity (`agy`). It gives any repo a way of working with AI agents that survives across sessions, machines and tools: it works like [pstack](https://github.com/cursor/plugins/tree/main/pstack), with gaps filled from [mattpocock/skills](https://github.com/mattpocock/skills): one entry command that takes the task, playbooks by task type, verified work, and state kept as plain markdown.
 
-> Status: `v0.5.0` · all three commands work in Claude Code, Codex and `agy`; limits per tool: [docs/compat.md](docs/compat.md) · state can live in a private notes vault (tested headless in Claude Code, not yet in long real use). See [docs/plan.md](docs/plan.md).
+> Status: `v0.6.0` · all three commands work in Claude Code, Codex and `agy`; limits per tool: [docs/compat.md](docs/compat.md) · state can live in a private notes vault (tested headless in Claude Code, not yet in long real use). See [docs/plan.md](docs/plan.md).
 
 ## Commands
 
