@@ -30,7 +30,7 @@ Cells stay on one line: no line breaks, `|` written as `\|`. Public repo → no 
 - Write each row as you would tell a teammate what you did. Skip the trivial and the self-evident.
 - **Append-only.** A wrong call gets a new row that supersedes it ("supersedes 09:40: …"). Never edit or delete a row.
 - **Runs.** A run is one session. A run that adds to a log that already has rows starts with a row whose `decision` is `start`, naming the time range of earlier rows it did not write. Read the last rows first to see whether another run wrote since.
-- Store `repo` → commit the log with the work it describes, so the tree ends clean.
+- Store `repo` → commit the log with the work it describes, so the tree ends clean. Vault → it goes with the next **Save** ([vault-sync.md](vault-sync.md)).
 
 ## Before handing back
 

@@ -4,7 +4,7 @@
 
 **You own the plan, then run it slice by slice.** The plan is the task's card: a checklist of vertical slices on disk, so any session and any tool can pick it up. Nothing is built before the operator's OK, and no session override skips that OK. Card and board rules: `../../../references/state-format.md`.
 
-No shell → kds-mode **Work** step 4: no throwaway branches, no `git log`, no commits, never read inside `.git/`, runtime checks `not tested`, stop at the first slice whose `verify:` cannot run (step 10), and hand the operator the exact commands. Commits below are for store `repo`; a vault store commits only the code.
+No shell → kds-mode **Work** step 4: no throwaway branches, no `git log`, no commits, never read inside `.git/`, runtime checks `not tested`, stop at the first slice whose `verify:` cannot run (step 10), and hand the operator the exact commands. Vault store → each commit of the card, board or log below is a **Save** (`../../../references/vault-sync.md`), apart from the code's commits, and the go in steps 6 and 7 is its **Claim**.
 
 ## Make the plan
 

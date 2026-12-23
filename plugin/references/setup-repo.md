@@ -16,7 +16,7 @@ Always follow **explore → propose draft → wait for user confirmation → wri
 2. **Ask / propose draft.** Ask once and present the exact files to create or touch:
    - **Store choice:**
      - `repo` (default) — state stored in `<repo>/.kds/`
-     - `vault:<relative-path>` — state stored in `<vault_root>/<relative-path>/` (must not start with `/` or contain `..`; full vault pull/commit/push sync is planned for P8)
+     - `vault:<relative-path>` — state stored in `<vault_root>/<relative-path>/` (must not start with `/` or contain `..`; pulled, committed and pushed by [vault-sync.md](vault-sync.md))
    - **Public or private repo?** (default: treat as public — apply D13 rules).
    - **Instruction file pointer proposals** (only for files that need creating or updating — never overwrite existing content):
      - If `AGENTS.md` is missing: propose creating a short one pointing sessions to read `<store>/state.md` (the board) and the card of their task at start, and to update both and `log/<YYYY-MM-DD>.md` at close.

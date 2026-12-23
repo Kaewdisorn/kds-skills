@@ -10,7 +10,7 @@ Shared contract loaded by `kds-mode` (and followed by `kds-setup` and `kds-help`
   - `store: vault:<relative-path>` → `<vault_root>/<relative-path>/` (where `<relative-path>` must not start with `/` or contain `..`)
 - **User config (machine-local, never committed):** `~/.config/kds/config`.
 
-If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist, **stop and ask** — never fall back to `.kds/` and never create a new vault silently (D8).
+If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist, **stop and ask** — never fall back to `.kds/` and never create a new vault silently (D8). Pulling, committing and pushing a vault store: [vault-sync.md](vault-sync.md).
 
 ## Files inside `<store>/`
 
@@ -84,7 +84,7 @@ Done when: <a check that can fail>
 - **A finished slice** shrinks to its one `done:` line; its units and `verify:` go.
 - **Over 6 KB** after that → the task is too big: split it into two cards.
 - **One writer.** Only the main chat edits the board and the cards; workers report back. Two sessions at once → two cards.
-- **A finished task:** facts worth keeping go to `notes.md` or `knowledge/`, a short summary to the log, and the card is committed in its final form, then deleted in the closing commit with its board line, so git keeps it. A card git does not hold (no shell, no commit, a vault store) is never deleted: say so and leave it.
+- **A finished task:** facts worth keeping go to `notes.md` or `knowledge/`, a short summary to the log, and the card is committed in its final form, then deleted in the closing commit with its board line, so git keeps it. A card git does not hold (no shell, no commit) is never deleted: say so and leave it.
 
 ### `log/<YYYY-MM-DD>.md` (append-only, history)
 
@@ -104,7 +104,7 @@ Stores written before the cards keep a plan in `plans/<task>.md` and a pause not
 - The plan file holds its goal, decisions and slices, `resume.md` its `## Now`. A pause writes `resume.md`; no second card is made. Its board line keeps pointing at `plans/<task>.md` or `resume.md`, never at a card, and those files are committed where a playbook commits the card.
 - The task is done → its board line goes, the plan file stays. `resume.md` is deleted once git holds it, else left, and say so.
 
-Converting, only after an OK and only where the change can be committed (no shell or a vault store → leave the files): each open plan moves to `tasks/<task>.md` in the card format, `resume.md` becomes the `## Now` of its task's card (a task with no plan gets a new card), then `resume.md` is deleted, the board lines point at the cards, and that is one commit. Finished plans stay unless the user says to delete them.
+Converting, only after an OK and only where the change can be committed (no shell → leave the files): each open plan moves to `tasks/<task>.md` in the card format, `resume.md` becomes the `## Now` of its task's card (a task with no plan gets a new card), then `resume.md` is deleted, the board lines point at the cards, and that is one commit. Finished plans stay unless the user says to delete them.
 
 ## Config format and keys (D9)
 

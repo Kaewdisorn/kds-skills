@@ -14,7 +14,7 @@ Answer in the user's language; write repo files in English. Every path below is 
 ## Start
 
 1. **Adapter.** Read `../../adapters/index.md`, match the running tool and read its adapter. It maps every action named here (todo list, subagent, shell, ask the user) to the tool. No match: say what you checked and go on without tool-specific steps.
-2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, never fall back to `.kds/`.
+2. **Config and store.** Read `../../references/state-format.md`, then `.kds/config` in the repo and `~/.config/kds/config` if present. Never print private values. Resolve repo config, then user config, then defaults. `store: vault:<rel>` with an invalid `<rel>`, no `vault_root` or a missing folder: stop and ask, never fall back to `.kds/`. A valid vault store → read `../../references/vault-sync.md` and run its **Open** now; its **Save** is what "commit the state" means from here on.
 3. **New repo.** Store `repo` and no `.kds/state.md`: run `../../references/setup-repo.md` (propose, wait for the user's OK, write). The user declines: stop without editing. Do not run `kds-setup`; it sets up models, not repos.
 4. **Board.** Read `<store>/state.md`, and `rules.md` when `## Status` names it.
 
@@ -58,7 +58,7 @@ Read the file in full for any principle you apply: `../../references/principles/
 
 **Just do it.** Reversible work goes ahead without asking: edits, local commits, branches, test runs. Make the choice, then say what you chose and why.
 
-**Stop and ask** only for: done-when met (report) · an irreversible step (push, publish, delete, deploy, overwrite without a backup, tool or permission settings, a message to someone outside the run) · a product or preference call no experiment settles · a dead end, or the same blocker failing 2 fix cycles · a missing vault.
+**Stop and ask** only for: done-when met (report) · an irreversible step (push, publish, delete, deploy, overwrite without a backup, tool or permission settings, a message to someone outside the run; the vault store's own push is not one) · a product or preference call no experiment settles · a dead end, or the same blocker failing 2 fix cycles · a missing vault.
 
 **Session overrides:** "don't stop", "going to bed", "run until done" → keep going on reversible work. Irreversible steps still wait, and so does a new plan's OK; collect them in the final report.
 
@@ -80,15 +80,15 @@ A task finished in one go needs no card. One that will not finish in this sessio
 
 1. Small reversible steps, each checked before the next (`sequence-verifiable-units`). Drop a dead experiment instead of piling workarounds on it.
 2. Commit locally when a step passes: one-line conventional commit (`type(scope): subject`), no body, no attribution lines, never skip hooks. The repo's own instruction file (for example `AGENTS.md`) wins where it says more, for example about versions.
-3. Never push or publish unless the user asked for it in this session, for this push.
+3. Never push or publish unless the user asked for it in this session, for this push. One exception: a vault store is pushed by its **Save**.
 4. **No shell** (the adapter says so, or a command is denied): skip git and shell steps, never read inside `.git/`, mark them `not tested`, and end by listing the uncommitted files and the commit command for the user to run.
 
 ## Close
 
 1. Update the board, `<store>/state.md`, by `../../references/state-format.md`: only lines you checked. An unfinished task: bring its card up to date (`playbooks/pause-safely.md` step 4, which makes one when it is missing) and keep its line under the right heading. Every held step, unrun check and question for the user goes under `## Waiting on the user`.
 2. Append to `<store>/log/<YYYY-MM-DD>.md`: what was done, evidence, `not tested`, choices made, what is left.
-3. A finished task with a card → move facts worth keeping to `notes.md`, commit the card in its final form, then delete the card and its board line together in the closing commit. Git cannot hold it (no shell, no commit, a vault store) → remove the line, leave the card and say so. No card → remove the line. An older store (`plans/`, `resume.md`) → its section in the state format.
-4. Commit the state with the work when the store is `repo`, so the tree ends clean.
+3. A finished task with a card → move facts worth keeping to `notes.md`, commit the card in its final form, then delete the card and its board line together in the closing commit. Git cannot hold it (no shell, no commit) → remove the line, leave the card and say so. No card → remove the line. An older store (`plans/`, `resume.md`) → its section in the state format.
+4. Commit the state: store `repo` → with the work, so the tree ends clean; vault → **Save**, and the code repo's commits hold the work only.
 5. Report: the goal, what changed, evidence, `not tested`, commit hashes, and the next items. End with one question only when the next move is the user's. On a branch other than the base branch with work not yet in a PR → that question offers `playbooks/opening-a-pr.md`.
 
 ## Writing the reply
