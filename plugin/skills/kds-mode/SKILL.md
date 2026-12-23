@@ -58,7 +58,7 @@ Read the file in full for any principle you apply: `../../references/principles/
 
 **Just do it.** Reversible work goes ahead without asking: edits, local commits, branches, test runs. Make the choice, then say what you chose and why.
 
-**Stop and ask** only for: done-when met (report) · an irreversible step (push, publish, delete, deploy, overwrite without a backup, tool or permission settings, a message to someone outside the run; the vault store's own push is not one) · a product or preference call no experiment settles · a dead end, or the same blocker failing 2 fix cycles · a missing vault.
+**Stop and ask** only for: done-when met (report) · an irreversible step (push, publish, delete, deploy, overwrite without a backup, tool or permission settings, a message to someone outside the run; the vault store's own push is not one) · a product or preference call no experiment settles · a dead end, or the same blocker failing 2 fix cycles · a missing vault, or one that could not be pulled.
 
 **Session overrides:** "don't stop", "going to bed", "run until done" → keep going on reversible work. Irreversible steps still wait, and so does a new plan's OK; collect them in the final report.
 
@@ -81,7 +81,7 @@ A task finished in one go needs no card. One that will not finish in this sessio
 1. Small reversible steps, each checked before the next (`sequence-verifiable-units`). Drop a dead experiment instead of piling workarounds on it.
 2. Commit locally when a step passes: one-line conventional commit (`type(scope): subject`), no body, no attribution lines, never skip hooks. The repo's own instruction file (for example `AGENTS.md`) wins where it says more, for example about versions.
 3. Never push or publish unless the user asked for it in this session, for this push. One exception: a vault store is pushed by its **Save**.
-4. **No shell** (the adapter says so, or a command is denied): skip git and shell steps, never read inside `.git/`, mark them `not tested`, and end by listing the uncommitted files and the commit command for the user to run.
+4. **No shell** (the adapter says so, or a command is denied): skip git and shell steps, never read inside `.git/`, mark them `not tested`, and end by listing the uncommitted files and the commit command for the user to run. Vault store → its **Open** stops and asks first; this step applies after the user's yes.
 
 ## Close
 

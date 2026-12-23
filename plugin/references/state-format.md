@@ -10,7 +10,7 @@ Shared contract loaded by `kds-mode` (and followed by `kds-setup` and `kds-help`
   - `store: vault:<relative-path>` → `<vault_root>/<relative-path>/` (where `<relative-path>` must not start with `/` or contain `..`)
 - **User config (machine-local, never committed):** `~/.config/kds/config`.
 
-If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist, **stop and ask** — never fall back to `.kds/` and never create a new vault silently (D8). Pulling, committing and pushing a vault store: [vault-sync.md](vault-sync.md).
+If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist, **stop and ask** — never fall back to `.kds/` and never create a new vault silently (D8). A vault that could not be pulled, for any reason, also stops and asks before anything is edited. Pulling, committing and pushing a vault store: [vault-sync.md](vault-sync.md).
 
 ## Files inside `<store>/`
 

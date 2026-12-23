@@ -9,11 +9,11 @@ Never: force, reset, rebase, stash, switch branch, `git add` without `-- "<rel>"
 ## Open: before the board is read
 
 1. `git status -uno`. A detached `HEAD`, or a merge, rebase or cherry-pick in progress → stop and ask the user to finish it; nothing is committed in that state, whatever the user says about old state.
-2. `git pull --no-rebase --ff-only`. It fails (diverged, offline, a local change in the way) → say why and stop; do not work from state that may be old, unless the user says to.
+2. `git pull --no-rebase --ff-only`. It did not run and succeed, whatever the reason (no shell, a denied command, here or in step 1; offline, diverged, a local change in the way) → stop before any edit, to the state or the code, **Claim** included. Say why and that the state may be old, give the pull command, and ask whether to go on without it. Only a yes to that question goes on: "continue" or "don't stop" in the first message is not one. After the yes, every report until a pull succeeds, the last one included, says in these words that the work started from vault state that may be old. A question that changes nothing may be answered, marked as from state that may be old.
 3. `git status --short --ignored -- "<rel>"`. Changes already there come from the user or a cut-off session: read them as the current state, say so, and let the next **Save** take them. A state file or folder marked `!!` is ignored and would never leave this machine → stop and ask the user to change the ignore rule; never `git add -f`. `git log -5 --format=%s` shows the vault's commit style.
 4. No `state.md` in the folder → ask before creating the board from [state-format.md](state-format.md).
 
-Not a git repo, or a branch with no upstream → say once that other machines will not see this state, and skip the pull (and, in **Save**, what cannot run).
+Not a git repo, or a branch with no upstream → say once that other machines will not see this state, and skip the pull (and, in **Save**, what cannot run). That takes a git answer: a check that could not run is step 2's stop.
 
 ## Claim: when work starts on a task with a board line
 
@@ -32,4 +32,4 @@ The code repo gets its own commits, with the work only: no state file, and no pu
 
 ## No shell
 
-Say that the state may be old, edit the files, and end with the commands of **Save** for the user to run.
+**Open** step 2 stops first: no pull, no edit without the user's yes. After the yes, or when the shell is lost later in the session: edit the files, and end with the commands of **Save** for the user to run.
