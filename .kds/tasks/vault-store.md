@@ -5,8 +5,8 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 4 done and reviewed, on `main`, not pushed
-- Next: slice 5, on a go: break it down, the one-time move of a `.kds/` into the vault first
+- At: slice 5 started
+- Next: unit 5a
 - Blocked by: nothing
 
 ## Decisions
@@ -27,6 +27,7 @@ Done when: one real project is opened, closed and continued on a second machine 
 - Push tests run headless with `--setting-sources project`, throwaway repos only, with the operator's OK (2026-12-23)
 - A pause never pushes the code (D14), so the card marks an unpushed branch and the reply gives the push command; the other machine stops and never rebuilds the work
 - No pull of the vault, for any reason (no shell, denied, offline, diverged) → stop and ask before any edit to code or state; only the user's yes to that question goes on, and the reports then say the state may be old (the operator, 2026-12-23)
+- The move (slice 5, the operator, 2026-12-23): only when asked for, never offered · the old files go only after the vault push succeeded, until then `.kds/` stays in use · a board already at the target → stop and ask, never merge · no move back to `.kds/` until someone needs it · git history is not rewritten, only named
 
 ## Steps
 
@@ -36,6 +37,10 @@ Done when: one real project is opened, closed and continued on a second machine 
 - [x] 4. Set up a new project in the vault · done: Claude Code headless, throwaway repos and vaults (`ran`): no user config + fresh repo → working vault store, clean `git status`, vault path never printed; joining from a second clone, a declined folder, a missing folder and `.kds/` as before; `kds-setup` asks for the vault and keeps it, log 2026-12-23 · "set up a new project in the vault", "hide the local .kds folder with its own gitignore", "close repo setup gaps found in review"
 - [ ] 5. Move and repo-less work: a `.kds/` moves into the vault once; kds runs in a vault folder with no code repo
   - waits on: 4 · verify: same files and next items after the move, only the config left in the repo · a task in a vault folder opens and closes with one commit
+  - [ ] a. move `.kds/` into the vault, with a cut-off move finished on a rerun
+  - [ ] b. work in a vault folder with no code repo
+  - [ ] c. help and docs
+  - [ ] d. headless runs: move, move in a team repo, board at the target, push denied then rerun, cut off after the config · vault folder: small task, new folder, vault top
 - [ ] 6. Release `0.6.0`: help answers vault questions, docs match, the text is reviewed
   - waits on: 3, 5 · verify: slice 1 and 2 checks repeated on `agy` · review by `agy:gemini-4-neon-high` is `pass` · validate and `check.py --all` pass · the push waits on the operator
 - [ ] 7. Real use: one small real project on both machines
