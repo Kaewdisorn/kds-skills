@@ -5,10 +5,9 @@ Done when: one real project is opened, closed and continued on a second machine 
 
 ## Now
 
-- At: slice 2, units a and b built on branch `feat/vault-open-close` (2 commits, not merged)
-- Next: run a close with the final text where the push is allowed, then the "remote moved" run; both pass → tick slice 2 and merge
-- Blocked by: this machine's own permission rule asks before every `git push`, and a headless run cannot answer · the operator picks: test without the user settings (throwaway repos only), or approve the push in an interactive session
-- Verified (`ran`): claim before the code, commits hold only the project's folder, no state in the code repo and nothing pushed there, a failing hook and a missing vault stop · Unverified: the push with the final text, the merge when the remote moved
+- At: slice 2 done, merged into `main`, not pushed
+- Next: slice 3, on a go: break it down, starting with a pause in clone A and a resume in clone B
+- Blocked by: nothing
 
 ## Decisions
 
@@ -28,21 +27,13 @@ Done when: one real project is opened, closed and continued on a second machine 
 - Only a task with a board line is claimed; a small task without one is not
 - A finished card is deleted in the vault too: its git keeps it
 
-Sync rules to test:
-
-- Start: pull, fast-forward only, before reading state · fails → stop and say so
-- Commit only the project's folder; the vault's own commit message rules win
-- Push refused because the remote moved → merge once and push again · conflict → abort the merge, stop · never force, reset or stash
-- No shell → say the state may be old, edit the files, hand over the commands
+- The sync rules are in `plugin/references/vault-sync.md` · staged changes outside the project's folder block a merge: stop and name them, never unstage for the user
+- Push tests run headless with `--setting-sources project`, throwaway repos only, with the operator's OK (2026-12-23)
 
 ## Steps
 
 - [x] 1. Board and cards · done: Claude Code headless on throwaway repos (`ran`): plan, pause mid-slice, fresh resume without the log, finish and delete the card, old store continued, paused and converted; reviews by `agy:gemini-4-neon-high`, log 2026-12-22 · "track work on a board with one card per task" and the fixes after it
-- [ ] 2. Open and close from the vault: next items come from the vault project, and the new state is on the vault's remote
-  - waits on: 1 · verify: throwaway repo and vault with a bare remote: a second clone has the new state · no state in the code repo, nothing pushed there · an unrelated changed vault file is not committed
-  - [x] a. The sync steps (open, claim, save) in one reference, and every place that commits state points at them
-  - [ ] b. Throwaway repo and vault with bare remotes: a task closes, a planned task is claimed and closed, headless
-  - [ ] c. Edge runs: the remote moved, a failing vault hook, a missing vault
+- [x] 2. Open and close from the vault · done: Claude Code headless on a throwaway repo and vault (`ran`): claim, run and close reach a fresh vault clone, a moved remote is merged and pushed, unrelated vault files and the code remote untouched, log 2026-12-23 · "open, claim and save state in a vault store" and the fixes after it
 - [ ] 3. Continue on another machine: a task paused in one clone resumes in a second at the right step; a conflict stops
   - waits on: 2 · verify: clone B names clone A's next step · conflicting edits → it stops, both versions exist, no force push
 - [ ] 4. Set up a new project in the vault: `kds-setup` asks for the vault folder, the first `kds-mode` run offers vault or repo
