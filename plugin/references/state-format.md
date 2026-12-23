@@ -10,7 +10,7 @@ Shared contract loaded by `kds-mode` (and followed by `kds-setup` and `kds-help`
   - `store: vault:<relative-path>` → `<vault_root>/<relative-path>/` (where `<relative-path>` must not start with `/` or contain `..`)
 - **User config (machine-local, never committed):** `~/.config/kds/config`.
 
-If repo config sets `store: vault:<rel>` and `vault_root` is unset or `<vault_root>/<rel>` does not exist, **stop and ask** — never fall back to `.kds/` and never create a new vault silently (D8). A vault that could not be pulled, for any reason, also stops and asks before anything is edited. Pulling, committing and pushing a vault store: [vault-sync.md](vault-sync.md).
+If repo config sets `store: vault:<rel>` and `vault_root` is unset, ask for it ([setup-repo.md](setup-repo.md)). If `<vault_root>/<rel>` does not exist, **stop and ask**. Never fall back to `.kds/`, and never create that folder or a vault (D8); only the setup of a new repo creates a project folder, after an OK. A vault that could not be pulled, for any reason, also stops and asks before anything is edited. Pulling, committing and pushing a vault store: [vault-sync.md](vault-sync.md).
 
 ## Files inside `<store>/`
 
@@ -50,7 +50,7 @@ One line per task. The heading it sits under is its status, and that status is w
 - **`## In progress`:** where it is, then who and since when: `slice 2/6 · <tool> · 2026-05-24 11:30`, or `slice 2/6 · paused 2026-05-24 12:10`. Local time from the shell's clock; no shell → the date.
 - **`## Waiting on the user`:** what is needed from them (`OK on the plan`, `pick a name`). A task that cannot go on without the user sits here, not under `## In progress`.
 - **`## Next`:** at most 7 lines, in order. The rest goes in `backlog.md`.
-- Remove the D13 note only if the user confirms the repo is private.
+- Remove the D13 note when the store is a vault, or when the user confirms the repo is private.
 
 ### `tasks/<task>.md`: a card (about 6 KB)
 
@@ -120,7 +120,7 @@ Resolution order: **repo `.kds/config` → user `~/.config/kds/config` → defau
 | `budget` | user only | `large` \| `medium` \| `small` (role default efforts lowered 0 / 1 / 2 steps on `xhigh > high > medium > low`) | `large` |
 | role lines | user only | `feature, refactoring`, `bug-fix`, `judgment and prose`, `swarm workers`, `interrogate reviewers`: `<tool>:<model>[:<effort>]`, a comma list for the panel, or `inherit-parent` | the defaults in `kds-setup` |
 
-`kds-setup` writes the user keys. The main chat has no line: it runs on the model the user picked in the tool.
+`kds-setup` writes the user keys; the setup of a repo may add `vault_root`. The main chat has no line: it runs on the model the user picked in the tool.
 
 ## Public-repo rule (D13)
 

@@ -28,14 +28,14 @@ Infer the need from the message and the conversation. A named situation ("which 
 
 Check the state that changes the answer, and mention it only when it does:
 
-- No `~/.config/kds/config` → `kds-setup` has not run for this user, so every role uses its default model. When the user is new or the question is about setup, cost or models, add one line: run `/kds:kds-setup` once.
-- No `.kds/state.md` in the current repo and no `store: vault:…` line in `.kds/config` → the first `kds-mode` run proposes a `.kds/` folder and waits for an OK.
+- No `~/.config/kds/config`, or one with only `vault_root` → `kds-setup` has not run for this user, so every role uses its default model. When the user is new or the question is about setup, cost or models, add one line: run `/kds:kds-setup` once.
+- No `.kds/state.md` in the current repo and no `store: vault:…` line in `.kds/config` → the first `kds-mode` run asks where the state lives (`.kds/` in the repo, or a folder in a private notes vault) and waits for an OK.
 - No `verify:` line in `.kds/config` and the question is about proving a change works → `kds-setup` offers to record the repo's proof command, or the prompt can state the check.
 
 ## Get set up
 
 1. Install: the README at `https://github.com/Kaewdisorn/kds-skills#install` has the install commands for each supported tool.
-2. Run `/kds:kds-setup` once per user. It asks for a reasoning budget, shows a model for each role, writes `~/.config/kds/config`, then offers once to record the current repo's proof command. Read `../kds-setup/SKILL.md` before you quote it.
+2. Run `/kds:kds-setup` once per user. It asks for a reasoning budget, shows a model for each role, asks for a notes vault folder if there is one, writes `~/.config/kds/config`, then offers once to record the current repo's proof command. Read `../kds-setup/SKILL.md` before you quote it.
 3. Start a real task with `/kds:kds-mode`, a goal, and a check that can pass or fail.
 
 Installing changes nothing until the user types a command: all three are user-invoked. Offer to word the first prompt with them, per `references/prompts.md`.
@@ -77,7 +77,7 @@ Not in kds: pstack's other skills (`/how`, `/why`, `/arena`, `/swarm`, `/blast-r
 | Runs cost more than expected | See the cost paragraph under Get set up. |
 | The reply claims success without proof | Ask for the real command output or the behaviour seen. That is the prove-it-works principle. |
 | It stops to ask about reversible work | Say "don't stop", or pre-answer the question in the prompt. It still stops for irreversible steps and for a new plan's OK. |
-| It stopped and asked about a vault | `.kds/config` says `store: vault:…` but this machine has no `vault_root`, or the folder is missing. It never falls back to `.kds/`. Add a `vault_root: <path>` line to `~/.config/kds/config` by hand (`kds-setup` keeps it but does not ask for it), get the vault folder onto this machine, or fix the `store:` line. |
+| It stopped and asked about a vault | `.kds/config` says `store: vault:…` but this machine has no `vault_root`, or the project's folder is not in the vault. It never falls back to `.kds/`. No `vault_root` → give it the vault's full path; it saves it and goes on. Folder missing → pull the vault, or fix the `store:` line. |
 | It stopped because the vault could not be pulled | The state may be older than on your other machine. Allow `git`, get online or settle the diverged vault, then start again, or tell it to go on with the state as it is. |
 | It made no commits and marked checks `not tested` | The tool had no shell, or shell commands were denied. Commit the uncommitted files it listed with the command it gave, and run the checks yourself. |
 | `/kds-help` does nothing | Type it with the prefix the adapter gives (`/kds:kds-help` where the tool has a plugin prefix), and check the plugin is installed. |

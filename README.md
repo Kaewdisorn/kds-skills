@@ -8,7 +8,7 @@
 
 | Command | What it does |
 | --- | --- |
-| `kds-setup` | once per user: budget and a model per role, like `setup-pstack`; offers this repo's proof command |
+| `kds-setup` | once per user: budget and a model per role, like `setup-pstack`, and your notes vault if you have one; offers this repo's proof command |
 | `kds-mode` | `kds-mode <task>`: matches a playbook (bug fix, feature, refactoring, investigation, plan, long runs, PR), works to a checkable done-when; with no task, picks up `## Next` |
 | `kds-help` | `kds-help <question>`: which command, playbook or prompt fits, how to set up, how to fix a run; hands back a prompt to type and starts no work |
 
