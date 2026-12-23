@@ -4,10 +4,11 @@
 
 ## In progress
 
-- [hard] Vault store · slice 2/7 · Claude Code · 2026-12-23 10:10 → `tasks/vault-store.md`
+- (none)
 
 ## Waiting on the user
 
+- [hard] Vault store · slice 2/7 built, its push not proven · may the throwaway test push without the user's settings? → `tasks/vault-store.md`
 - [mid] kds-mode live run · needs a code task in a real repo → `tasks/kds-mode-live.md`
 - [tiny] Run `kds-setup` once on the work machine
 
