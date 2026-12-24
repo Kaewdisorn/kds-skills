@@ -17,8 +17,9 @@ Work left or finished since the last save → say in one line that `kds-vault sa
 - Replies to the user: Thai · files: English
 - Public repo: no secrets, IPs, host names, customer names, local paths or private notes in any file
 - Commit locally when a step is done · push only when the user says so, each time · never force push, never skip hooks
-- Commit message: one line, conventional commits (`type(scope): subject`, e.g. `feat(kds-mode): add plan playbook`) · no body, no `Co-Authored-By:` or other attribution lines
+- Commit message: one line, conventional commits (`type(scope): subject`, e.g. `feat(kds-vault): add the first skill`) · no body, no `Co-Authored-By:` or other attribution lines
 - Version: starts again at `0.0.0` · the bump rule comes back with the manifest and the guards
 - No guards on this branch yet: before each commit, scan the staged files by hand for secrets, private IPs and local paths
+- Changed `plugin/skills/kds-vault/` → run `python tests/kds-vault/run.py` (every case, about a minute, costs tokens) before saying it works
 - A claim needs evidence: `read` (a file or web page was read) · `ran` (a command or test was run here and its output seen) · `live` (seen working in the real product: the installed plugin in a real session, a deployed system) · not run → say "not tested"
 - Ask before irreversible actions: delete, overwrite with no backup, push, publish, changing tool or permission settings

@@ -35,9 +35,9 @@ Keep a project's state in one folder: `state.md` is the board, `tasks/<task>.md`
 
 ## Continue
 
-Read only: this changes no file.
+This edits no file; only a pull may bring in newer ones.
 
-1. Read `state.md`. Compare its `Repo:` with the name in the open repo's remote, not with the folder's name: clones and worktrees have other folder names. Another repo → say both names and ask before going on.
+1. Read `state.md`. Compare its `Repo:` with the name in the open repo's remote, not with the folder's name: clones and worktrees have other folder names. Another repo → say both names and ask before going on. The chat was opened inside the vault itself → nothing to compare: say that the code is not open here, and skip step 4.
 2. Pick the task: the one the user named, else the only one under `## In progress`. Several → list them and ask. None → show `## Waiting on the user` and `## Next`, and wait for a pick.
 3. Read that task's card, nothing else in the folder.
 4. Check the card against the code: the branch, the last commit, uncommitted changes. The branch or commit is not on this machine → stop and say it was not pushed from the other one. Never redo that work.
@@ -47,7 +47,7 @@ Read only: this changes no file.
 
 ## Save
 
-1. Finish or back out of the step you are in. Start nothing new.
+1. Stop where you are. Start nothing new, and leave the code as it is.
 2. Read `state.md` again: it may have changed since you read it.
 3. Update by [board-format.md](board-format.md): the card (unfinished work only), the board line, and today's log. Write only what you checked. The card must be enough for an agent that never saw this chat.
 4. In a git repo → **Save** in `sync.md`.

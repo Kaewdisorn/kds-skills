@@ -37,7 +37,7 @@ One line per task. The heading above it is its status, written nowhere else: mov
 - **Waiting on the user:** what is needed from them.
 - **Next:** at most 7 lines, in order. The rest goes in `backlog.md`.
 - **Status:** checked facts that belong to no task. Never what a card already says.
-- **Repo:** the code repo's name from its remote, `owner/name`, or only the last part when the remote is a local path. No remote → the folder's name. No code repo → `none`. An older board has no `Repo:` line: its title is the repo's name. Add the line at the next save.
+- **Repo:** the code repo's name from its remote, without `.git`: `owner/name`, or only the last part when the remote is a local path. No remote → the folder's name. No code repo → `none`. An older board has no `Repo:` line: its title is the repo's name. Add the line at the next save.
 
 ## `tasks/<task>.md`: a card (about 6 KB)
 
@@ -71,7 +71,7 @@ Done when: <a check that can fail>
 
 - `## Now` is overwritten, never added to.
 - A finished step shrinks to its one `done:` line.
-- Too long after that → the task is too big: split it into two cards.
+- Still too long → move the decisions that only finished steps needed to `notes.md`, and name that file on the card. Too long after that → the task is too big: split it into two cards.
 
 ## `log/<YYYY-MM-DD>.md`: history
 
