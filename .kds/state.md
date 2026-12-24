@@ -19,7 +19,7 @@
 
 ## Status
 
-- `kds` `0.6.0` (vault store) on GitHub, 2026-12-23 · Claude Code reads the clone on both machines: `git pull` on the home one · copies still `0.4.1`, reinstall: `agy` on both, Codex on the work one (`notes.md`)
+- `kds` `0.6.0` (vault store) on GitHub, 2026-12-23 · work machine: `0.6.0` in Claude Code, `agy` and Codex, checked 2026-12-24 · home machine, last known `0.4.1`: `git pull` the clone and reinstall `agy` (`notes.md`)
 
 ## Log
 

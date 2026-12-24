@@ -1,6 +1,6 @@
 # Compatibility
 
-> How `kds` installs, updates and runs in each tool · for people who maintain the plugin; how a skill uses a tool is in `plugin/adapters/` · evidence levels: `AGENTS.md` · run histories: `.kds/log/` · updated 2026-12-23
+> How `kds` installs, updates and runs in each tool · for people who maintain the plugin; how a skill uses a tool is in `plugin/adapters/` · evidence levels: `AGENTS.md` · run histories: `.kds/log/` · updated 2026-12-24
 
 | Tool | Tested version | Install | Command name | Update | E2E |
 | --- | --- | --- | --- | --- | --- |
@@ -35,6 +35,6 @@
 ## Not tested yet
 
 - Vault store: Codex, interactive `agy`, two real machines
-- Codex: install from GitHub, update to a new version, `kds-setup` model checks and the `agy` seat budget rule on `0.4.1` (on `0.4.0` every model showed `unconfirmed`), background runs, running `claude` or `agy` as a seat
+- Codex: install from GitHub, update to a new version, `kds-setup` model checks and the `agy` seat budget rule on `0.6.0` (on `0.4.0` every model showed `unconfirmed`), background runs, running `claude` or `agy` as a seat
 - Claude Code: `auto` mode, `--worktree`, `--bg`, custom `--agents`, what `--effort` changes per model, multi-hour runs
 - `agy`: `--sandbox`, an interactive `git commit`, autonomous runs with a shell · `agy -p` cannot run another tool as a panel seat: it has no shell
