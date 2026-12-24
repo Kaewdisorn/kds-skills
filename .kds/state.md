@@ -4,7 +4,7 @@
 
 ## In progress
 
-- [hard] Refactor into 8 small skills · on branch `refactor/skills`, progress is kept there and not here → `tasks/refactor-skills.md`
+- [hard] Refactor into 7 small skills · plan ready, `kds-vault` first, on the operator's go → `tasks/refactor-skills.md`
 
 ## Waiting on the user
 
