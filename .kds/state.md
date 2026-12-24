@@ -4,7 +4,7 @@
 
 ## In progress
 
-- (none)
+- [hard] Refactor into 8 small skills · on branch `refactor/skills`, progress is kept there and not here → `tasks/refactor-skills.md`
 
 ## Waiting on the user
 
@@ -14,7 +14,6 @@
 
 ## Next
 
-- [mid] Models and effort: cheaper setup and defaults · plan agreed, not started → `tasks/models-and-effort.md`
 - [mid] Codex compatibility → `tasks/codex-compat.md`
 
 ## Status
