@@ -4,7 +4,7 @@
 
 ## In progress
 
-- [hard] Refactor into 7 small skills · step 1/4 done in Claude Code, waits for the operator to pick guards or the next skill → `tasks/refactor-skills.md`
+- Refactor into small skills · kept in the operator's private vault, not here
 
 ## Waiting on the user
 
