@@ -14,6 +14,7 @@
 
 ## Next
 
+- [mid] Models and effort: cheaper setup and defaults · plan agreed, not started → `tasks/models-and-effort.md`
 - [mid] Codex compatibility → `tasks/codex-compat.md`
 
 ## Status
