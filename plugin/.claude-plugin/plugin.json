@@ -1,0 +1,11 @@
+{
+  "name": "kds",
+  "version": "0.0.0",
+  "description": "Small skills for working with coding agents, one per situation, usable in any tool.",
+  "author": { "name": "Nane" },
+  "homepage": "https://github.com/Kaewdisorn/kds-skills",
+  "repository": "https://github.com/Kaewdisorn/kds-skills",
+  "license": "MIT",
+  "keywords": ["agents", "workflow", "state", "skills"],
+  "skills": ["./skills/kds-vault"]
+}

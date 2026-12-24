@@ -5,9 +5,9 @@ Done when: the 7 skills below each work alone in Claude Code, `agy` and Codex, a
 
 ## Now
 
-- At: plan changed with the operator on 2026-12-25 (`kds-vault` first, 7 skills), no skill written yet
-- Next: step 1, `kds-vault`, on the operator's go
-- Blocked by: the operator's go
+- At: step 1, `kds-vault` and the minimal plugin (`0.0.0`) are written, manifests validate (`ran`), nothing tested
+- Next: the operator reads `plugin/skills/kds-vault/SKILL.md`, then the tests in Claude Code
+- Blocked by: the operator's reading
 - Branch: `refactor/skills`, in its own worktree: Claude Code reads the installed plugin from the `main` clone, so switching branch there would change the `kds` in use
 
 ## Decisions
@@ -37,12 +37,15 @@ Done when: the 7 skills below each work alone in Claude Code, `agy` and Codex, a
 - The board names its repo: another repo open → warn before going on
 - A failed pull, a conflict or a failing hook stops and says so · never force, never skip a hook, touch only the project's folder
 - `SKILL.md` only picks create, continue or save · the board format and the sync rules are separate files, shortened from the tested ones on `main` without the config and the move
+- `continue` changes no file, so there is no claim on a task: other machines see it at the first save (simpler than `0.6.0`)
+- It never commits or pushes the code: `save` reports code that is not committed or pushed
 - Moving an old `.kds/` into a vault is not in the first version
 
 ## Steps
 
 - [ ] 1. `kds-vault`: settles the shape for the rest · with a minimal manifest, `0.0.0`, and `NOTICE` if text is adapted from `ref/`
-  - verify: create, save, then continue in a fresh chat, on a throwaway repo and vault, in Claude Code and `agy` · Codex on the work machine · a wrong path, a failed pull and another repo's board each stop or warn · a board made by `0.6.0` still opens
+  - verify: create, save, then continue in a fresh chat, on a throwaway repo and vault, in Claude Code · a wrong path, a failed pull and another repo's board each stop or warn · a board made by `0.6.0` still opens
+  - later, not now (the operator): `agy`, near its quota, and Codex, not on this machine
   - the operator's real vault is not used: this machine's clone is behind, and its format check must accept a `state.md` project first
 - [ ] 2. Guards for the new layout: secrets and local paths, commit message, manifest · before the first push of the branch, since the repo is public; until then scan by hand
 - [ ] 3. The other skills, one step each, in the order the operator picks: `kds-plan`, `kds-build`, `kds-debug`, `kds-review`, `kds-explain`, `kds-pr`

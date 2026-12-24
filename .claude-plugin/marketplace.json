@@ -1,0 +1,12 @@
+{
+  "name": "kds-skills",
+  "description": "Marketplace for the kds plugin.",
+  "owner": { "name": "Nane" },
+  "plugins": [
+    {
+      "name": "kds",
+      "source": "./plugin",
+      "description": "Small skills for working with coding agents, one per situation, usable in any tool."
+    }
+  ]
+}
