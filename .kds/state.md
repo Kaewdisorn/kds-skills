@@ -4,7 +4,7 @@
 
 ## In progress
 
-- [hard] Refactor into 7 small skills · step 1, `kds-vault` written, waits for the operator to read it → `tasks/refactor-skills.md`
+- [hard] Refactor into 7 small skills · step 1/4 done in Claude Code, waits for the operator to pick guards or the next skill → `tasks/refactor-skills.md`
 
 ## Waiting on the user
 

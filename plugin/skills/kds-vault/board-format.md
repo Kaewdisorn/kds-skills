@@ -9,7 +9,7 @@ One line per task. The heading above it is its status, written nowhere else: mov
 ```markdown
 # <project> — state
 
-> Repo: <owner/name, or none> · one line per task, its heading is its status · details in `tasks/<task>.md`
+> Repo: <name> · one line per task, its heading is its status · details in `tasks/<task>.md`
 
 ## In progress
 
@@ -33,11 +33,11 @@ One line per task. The heading above it is its status, written nowhere else: mov
 ```
 
 - **A line:** `` - [tiny | mid | hard] <task> · <where it is> → `tasks/<task>.md` `` · no card → no arrow.
-- **In progress:** where it is, and when it was saved: `step 2/6 · saved 2026-05-24 12:10`, in local time.
+- **In progress:** where it is, and when it was saved: `step 2/6 · saved 2026-05-24 12:10`. Read the local time from the shell's clock at each save; it cannot be read → the date only, never a guessed time.
 - **Waiting on the user:** what is needed from them.
 - **Next:** at most 7 lines, in order. The rest goes in `backlog.md`.
-- **Status:** checked facts that belong to no task.
-- An older board has no `Repo:` line: its title is the repo's name. Add the line at the next save.
+- **Status:** checked facts that belong to no task. Never what a card already says.
+- **Repo:** the code repo's name from its remote, `owner/name`, or only the last part when the remote is a local path. No remote → the folder's name. No code repo → `none`. An older board has no `Repo:` line: its title is the repo's name. Add the line at the next save.
 
 ## `tasks/<task>.md`: a card (about 6 KB)
 

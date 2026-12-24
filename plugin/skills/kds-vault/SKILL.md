@@ -23,6 +23,7 @@ Keep a project's state in one folder: `state.md` is the board, `tasks/<task>.md`
 - No path in this message or earlier in this chat → ask for it. Never guess one, search for one, or remember one in a file.
 - Write `~` or a relative path out in full. Neither the folder nor its parent exists → say so and stop.
 - The folder, or its parent when it is new, is in a git repo → read [sync.md](sync.md) and do its **Open** before you look for `state.md`: the board may have come from another machine.
+- **Save** runs only when the user gives `save`. A finished step or task is not that: say in one line that `kds-vault save` will record it, and write nothing.
 - Touch nothing outside this folder. The code is not yours to change, commit or push here.
 
 ## Create
@@ -36,7 +37,7 @@ Keep a project's state in one folder: `state.md` is the board, `tasks/<task>.md`
 
 Read only: this changes no file.
 
-1. Read `state.md`. It names another repo than the one open here → say both names and ask before going on.
+1. Read `state.md`. Compare its `Repo:` with the name in the open repo's remote, not with the folder's name: clones and worktrees have other folder names. Another repo → say both names and ask before going on.
 2. Pick the task: the one the user named, else the only one under `## In progress`. Several → list them and ask. None → show `## Waiting on the user` and `## Next`, and wait for a pick.
 3. Read that task's card, nothing else in the folder.
 4. Check the card against the code: the branch, the last commit, uncommitted changes. The branch or commit is not on this machine → stop and say it was not pushed from the other one. Never redo that work.
