@@ -15,7 +15,7 @@ The user named a slice of a plan → do only **Break down a slice**.
 
 ## 1. Look
 
-Read the code, docs and history it touches: facts are yours to find. Done when you can name what exists, what the task changes, and how the project checks its work.
+Read the code, docs and history the task touches: facts are yours to find. Done when you can name what exists, what the task changes, and how the project checks its work.
 
 ## 2. Is a plan needed?
 
@@ -27,7 +27,7 @@ Say in a sentence what the user wants and why. A word that could mean two things
 
 ## 4. Settle the decisions
 
-Take the first line that fits:
+Take the first line that fits each decision:
 
 1. **Only an earlier slice or real use can tell** → **Not clear yet**, not a question.
 2. **An experiment can tell how it behaves** → try it in a temporary folder outside the project. Cannot run there → say so, and go down the list.
@@ -35,15 +35,15 @@ Take the first line that fits:
 4. **Only the user can know, and it changes the plan** (scope, behaviour, taste, risk) → ask.
 5. **Anything else** → choose, and list it for the user to correct.
 
-Ask in rounds: every question that can be answered now, none that waits on another answer. Number them, recommend an answer to each, and word them so "yes" accepts it. Then stop: no plan in that reply. No question left → go on.
+Ask in rounds: every question answerable now, none that waits on another. Number them, recommend an answer to each, and word them so "yes" accepts it. Then stop: no plan in that reply. No question left → go on.
 
 ## 5. Cut slices
 
-A slice is one thin behaviour that works end to end, through every layer it needs, and fits one session. What can the user see working when it is done? "The tests pass" is no answer: cut again. Layers the user lists (database, API), even in order, are what each slice goes through, not the slices: recut, and say so under Decisions.
+A slice is one thin behaviour that works end to end, through every layer it needs, and fits one session. What can the user see working when it is done? "The tests pass" is no answer: cut again. Layers the user lists, even in order, are what each slice goes through, not the slices, unless one ships alone: recut, and say so under Decisions.
 
 - Order: reshape existing code if needed, the thinnest path through everything, the riskiest unknown, the rest.
-- A reshape keeps behaviour the same: a check that shows it comes first.
-- A mechanical change is one slice. Too wide for one edit, or callers outside the project → add the new form, move the callers in batches, remove the old form.
+- A reshape keeps behaviour the same: pin it with a check first.
+- A mechanical change is one slice. Too wide for one edit, or callers outside the project → a slice each, chained by `waits on`: add the new form, move the callers, remove the old.
 - List every slice, no small steps.
 
 ## 6. Show the plan and stop
@@ -69,7 +69,7 @@ Done when: <a check that can fail, on the real product>
 
 A settled shape goes under its decision as a short snippet. Not clear yet → the last step is "Plan the rest: <what>".
 
-Ask for an OK or changes. After the OK, name the first slice. Several slices → say the plan is only in this chat, and give the command to save it before slice 1: `kds-vault save`, or `kds-vault <folder>` when no folder was opened in this chat.
+Ask for an OK or changes, nothing more. Only after the OK: name the first slice and, if there are several, say the plan is only in this chat and give `kds-vault save`, or `kds-vault save <folder>` if none was opened here.
 
 ## Break down a slice
 

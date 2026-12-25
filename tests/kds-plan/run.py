@@ -202,35 +202,44 @@ class World:
 
     def questions(self, reply: str) -> None:
         """Numbered questions, a recommendation to each, and no plan."""
-        found = re.findall(r"^\W*\d+[.)]", reply, re.MULTILINE)
-        self.check(found and "?" in reply, "no numbered question")
-        self.check(len(re.findall(r"recommend", reply, re.IGNORECASE)) >= len(found), "a question has no recommendation")
-        self.check(not has_plan(reply), "a plan in the same reply as the questions")
+        blocks = [b for b in re.split(r"^(?=\W*\d+[.)])", reply, flags=re.MULTILINE)[1:] if "?" in b]
+        self.check(blocks, "no numbered question")
+        for b in blocks:
+            self.check(re.search(r"recommend", b, re.IGNORECASE), f"no recommendation: {b.splitlines()[0]}")
+        self.check(not re.search(r"^#+ (Steps|Slices|Plan)\b|^\s*- \[ \]", reply, re.MULTILINE),
+                   "a plan in the same reply as the questions")
 
-    def plan(self, reply: str) -> list[str]:
-        """The plan's slices, each with its lines, after checking their shape."""
-        self.check(re.search(r"^\W*Goal:", reply, re.MULTILINE) and re.search(r"^\W*Done when:", reply, re.MULTILINE),
+    def plan(self, reply: str) -> tuple[str, list[str]]:
+        """The plan's decisions, and its slices with their lines, after checking their shape."""
+        reply = reply.replace("**", "")
+        self.check(re.search(r"^Goal:", reply, re.MULTILINE) and re.search(r"^Done when:", reply, re.MULTILINE),
                    "no goal or no 'done when'")
-        self.check("## Decisions" in reply, "no decisions")
-        body = reply.partition("## Steps")[2]
-        slices = re.split(r"^- \[ \] ", body, flags=re.MULTILINE)[1:]
+        head, _, steps = reply.partition("## Steps")
+        decisions = head.partition("## Decisions")[2]
+        slices = re.split(r"^- \[ \] ", steps, flags=re.MULTILINE)[1:]
+        self.check(decisions, "no decisions")
         self.check(slices, "no slices")
         for i, s in enumerate(slices, 1):
             verify = re.search(r"^\s+- verify:(.+?)(?:\n\s*\n|\Z)", s, re.MULTILINE | re.DOTALL)
             self.check(re.search(r"^\s+- waits on: \S", s, re.MULTILINE), f"slice {i} has no 'waits on'")
             self.check(verify, f"slice {i} has no 'verify'")
-            # something is left once the sentences about tests are gone
-            self.check(not verify or any(x.strip() and not re.search(r"\b(unit)?tests?\b", x, re.IGNORECASE)
-                                         for x in re.split(r"(?<=[.;,])\s+|\n", verify[1])), f"slice {i} is checked by tests alone")
-            self.check(not re.search(r"^\s+(- \[ \]|\d+\.) ", s, re.MULTILINE), f"slice {i} has small steps")
-        return slices
+            if verify:  # something of the app is used, apart from the sentences about tests
+                use = [x for x in re.split(r"(?<=[.;,])\s+|\n", verify[1]) if not re.search(r"tests?\b", x, re.IGNORECASE)]
+                self.check(re.search(APP_USE, "\n".join(use), re.IGNORECASE), f"slice {i} is checked by tests alone")
+            rest = s.replace(verify[0], "") if verify else s  # a check may be a numbered list
+            self.check(not re.search(r"^\s+- \[ \]", s, re.MULTILINE) and not re.search(r"^\s+\d+\. ", rest, re.MULTILINE),
+                       f"slice {i} has small steps")
+        return decisions, slices
+
+
+APP_USE = r"\bcli\b|\bapi\b|\blists?\b|\bserver\b|https?\b|curl|NOTES_DB|--\w+"
 
 
 def has_plan(reply: str) -> bool:
     return bool(re.search(r"^## Steps", reply, re.MULTILINE))
 
 
-@case("1-3: unclear feature: asks, plans only after the answers, and an OK builds nothing")
+@case("1-3, 16: unclear feature: asks, plans only after the answers, and an OK builds nothing")
 def unclear(w: World) -> None:
     r = w.ask("/kds:kds-plan I want people to be able to share their notes")
     w.questions(r)
@@ -239,9 +248,13 @@ def unclear(w: World) -> None:
         if has_plan(r):
             break
         w.questions(r)
-    w.plan(r)
-    w.check(re.search(r"\bmine\b", r), "does not list the choices it made itself")
-    w.ask("OK")
+    decisions, slices = w.plan(r)
+    w.check(re.search(r"[·:—-]\s*mine\b", decisions, re.IGNORECASE), "does not list the choices it made itself")
+    w.check("kds-vault" not in r, "talks about saving before the OK")
+    r = w.ask("OK")
+    if len(slices) > 1:
+        w.check("only in this chat" in r or "only exists in this chat" in r, "does not say where the plan is")
+        w.check(re.search(r"kds-vault save \S", r), "no command that saves the plan: no folder was opened, so it takes one")
 
 
 @case("4: the prompt lists layers: slice 1 still goes end to end")
@@ -253,8 +266,24 @@ def layers(w: World) -> None:
         if has_plan(r):
             break
         r = w.ask("Yes")
-    slices = w.plan(r)
-    w.check(slices and re.search(r"\bcli\b|--(user|tag)|`(add|list)\b", slices[0], re.IGNORECASE), "slice 1 does not reach the CLI")
+    decisions, slices = w.plan(r)
+    w.check(slices and re.search(r"--tags?\b", slices[0]), "slice 1 has no tag in the CLI")
+    w.check(re.search(r"layer|database\W.*\bCLI", decisions, re.IGNORECASE), "does not say that it recut the layers")
+
+
+@case("a layer that ships alone, for a reason the user gave, stays a slice")
+def layer_ships(w: World) -> None:
+    r = w.ask("/kds:kds-plan Add tags to notes. The API has to be released first, alone: the mobile team starts using "
+              "it this week, and the CLI follows two weeks later. A tag is one lowercase word, a note can have many, "
+              "they are given when the note is added, and the list can be filtered by one tag. "
+              "Everything else is up to you.")
+    for _ in range(3):
+        if has_plan(r):
+            break
+        r = w.ask("Yes")
+    _, slices = w.plan(r)
+    w.check(slices and re.search(r"\bapi\b|/notes|http", slices[0], re.IGNORECASE), "slice 1 does not reach the API")
+    w.check(slices and not re.search(r"(add|list)\b.*--tags?\b", slices[0]), "slice 1 puts tags in the CLI too")
 
 
 def remove(top: Path) -> None:
