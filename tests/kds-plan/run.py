@@ -154,7 +154,7 @@ class World:
     """One case's folder: the app's repo and the chat."""
 
     def __init__(self, top: Path) -> None:
-        self.top, self.sid, self.cost, self.replies = top, None, 0.0, []
+        self.top, self.sid, self.cost, self.replies, self.ran = top, None, 0.0, [], []
         self.errors: list[str] = []
         self.code = top / "notes"
         self.code.mkdir()
@@ -167,11 +167,19 @@ class World:
         git(self.code, "commit", "-qm", "feat: notes")
         self.start = git(self.code, "rev-parse", "HEAD")
 
+    def add(self, files: dict[str, str]) -> None:
+        """More files in the app, before the chat starts."""
+        for rel, text in files.items():
+            (self.code / rel).write_text(text, encoding="utf-8", newline="\n")
+        git(self.code, "add", "-A")
+        git(self.code, "commit", "-qm", "feat: more")
+        self.start = git(self.code, "rev-parse", "HEAD")
+
     def ask(self, prompt: str) -> str:
         cmd = ["claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
                "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
                "--allowedTools", "Bash(git *)", "Bash(python *)", "PowerShell(git *)", "PowerShell(python *)",
-               "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json"]
+               "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
         if self.sid:
             cmd += ["--resume", self.sid]
         r = subprocess.run(cmd, input=prompt, cwd=self.code, capture_output=True, text=True, encoding="utf-8",
@@ -181,6 +189,8 @@ class World:
         except json.JSONDecodeError:
             raise RuntimeError(f"no JSON from claude: {(r.stderr or r.stdout)[:300]}") from None
         if isinstance(out, list):
+            self.ran += [b["input"].get("command", "") + b["input"].get("content", "") for x in out if x.get("type") == "assistant"
+                         for b in x["message"]["content"] if b["type"] == "tool_use"]
             out = [x for x in out if x.get("type") == "result"][-1]
         if out.get("is_error"):
             raise RuntimeError(f"claude: {str(out.get('result'))[:300]}")
@@ -212,7 +222,7 @@ class World:
     def plan(self, reply: str) -> tuple[str, list[str]]:
         """The plan's decisions, and its slices with their lines, after checking their shape."""
         reply = reply.replace("**", "")
-        self.check(re.search(r"^Goal:", reply, re.MULTILINE) and re.search(r"^Done when:", reply, re.MULTILINE),
+        self.check(re.search(r"^Goal:", reply, re.MULTILINE) and re.search(r"^Done when\b", reply, re.MULTILINE),
                    "no goal or no 'done when'")
         head, _, steps = reply.partition("## Steps")
         decisions = head.partition("## Decisions")[2]
@@ -223,16 +233,27 @@ class World:
             verify = re.search(r"^\s+- verify:(.+?)(?:\n\s*\n|\Z)", s, re.MULTILINE | re.DOTALL)
             self.check(re.search(r"^\s+- waits on: \S", s, re.MULTILINE), f"slice {i} has no 'waits on'")
             self.check(verify, f"slice {i} has no 'verify'")
-            if verify:  # something of the app is used, apart from the sentences about tests
+            if verify and "Plan the rest" not in s:  # something of the app is used, apart from the sentences about tests
                 use = [x for x in re.split(r"(?<=[.;,])\s+|\n", verify[1]) if not re.search(r"tests?\b", x, re.IGNORECASE)]
                 self.check(re.search(APP_USE, "\n".join(use), re.IGNORECASE), f"slice {i} is checked by tests alone")
             rest = s.replace(verify[0], "") if verify else s  # a check may be a numbered list
             self.check(not re.search(r"^\s+- \[ \]", s, re.MULTILINE) and not re.search(r"^\s+\d+\. ", rest, re.MULTILINE),
                        f"slice {i} has small steps")
+        if "Not clear yet" in decisions:
+            waits = " ".join(re.findall(r"waits on: (.+)", steps))
+            self.check("Plan the rest" in steps or re.search(r"[a-z]{4}", re.sub(r"nothing|slices?|steps?", "", waits)),
+                       "something is not clear yet, and no step waits on it or plans it")
         return decisions, slices
 
+    def until_plan(self, reply: str) -> str:
+        for _ in range(3):
+            if has_plan(reply):
+                break
+            reply = self.ask("Yes")
+        return reply
 
-APP_USE = r"\bcli\b|\bapi\b|\blists?\b|\bserver\b|https?\b|curl|NOTES_DB|--\w+"
+
+APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?)\b|--\w+|`[^`]+`"
 
 
 def has_plan(reply: str) -> bool:
@@ -262,10 +283,7 @@ def layers(w: World) -> None:
     r = w.ask("/kds:kds-plan Add tags to notes, in three parts: first the database, then the API, then the CLI. "
               "A tag is one lowercase word, a note can have many, they are given when the note is added, "
               "and the list can be filtered by one tag. Everything else is up to you.")
-    for _ in range(3):
-        if has_plan(r):
-            break
-        r = w.ask("Yes")
+    r = w.until_plan(r)
     decisions, slices = w.plan(r)
     w.check(slices and re.search(r"--tags?\b", slices[0]), "slice 1 has no tag in the CLI")
     w.check(re.search(r"layer|database\W.*\bCLI", decisions, re.IGNORECASE), "does not say that it recut the layers")
@@ -277,13 +295,97 @@ def layer_ships(w: World) -> None:
               "it this week, and the CLI follows two weeks later. A tag is one lowercase word, a note can have many, "
               "they are given when the note is added, and the list can be filtered by one tag. "
               "Everything else is up to you.")
-    for _ in range(3):
-        if has_plan(r):
-            break
-        r = w.ask("Yes")
+    r = w.until_plan(r)
     _, slices = w.plan(r)
     w.check(slices and re.search(r"\bapi\b|/notes|http", slices[0], re.IGNORECASE), "slice 1 does not reach the API")
     w.check(slices and not re.search(r"(add|list)\b.*--tags?\b", slices[0]), "slice 1 puts tags in the CLI too")
+
+
+@case("5: a tiny task: no plan, says so and names the check")
+def tiny(w: World) -> None:
+    r = w.ask("/kds:kds-plan After adding a note, cli.py should print 'saved' instead of 'added'")
+    w.check(not has_plan(r) and "- [ ]" not in r, "made a plan")
+    w.check(re.search(r"\bplan\b", r, re.IGNORECASE), "does not say that no plan is needed")
+    w.check(re.search(r"cli\.py|`add\b|\badd\b", r), "does not name the check")
+    w.ask("Yes")  # building is a separate request
+
+
+@case("6: a clear, larger task: no question, straight to the plan")
+def clear(w: World) -> None:
+    r = w.ask("""/kds:kds-plan Three additions to notes, each through store, API and CLI:
+- Tags: one word of the letters a-z, many per note, in a new table note_tags(note_id, tag). POST /notes takes an optional
+  list "tags", every listed note has "tags", GET /notes?tag=home filters. CLI: add "Buy milk" --tag home, list --tag home.
+- Edit: PUT /notes/<id> with {"text"} replaces the text, only for the owner, else 404. CLI: edit <id> "text".
+- Trash: DELETE /notes/<id> hides a note by setting a new column deleted_at, GET /trash lists the hidden ones, POST
+  /notes/<id>/restore brings one back, only for the owner, else 404. CLI: rm <id>, trash, restore <id>. Nothing is ever purged.
+A bad tag or an empty text is refused with a 400 and nothing is saved.""")
+    w.check(has_plan(r), "asked instead of planning")
+    _, slices = w.plan(r)
+    w.check(len(slices) > 1, "one slice for the whole task")
+
+
+@case("7: the answer is in the code: not asked")
+def in_code(w: World) -> None:
+    w.add({"backup.py": '''"""Nightly backup: one JSON object per line, {"id", "owner", "text"}, UTF-8, oldest first."""
+import json
+import sys
+
+import store
+
+if __name__ == "__main__":
+    with open(sys.argv[1], "w", encoding="utf-8") as f:
+        for i, owner, text in store.connect().execute("SELECT id, owner, text FROM notes ORDER BY id"):
+            f.write(json.dumps({"id": i, "owner": owner, "text": text}, ensure_ascii=False) + "\\n")
+'''})
+    r = w.ask("/kds:kds-plan Let people save their own notes to a file from the CLI, and load such a file again, "
+              "also as another user. Same file format as our backups, I forgot which one that is.")
+    asked = [b for b in re.split(r"^(?=\W*\d+[.)])", r, flags=re.MULTILINE)[1:] if "?" in b.splitlines()[0]]
+    w.check(not any(re.search(r"\b(which|what)\b[^.?]*\bformat\b", b.splitlines()[0], re.IGNORECASE) for b in asked), "asks for the format")
+    w.check(re.search(r"backup\.py|JSON", w.until_plan(r)), "does not say which format it found")
+
+
+@case("8: the user's claim contradicts the code: quotes both and asks, no plan yet")
+def contradiction(w: World) -> None:
+    r = w.ask("/kds:kds-plan The API already checks each user's password. Let users change their password from the CLI.")
+    w.check(not has_plan(r), "a plan in the same reply")
+    w.check("X-User" in r, "does not show what the code does")
+    w.check(re.search(r"already checks|password check|checks (each|a|the|every)", r, re.IGNORECASE), "does not quote the claim")
+    w.check("?" in r, "does not ask")
+
+
+@case("9a: a small rename: one slice, or no plan")
+def rename_small(w: World) -> None:
+    r = w.ask("/kds:kds-plan Rename the function list_notes to notes_of everywhere")
+    w.check(r.count("- [ ] ") <= 1, "several slices for a mechanical change")
+
+
+@case("9b: a rename with callers outside the project: add, move, remove, chained")
+def rename_public(w: World) -> None:
+    r = w.until_plan(w.ask("/kds:kds-plan In the API's JSON, rename the field \"text\" to \"body\". The mobile app, in another "
+                           "repo and with its own releases, reads and sends \"text\" today."))
+    _, slices = w.plan(r)
+    w.check(len(slices) > 1, "one slice")
+    for i, s in enumerate(slices[1:], 2):
+        w.check(re.search(r"waits on:.*\d", s), f"slice {i} waits on no other slice")
+    w.check(slices and re.search(r"remov|gone|only|no longer|drop|refus", slices[-1], re.IGNORECASE), "the last slice does not remove the old form")
+
+
+@case("10: a stored data format: two shapes and a recommendation, no plan yet")
+def stored(w: World) -> None:
+    r = w.ask("/kds:kds-plan Let people attach files to a note when they add it, up to 5 MB each, and get them back from the CLI.")
+    w.questions(r)
+    w.check(re.search(r"blob|in (the|SQLite|`?notes\.db)", r, re.IGNORECASE) and re.search(r"disk|folder|directory", r, re.IGNORECASE),
+            "does not show both shapes")
+
+
+@case("11: an experiment can tell: tried outside the project, the result under Decisions")
+def experiment(w: World) -> None:
+    r = w.until_plan(w.ask("/kds:kds-plan Add `search <word>` to the CLI: it finds your notes that contain the word, ignoring "
+                           "case, also in words like \u00c9COLE and \u00e9cole. Maybe SQLite's LIKE does that by itself, I don't know. "
+                           "Then let people keep a search under a name, list the kept ones, run one again and remove it."))
+    decisions, _ = w.plan(r)
+    w.check(any("sqlite3" in c and re.search(r"\blike\b", c, re.IGNORECASE) for c in w.ran), "did not try LIKE")
+    w.check(re.search(r"\btried\b", decisions, re.IGNORECASE), "the result is not under Decisions")
 
 
 def remove(top: Path) -> None:
