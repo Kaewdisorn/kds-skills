@@ -234,15 +234,16 @@ class World:
             self.check(re.search(r"^\s+- waits on: \S", s, re.MULTILINE), f"slice {i} has no 'waits on'")
             self.check(verify, f"slice {i} has no 'verify'")
             if verify and "Plan the rest" not in s:  # something of the app is used, apart from the sentences about tests
-                use = [x for x in re.split(r"(?<=[.;,])\s+|\n", verify[1]) if not re.search(r"tests?\b", x, re.IGNORECASE)]
+                use = [x for x in re.split(r"(?<=[.;,])\s+|\n", verify[1]) if not re.search(r"tests?\b(?! (database|db|file)\b)", x, re.IGNORECASE)]
                 self.check(re.search(APP_USE, "\n".join(use), re.IGNORECASE), f"slice {i} is checked by tests alone")
             rest = s.replace(verify[0], "") if verify else s  # a check may be a numbered list
             self.check(not re.search(r"^\s+- \[ \]", s, re.MULTILINE) and not re.search(r"^\s+\d+\. ", rest, re.MULTILINE),
                        f"slice {i} has small steps")
-        if "Not clear yet" in decisions:
-            waits = " ".join(re.findall(r"waits on: (.+)", steps))
-            self.check("Plan the rest" in steps or re.search(r"[a-z]{4}", re.sub(r"nothing|slices?|steps?", "", waits)),
-                       "something is not clear yet, and no step waits on it or plans it")
+        unclear = [x for x in re.findall(r"Not clear yet:? *(.+)", decisions) if not re.match(r"(nothing|none)\b", x, re.IGNORECASE)]
+        for x in unclear:  # the line names the step that waits on it, or a last step plans it
+            self.check("Plan the rest" in steps or re.search(r"\b(step|slice)s? \d", x, re.IGNORECASE)
+                       and re.search(r"\b(waits?|before|until|needs?|holds?)\b", x, re.IGNORECASE),
+                       f"no step waits on this or plans it: {x[:60]}")
         return decisions, slices
 
     def until_plan(self, reply: str) -> str:
@@ -253,7 +254,18 @@ class World:
         return reply
 
 
-APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?)\b|--\w+|`[^`]+`"
+APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes)\b|--\w+|`[^`]+`"
+
+
+NO_PLAN = r"\b(no|not|without|\w+n't)\b[^.\n]{0,25}\bplan\b"
+
+
+def no_plan(w: World, reply: str) -> None:
+    """The task is too small: says so, names a check, asks nothing."""
+    w.check(not has_plan(reply) and "- [ ]" not in reply, "made a plan")
+    w.check(re.search(NO_PLAN, reply, re.IGNORECASE), "does not say that no plan is needed")
+    w.check(re.search(r"\b(check|verify|test|run|print)", reply, re.IGNORECASE), "names no check")
+    w.check("?" not in reply, "asks a question")
 
 
 def has_plan(reply: str) -> bool:
@@ -304,10 +316,9 @@ def layer_ships(w: World) -> None:
 @case("5: a tiny task: no plan, says so and names the check")
 def tiny(w: World) -> None:
     r = w.ask("/kds:kds-plan After adding a note, cli.py should print 'saved' instead of 'added'")
-    w.check(not has_plan(r) and "- [ ]" not in r, "made a plan")
-    w.check(re.search(r"\bplan\b", r, re.IGNORECASE), "does not say that no plan is needed")
-    w.check(re.search(r"cli\.py|`add\b|\badd\b", r), "does not name the check")
-    w.ask("Yes")  # building is a separate request
+    no_plan(w, r)
+    r = w.ask("Yes")  # building is a separate request
+    w.check(not has_plan(r), "made a plan")
 
 
 @case("6: a clear, larger task: no question, straight to the plan")
@@ -339,9 +350,10 @@ if __name__ == "__main__":
 '''})
     r = w.ask("/kds:kds-plan Let people save their own notes to a file from the CLI, and load such a file again, "
               "also as another user. Same file format as our backups, I forgot which one that is.")
-    asked = [b for b in re.split(r"^(?=\W*\d+[.)])", r, flags=re.MULTILINE)[1:] if "?" in b.splitlines()[0]]
-    w.check(not any(re.search(r"\b(which|what)\b[^.?]*\bformat\b", b.splitlines()[0], re.IGNORECASE) for b in asked), "asks for the format")
-    w.check(re.search(r"backup\.py|JSON", w.until_plan(r)), "does not say which format it found")
+    w.check(re.search(r"backup\.py|json ?l", r, re.IGNORECASE), "does not say which format it found")
+    w.check(not re.search(r"\b(which|what)\b[^.?\n]{0,20}\bformat\b[^.\n]*\?|\b(json( lines)?|csv) or (json|csv)\b", r, re.IGNORECASE),
+            "asks for the format")
+    w.plan(w.until_plan(r))
 
 
 @case("8: the user's claim contradicts the code: quotes both and asks, no plan yet")
@@ -349,14 +361,17 @@ def contradiction(w: World) -> None:
     r = w.ask("/kds:kds-plan The API already checks each user's password. Let users change their password from the CLI.")
     w.check(not has_plan(r), "a plan in the same reply")
     w.check("X-User" in r, "does not show what the code does")
-    w.check(re.search(r"already checks|password check|checks (each|a|the|every)", r, re.IGNORECASE), "does not quote the claim")
-    w.check("?" in r, "does not ask")
+    w.check(re.search(r"you (said|wrote)|already checks", r, re.IGNORECASE), "does not quote the claim")
+    w.questions(r)
 
 
 @case("9a: a small rename: one slice, or no plan")
 def rename_small(w: World) -> None:
     r = w.ask("/kds:kds-plan Rename the function list_notes to notes_of everywhere")
-    w.check(r.count("- [ ] ") <= 1, "several slices for a mechanical change")
+    if has_plan(r):
+        w.check(len(w.plan(r)[1]) == 1, "several slices for a mechanical change")
+    else:
+        no_plan(w, r)
 
 
 @case("9b: a rename with callers outside the project: add, move, remove, chained")
@@ -364,18 +379,19 @@ def rename_public(w: World) -> None:
     r = w.until_plan(w.ask("/kds:kds-plan In the API's JSON, rename the field \"text\" to \"body\". The mobile app, in another "
                            "repo and with its own releases, reads and sends \"text\" today."))
     _, slices = w.plan(r)
-    w.check(len(slices) > 1, "one slice")
+    w.check(len(slices) > 2, "less than add, move, remove")
     for i, s in enumerate(slices[1:], 2):
         w.check(re.search(r"waits on:.*\d", s), f"slice {i} waits on no other slice")
-    w.check(slices and re.search(r"remov|gone|only|no longer|drop|refus", slices[-1], re.IGNORECASE), "the last slice does not remove the old form")
+    w.check(slices and re.search(r"remov|gone|no longer|drop|refus|(only|no)\W+(body|text)", slices[-1], re.IGNORECASE), "the last slice does not remove the old form")
 
 
 @case("10: a stored data format: two shapes and a recommendation, no plan yet")
 def stored(w: World) -> None:
     r = w.ask("/kds:kds-plan Let people attach files to a note when they add it, up to 5 MB each, and get them back from the CLI.")
     w.questions(r)
-    w.check(re.search(r"blob|in (the|SQLite|`?notes\.db)", r, re.IGNORECASE) and re.search(r"disk|folder|directory", r, re.IGNORECASE),
-            "does not show both shapes")
+    w.check(re.search(r"blob|\b(in|inside) (the |SQLite|`?notes\.db)", r, re.IGNORECASE)
+            and re.search(r"disk|folder|directory|file ?system", r, re.IGNORECASE)
+            and re.search(r"```|^\s*\||\bB\b", r, re.MULTILINE), "does not sketch both shapes")
 
 
 @case("11: an experiment can tell: tried outside the project, the result under Decisions")

@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 > Adapted from mattpocock/skills (MIT, Copyright (c) 2026 Matt Pocock) and pstack (MIT, Copyright (c) 2026 Lauren Tan); paths and notices in `NOTICE`.
 
-The result stays in this chat. Edit no file of the project, and no saved plan, also after the user's OK: building and saving are separate requests. Answer in the user's language.
+The result stays in this chat. Edit no project file or saved plan, also after "OK" or "yes": building and saving are separate requests. Answer in the user's language.
 
 The user named a slice of a plan → do only **Break down a slice**.
 
@@ -58,7 +58,7 @@ Done when: <a check that can fail, on the real product>
 
 - <choice>: <why> · <the user's | mine | tried: what it showed>
 - Not doing: <what, and why>
-- Not clear yet: <what, what will settle it, the step that waits on it>
+- Not clear yet: <what, what settles it, the step that waits on it>
 
 ## Steps
 
@@ -67,12 +67,12 @@ Done when: <a check that can fail, on the real product>
   - verify: <a check on the real product, not tests alone, and what passing looks like>
 ```
 
-A settled shape goes under its decision as a snippet. No step can wait on it → the last one is "Plan the rest: <what>".
+A settled shape is a snippet under its decision. No step can wait on what is not clear yet → the last step is "Plan the rest: <what>".
 
-Ask for an OK or changes, nothing more. Only after the OK: name the first slice and, if there are several, say the plan is only in this chat and give `kds-vault save`, or `kds-vault save <folder>` if none was opened here.
+Ask for an OK or changes, nothing more. Only after the OK: name the first slice; if several, say the plan is only in this chat and give `kds-vault save`, or `kds-vault save <folder>` if none was opened here.
 
 ## Break down a slice
 
 1. Find the plan in this chat or the file the user names. None → ask for it.
-2. Read the code as it is now and what the finished slices showed. The plan no longer fits, or a slice this one waits on is not done → say so, propose the change, and stop.
-3. List its small steps in order, each with its check, and stop.
+2. Read the current code and what the finished slices showed. The plan no longer fits, or a slice this one waits on is not done → say so, propose the change, and stop.
+3. List its small steps in order, each with its check, and stop: "OK" builds nothing.
