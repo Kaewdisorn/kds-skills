@@ -7,5 +7,5 @@
   "repository": "https://github.com/Kaewdisorn/kds-skills",
   "license": "MIT",
   "keywords": ["agents", "workflow", "state", "skills"],
-  "skills": ["./skills/kds-vault"]
+  "skills": ["./skills/kds-vault", "./skills/kds-plan"]
 }
