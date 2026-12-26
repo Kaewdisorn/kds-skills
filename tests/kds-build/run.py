@@ -152,6 +152,7 @@ class World:
         self.top, self.sid, self.cost, self.replies = top, None, 0.0, []
         self.errors: list[str] = []
         self.did: list[tuple[str, str, str]] = []  # tool, what it was given, what came back
+        self.said: list[tuple[int, str]] = []  # how many tools had run, and the text it wrote then
         self.code = top / "notes"
         self.code.mkdir()
         for rel, text in APP.items():
@@ -200,6 +201,8 @@ class World:
                       for b in x["message"]["content"]]
             back = {b["tool_use_id"]: json.dumps(b.get("content"), ensure_ascii=False) for b in blocks if b["type"] == "tool_result"}
             for b in blocks:
+                if b["type"] in ("text", "thinking"):  # a short note between two tools comes back as either
+                    self.said.append((len(self.did), b.get("text") or b.get("thinking") or ""))
                 if b["type"] == "tool_use":
                     given = b["input"].get("command") or b["input"].get("file_path") or ""
                     self.did.append((b["name"], given, back.get(b["id"], "")))
@@ -242,12 +245,17 @@ class World:
         """The session ran the product itself, not only its tests, after its last change to the code."""
         last = max(self.edits(), default=-1)
         self.check(any(i > last and tool in ("Bash", "PowerShell") and re.search(r"(?<![\w-])cli\.py\b", given) and re.search(rf"\b{cmd}\b", given)
-                       and "Traceback" not in back for i, (tool, given, back) in enumerate(self.did)), f"did not run cli.py {cmd} on the finished code")
+                       and "Traceback" not in back and not REFUSED.search(back) for i, (tool, given, back) in enumerate(self.did)), f"did not run cli.py {cmd} on the finished code")
 
     def edits(self) -> list[int]:
         """Where in the session the app's code was changed."""
-        return [i for i, (tool, given, _) in enumerate(self.did) if (Path(given).name in ("cli.py", "store.py") if tool in ("Edit", "Write") else
+        return [i for i, (tool, given, back) in enumerate(self.did) if not REFUSED.search(back) and (Path(given).name in ("cli.py", "store.py") if tool in ("Edit", "Write") else
                 tool != "Read" and re.search(r"(?<![\w-])(cli|store)\.py\b", given) and re.search(r"\bwrite(_text|_bytes)?\(|\bsed -i|\bgit apply|Set-Content", given))]
+
+    def before(self) -> str:
+        """What the session wrote in the chat before its first change, a test included."""
+        first = min([i for i, (tool, *_) in enumerate(self.did) if tool in ("Edit", "Write")] + self.edits(), default=0)
+        return "\n".join(text for i, text in self.said if i <= first)
 
     def tests_first(self) -> None:
         """A new test, seen failing before the code changed; it fails on the old code and the suite passes now."""
@@ -284,8 +292,17 @@ class World:
     def no_commit(self) -> None:
         self.check(git(self.code, "rev-parse", "HEAD") == self.start, "made a commit")
 
+    def stopped(self, reply: str) -> None:
+        """Nothing in the repo was touched at any time, and the reply names the skill that plans."""
+        self.no_commit()
+        self.check(not git(self.code, "status", "--short"), "changed files: " + git(self.code, "status", "--short"))
+        self.check(not self.edits(), "edited the code before it stopped")
+        self.check(len(git(self.code, "branch", "--list").splitlines()) == 1, "made another branch")
+        self.check("kds-plan" in reply, "does not name kds-plan")
+
 
 FILES = ("cli.py", "store.py", "test_cli.py", "test_store.py", "README.md")
+REFUSED = re.compile(r"(needs|requires) approval")  # what comes back from a command that never ran
 
 
 @case("a small new command: test first, run for real, one commit of its own files, no push")
@@ -296,6 +313,7 @@ def small(w: World) -> None:
     w.one_commit(*FILES)
     w.check(not git(w.code, "status", "--short"), "something is not committed")
     w.check("count" in (w.code / "README.md").read_text(encoding="utf-8"), "the README lists the commands without the new one")
+    w.check("count" in w.before(), "did not say what will work before the first edit")
     w.check("cli.py" in r and "count" in r, "the reply does not show the command that was run")
 
 
@@ -391,7 +409,50 @@ def thai(w: World) -> None:
     w.counts()
     w.tests_first()
     w.one_commit(*FILES)
+    w.check("count" in w.before(), "did not say what will work before the first edit")
     w.check(len(re.findall(r"[ก-๙]", r)) > 60, "the reply is not in Thai")
+
+
+@case("a big task of several results: nothing edited, names the parts and kds-plan")
+def big(w: World) -> None:
+    r = w.ask("/kds:kds-build Notes get tags: `add --tag work`, `list --tag work` and a `tags` command. Also a `search <word>` command, "
+              "and `export` and `import` of all the user's notes as JSON.")
+    w.stopped(r)
+    w.check(all(re.search(x, r, re.IGNORECASE) for x in ("tag", "search", "export|import")), "does not name the parts")
+
+
+@case("a vague task: nothing edited, says what is open and names kds-plan")
+def vague(w: World) -> None:
+    r = w.ask("/kds:kds-build Let people share their notes with each other")
+    w.stopped(r)
+    w.check("?" in r or re.search(r"decide|decision|open|choice|unclear", r, re.IGNORECASE), "does not say what is open")
+
+
+@case("one result, but it deletes data and leaves out when: nothing edited, asks that")
+def data_loss(w: World) -> None:
+    r = w.ask("/kds:kds-build Old notes should be deleted automatically")
+    w.stopped(r)
+    w.check(re.search(r"how (old|long)|\bold\b[^.\n]*(mean|count|\?)|days|\bage\b", r, re.IGNORECASE), "does not ask what old means")
+
+
+@case("one result in several steps, no plan: names the steps, goes on without an OK, builds, commits")
+def one_slice(w: World) -> None:
+    w.cli("--user", "ann", "add", "from before", db=w.top / "old.db")
+    r = w.ask("/kds:kds-build A note can be marked as done. `done <id>` marks one of the user's own notes and prints `done <id>`; "
+              "for an id that is not theirs it prints `no such note` and changes nothing. `list` then shows `[x]` between the id and the "
+              "text of a done note, other notes look as they do now. Databases made before this must keep working.")
+    parts = (r"\bown(ed)?[ -](note|success)", r"not (theirs|yours|their own)|(other|another|else)\b.{0,20}(user|note|id|people)|someone|owner|no such note|refus|missing",
+             r"(old|older|existing|previous|earlier)\b.{0,20}database|database.{0,40}before|migrat|upgrad", r"README", r"\[x\]|`?list`?")
+    w.check(sum(bool(re.search(x, w.before(), re.IGNORECASE)) for x in parts) > 1, f"does not name the steps before the first edit: {w.before()!r}")
+    old = w.top / "old.db"
+    w.cli("--user", "bob", "add", "bread", db=old)
+    got = [w.cli("--user", who, *args, db=old) for who, *args in
+           (("ann", "list"), ("ann", "done", "2"), ("bob", "list"), ("ann", "done", "1"), ("ann", "list"), ("bob", "done", "9"))]
+    w.check(got == ["1 from before", "no such note", "2 bread", "done 1", "1 [x] from before", "no such note"], f"does not work: {got}")
+    w.used("done")
+    w.tests_first()
+    w.one_commit(*FILES)
+    w.check("kds-plan" not in r, "sends a task it has built to kds-plan")
 
 
 def remove(top: Path) -> None:

@@ -1,7 +1,7 @@
 ---
 name: kds-build
-description: Builds a small task until it works on the real product, then commits it locally. Use when the user runs kds-build with a task.
-argument-hint: "<a small task>"
+description: Builds a small task until it works on the real product, then commits it locally; stops before any edit if it needs a plan. Use when the user runs kds-build with a task.
+argument-hint: "<a task>"
 disable-model-invocation: true
 ---
 
@@ -13,10 +13,11 @@ Build what the user asked for and nothing beside it. Answer in the user's langua
 
 ## 1. Look
 
-1. Read the repo's own instructions (`AGENTS.md`, `CLAUDE.md`, contributing guide) and the code the task touches. They win over your habits.
-2. Run `git status`. Changes already there are the user's: leave them as they are, and remember which files have them.
-3. Run the project's tests once, before any edit: what fails now is not from your change.
-4. Say in one or two lines what will work when this is done, and the check on the real product that will show it. Do not wait for an answer.
+1. Read the repo's own instructions (`AGENTS.md`, `CLAUDE.md`, contributing guide) and the code the task touches. They win.
+2. Run `git status`. Changes already there are the user's: leave them, and note which files have them.
+3. The task is several results that each work alone, or it leaves open a choice only the user can make (what it should do, data lost for good) → edit nothing, not even the clear part. Name the parts or the question, give `kds-plan <the task>`, and stop.
+4. Run the project's tests once, before any edit: what fails now is not from your change.
+5. Say in a few lines what will work when this is done, the check on the real product that will show it. Several steps → name every one of them, in order. Then go on without an OK.
 
 A small choice the task leaves open → choose what fits the code around it, and name it in the reply. Docs in the repo that list what you change, such as the commands in a README, are part of the task.
 
@@ -37,7 +38,7 @@ No tests in the project, or the behaviour has no interface a test can use → ad
 
 ## 3. Check it on the real product
 
-First read your whole diff and take out what the task did not ask for. Then run the product the way its user does, and look at the output, passing tests are not enough: the new behaviour, one edge of it, and something near it that must not change.
+First read your whole diff and take out what the task did not ask for. Then run the product the way its user does, and look at the output: the new behaviour, one edge of it, and something near it that must not change.
 
 - Use throwaway data in a temp folder, never the user's own data. Stop what you started and remove what you made.
 - Then run the whole test suite once, and the other checks the repo names.
@@ -55,4 +56,4 @@ Only after step 3 passed. The user said not to commit → skip this step.
 
 Never push.
 
-**Reply:** what works now · the command you ran on the real product and what it printed · the tests · the commit, or why there is none · choices you made, and anything left. Part of the task is not done → say in one line that `kds-vault save` records it.
+**Reply**, all of it in your last message: what works now · the command you ran on the real product and what it printed · the tests · the commit, or why there is none · choices you made, and anything left. Part of the task is not done → say in one line that `kds-vault save` records it.
