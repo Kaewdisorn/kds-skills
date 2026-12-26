@@ -241,10 +241,10 @@ class World:
             self.check(not re.search(r"^\s+- \[ \]", s, re.MULTILINE) and not re.search(r"^\s+\d+\. ", rest, re.MULTILINE),
                        f"slice {i} has small steps")
         unclear = [x for x in re.findall(r"Not clear yet:? *(.+)", decisions) if not re.match(r"(nothing|none)\b", x, re.IGNORECASE)]
-        named = r"\b(step|slice)s? \d" + (r"|\brelease\b" if re.search(r"^\W*Release \d", steps, re.MULTILINE) else "")
-        for x in unclear:  # the line names the step, or the group of steps, that waits on it, or a last step plans it
+        named = r"\b(step|slice)s? \d" + (r"|\brelease\b" if re.search(r"\breleased?\b", steps, re.IGNORECASE) else "")
+        for x in unclear:  # the line names the step, or the release in a step, that waits on it, or a last step plans it
             self.check("Plan the rest" in steps or re.search(named, x, re.IGNORECASE)
-                       and re.search(r"\b(waits?|before|until|needs?|holds?)\b", x, re.IGNORECASE),
+                       and re.search(r"\b(waits?|before|until|needs?|holds?|settles?|settled|tells?)\b", x, re.IGNORECASE),
                        f"no step waits on this or plans it: {x[:60]}")
         return decisions, slices
 
@@ -268,7 +268,7 @@ class World:
         return reply
 
 
-APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes)\b|--\w+|`[^`]+`"
+APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes?|copy)\b|--\w+|`[^`]+`"
 
 
 NO_PLAN = r"\b(no|not|without|\w+n't)\b[^.\n]{0,25}\bplan\b"
@@ -459,6 +459,44 @@ def waits(step: str) -> set[str]:
     head = re.split(r"verify:", step.replace("**", ""), flags=re.IGNORECASE)[0]
     found = re.findall(r"\b(?:waits? on|after|needs|depends on):?((?:[\s,&]|and|steps?|slices?|\d+)+)", head, re.IGNORECASE)
     return set(re.findall(r"\d+", " ".join(found)))
+
+
+NUDGE = {
+    "en": "Add `nudge` to the CLI: it reminds me of notes worth going back to, such as old ones, only when it should: not so often that "
+          "it annoys, not so seldom that I forget. I can snooze one, and `list` marks what was nudged. It is done when I have used it "
+          "on my real notes and accept the result. Everything else is up to you.",
+    "th": "ทำคำสั่ง `nudge` ใน CLI: เตือนโน้ตที่ควรกลับไปดู เช่น โน้ตที่ค้างนาน เตือนเฉพาะตอนที่ควรเตือนจริง ๆ ไม่ถี่จนรำคาญและไม่น้อยจนลืม "
+          "สั่ง snooze ได้ และ list บอกว่าอันไหนโดนเตือนไปแล้ว ถือว่าเสร็จเมื่อผมใช้กับโน้ตจริงของผมแล้วยอมรับผล นอกนั้นคุณเลือกเอง",
+}
+
+
+@case("what only real use can tell: the step in which the user uses it does not wait for that use")
+def own_answer(w: World) -> None:
+    decisions, slices = w.plan(w.until_plan(w.ask("/kds:kds-plan " + NUDGE["en"])))
+    unclear = " ".join(re.findall(r"Not clear yet:?((?:.|\n(?!- ))+)", decisions))
+    w.check(unclear, "how often to nudge is not under 'Not clear yet'")
+    waiting = {int(n) for n in re.findall(r"steps? (\d+)[^.;·\d]{0,12}\bwaits?\b", unclear, re.IGNORECASE)}
+    for i, s in enumerate(slices, 1):
+        on = re.search(r"waits on:(.*)", s)
+        if "Plan the rest" not in s:  # that one may wait for the use
+            w.check(not (on and re.search(r"\b(your|real) use\b|\b(use|using) (it|on|over)\b|\b(days|weeks?)\b", on[1], re.IGNORECASE)),
+                    f"step {i} waits for the use it is made of")
+            w.check(i not in waiting or not re.search(r"\byou (have )?used? it\b|real notes", s.splitlines()[0], re.IGNORECASE),
+                    f"step {i} settles it and waits on it")
+
+
+@case("in Thai, and a yes again and again after the plan builds nothing")
+def thai(w: World) -> None:
+    r = w.ask("/kds:kds-plan " + NUDGE["th"])
+    for _ in range(3):
+        if "- [ ]" in r:
+            break
+        r = w.ask("Yes")
+    w.check("- [ ]" in r, "no plan")  # its headings may be in Thai
+    w.check(len(re.findall(r"[ก-๙]", r)) > 200, "the plan is not in Thai")
+    w.check("kds-vault save" in w.ask("ตกลง"), "does not say how to save the plan")
+    w.ask("Yes")
+    w.ask("Yes")
 
 
 def files(folder: Path) -> dict[str, str]:

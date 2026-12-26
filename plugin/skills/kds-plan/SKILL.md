@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 > Adapted from mattpocock/skills (MIT, Copyright (c) 2026 Matt Pocock) and pstack (MIT, Copyright (c) 2026 Lauren Tan); paths and notices in `NOTICE`.
 
-The result stays in this chat. Edit no project file or saved plan, also after "OK" or "yes": building and saving are separate requests. Answer in the user's language.
+The result stays in this chat. Edit no project file or saved plan. No "OK" or "yes" changes that, not a second, not one to your own offer: building and saving need their own request. Answer in the user's language.
 
 The user named a slice of a plan → do only **Break down a slice**.
 
@@ -19,19 +19,19 @@ Read the code, docs and history the task touches: facts are yours to find. Done 
 
 ## 2. Is a plan needed?
 
-One result, done and checked in one go, no decision open for the user → say so in a line, name the check, and stop. A "yes" then builds nothing.
+One result, done and checked in one go, no decision open for the user → say so, name the check, stop. A "yes" then builds nothing.
 
 ## 3. Check the goal
 
-Say in a line what the user wants and why. A word that could mean two things, or a claim the code contradicts (quote both), is a question for step 4. None → go on.
+Say what the user wants and why. A word that could mean two things, or a claim the code contradicts (quote both), is a question for step 4.
 
 ## 4. Settle the decisions
 
-Take the first line that fits each decision:
+The first line that fits decides:
 
 1. **Only an earlier slice or real use can tell** → **Not clear yet**, not a question.
-2. **An experiment can tell how it behaves** → try it in a temporary folder outside the project. Cannot run there → say so, and go down the list.
-3. **Hard to undo, or several slices rest on it** (stored data, a public interface) → sketch two different shapes, compare who owns the state and how little callers must know, recommend one, ask.
+2. **An experiment can tell how it behaves** → try it in a temporary folder outside the project. Cannot run → say so, go down the list.
+3. **Hard to undo, or several slices rest on it** (stored data, a public interface) → sketch two shapes, compare who owns the state and how little callers must know, recommend one, ask.
 4. **Only the user can know, and it changes the plan** (scope, behaviour, taste, risk) → ask.
 5. **Anything else** → choose, and list it for the user to correct.
 
@@ -58,7 +58,7 @@ Done when: <a check that can fail, on the real product>
 
 - <choice>: <why> · <the user's | mine | tried: what it showed>
 - Not doing: <what, and why>
-- Not clear yet: <what, what settles it, the step that waits on it>
+- Not clear yet: <what, what settles it, any later step that waits on it>
 
 ## Steps
 
@@ -67,12 +67,12 @@ Done when: <a check that can fail, on the real product>
   - verify: <a check on the real product, not tests alone, and what passing looks like>
 ```
 
-A settled shape is a snippet under its decision. No step can wait on what is not clear yet → the last step is "Plan the rest: <what>".
+A settled shape is a snippet under its decision. A step never waits on what it settles. What follows is not clear yet → the last step is "Plan the rest: <what>".
 
 Ask for an OK or changes, nothing more. Only after the OK: name the first slice; if several, say the plan is only in this chat and give `kds-vault save`, or `kds-vault save <folder>` if none was opened here.
 
 ## Break down a slice
 
 1. Find the plan in this chat or the file the user names. None → ask for it.
-2. Read the current code and what the finished slices showed. The plan no longer fits, or a slice this one waits on is not done → say so, propose the change, and stop.
+2. Read the code and what the finished slices showed. The plan no longer fits, or a slice this one waits on is not done → say so, propose the change, stop.
 3. List its small steps in order, each with its check, and stop: "OK" builds nothing.
