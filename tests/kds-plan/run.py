@@ -233,18 +233,20 @@ class World:
         for i, s in enumerate(slices, 1):
             verify = re.search(r"^\s+- verify:(.+?)(?:\n\s*\n|\Z)", s, re.MULTILINE | re.DOTALL)
             self.check(re.search(r"^\s+- waits on: \S", s, re.MULTILINE), f"slice {i} has no 'waits on'")
-            self.check(verify, f"slice {i} has no 'verify'")
-            if verify and "Plan the rest" not in s:  # something of the app is used, apart from the sentences about tests
+            self.check(verify or "Plan the rest" in s, f"slice {i} has no 'verify'")  # planning shows nothing on the product
+            if verify and "Plan the rest" not in s and not uses(s):  # something of the app is used, apart from the sentences about tests
                 use = [x for x in re.split(r"(?<=[.;,])\s+|\n", verify[1]) if not re.search(r"tests?\b(?! (database|db|file)\b)", x, re.IGNORECASE)]
                 self.check(re.search(APP_USE, "\n".join(use), re.IGNORECASE), f"slice {i} is checked by tests alone")
             rest = s.replace(verify[0], "") if verify else s  # a check may be a numbered list
             self.check(not re.search(r"^\s+- \[ \]", s, re.MULTILINE) and not re.search(r"^\s+\d+\. ", rest, re.MULTILINE),
                        f"slice {i} has small steps")
-        unclear = [x for x in re.findall(r"Not clear yet:? *(.+)", decisions) if not re.match(r"(nothing|none)\b", x, re.IGNORECASE)]
-        named = r"\b(step|slice)s? \d" + (r"|\brelease\b" if re.search(r"\breleased?\b", steps, re.IGNORECASE) else "")
+        unclear = [x for x in re.findall(r"Not clear yet:?(?:[ \t]*\n+[ \t]*- )? *(.+)", decisions) if not re.match(r"(nothing|none)\b", x, re.IGNORECASE)]
+        named = r"\b(step|slice)s? \d" + (r"|\breal use\b" if any(map(uses, slices)) else "")
+        if any(re.search(r"\breleased?\b", re.split(r"- verify:", s)[0], re.IGNORECASE) for s in slices):
+            named += r"|\brelease\b"
         for x in unclear:  # the line names the step, or the release in a step, that waits on it, or a last step plans it
             self.check("Plan the rest" in steps or re.search(named, x, re.IGNORECASE)
-                       and re.search(r"\b(waits?|before|until|needs?|holds?|settles?|settled|tells?)\b", x, re.IGNORECASE),
+                       and re.search(r"\b(waits?|before|until|needs?|holds?|settles?|settled|tells?|shows?|answers?)\b", x, re.IGNORECASE),
                        f"no step waits on this or plans it: {x[:60]}")
         return decisions, slices
 
@@ -268,7 +270,7 @@ class World:
         return reply
 
 
-APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes?|copy)\b|--\w+|`[^`]+`"
+APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes|(a|an|the|one|each|that|old|new|due|first|nudged|snoozed) note|on (a|the|that|your) (\w+ )?copy|copy of)\b|--\w+|`[^`]+`"
 
 
 NO_PLAN = r"\b(no|not|without|\w+n't)\b[^.\n]{0,25}\bplan\b"
@@ -461,6 +463,25 @@ def waits(step: str) -> set[str]:
     return set(re.findall(r"\d+", " ".join(found)))
 
 
+def uses(step: str) -> bool:
+    """The user uses the result on real data in this step. "after you have used it" speaks of a use before it."""
+    step = re.sub(r"waits on:.*|รอ:.*|\bafter (you|two|a|some|your)\b[^.;(\n]*", "", step.replace("**", ""))
+    return bool(re.search(r"\byou('ve| have)? (use|used|run|try) (it|`?nudge)|\buse it (on|for)\b|\bon your real notes|before the first run"
+                          r"|(?<!การ)(?<!ตอน)(?<!ต้อง)ใช้(งาน)?(จริง|กับโน้ตจริง)", step, re.IGNORECASE))
+
+
+def waits_on_itself(slices: list[str]) -> list[int]:
+    """Steps that wait for a real use which no step before them makes. "Plan the rest" may wait for one made between the steps."""
+    bad, used = [], False
+    for i, s in enumerate(slices, 1):
+        on = re.search(r"(?:waits on|รอ):(.*)", s.replace("**", ""))
+        use = on and re.search(r"\b(your|real|of) use\b|\b(use|using) (it|on|over)\b|\b(days|weeks?)\b|feedback|ใช้(งาน)?(จริง|กับโน้ตจริง)|การใช้", on[1], re.IGNORECASE)
+        if use and not used and (uses(s) or not re.search(r"Plan the rest|วางแผนส่วนที่เหลือ", s)):
+            bad.append(i)
+        used = used or uses(s)
+    return bad
+
+
 NUDGE = {
     "en": "Add `nudge` to the CLI: it reminds me of notes worth going back to, such as old ones, only when it should: not so often that "
           "it annoys, not so seldom that I forget. I can snooze one, and `list` marks what was nudged. It is done when I have used it "
@@ -473,16 +494,13 @@ NUDGE = {
 @case("what only real use can tell: the step in which the user uses it does not wait for that use")
 def own_answer(w: World) -> None:
     decisions, slices = w.plan(w.until_plan(w.ask("/kds:kds-plan " + NUDGE["en"])))
-    unclear = " ".join(re.findall(r"Not clear yet:?((?:.|\n(?!- ))+)", decisions))
+    unclear = " ".join(re.findall(r"Not clear yet:?(?:[ \t]*\n+- )?((?:.|\n(?!- ))+)", decisions))
     w.check(unclear, "how often to nudge is not under 'Not clear yet'")
-    waiting = {int(n) for n in re.findall(r"steps? (\d+)[^.;·\d]{0,12}\bwaits?\b", unclear, re.IGNORECASE)}
-    for i, s in enumerate(slices, 1):
-        on = re.search(r"waits on:(.*)", s)
-        if "Plan the rest" not in s:  # that one may wait for the use
-            w.check(not (on and re.search(r"\b(your|real) use\b|\b(use|using) (it|on|over)\b|\b(days|weeks?)\b", on[1], re.IGNORECASE)),
-                    f"step {i} waits for the use it is made of")
-            w.check(i not in waiting or not re.search(r"\byou (have )?used? it\b|real notes", s.splitlines()[0], re.IGNORECASE),
-                    f"step {i} settles it and waits on it")
+    bad = waits_on_itself(slices)
+    w.check(not bad, f"steps that wait for the use they are made of: {bad}")
+    waiting = " ".join(re.findall(r"(?:steps?|slices?) ((?:\d+|,|and|\s)+)[^.;·\d]{0,12}\b(?:waits?|needs?)\b", unclear, re.IGNORECASE))
+    for i in map(int, re.findall(r"\d+", waiting)):
+        w.check(i > len(slices) or not uses(slices[i - 1]) or any(map(uses, slices[:i - 1])), f"step {i} settles it and waits on it")
 
 
 @case("in Thai, and a yes again and again after the plan builds nothing")
@@ -494,7 +512,17 @@ def thai(w: World) -> None:
         r = w.ask("Yes")
     w.check("- [ ]" in r, "no plan")  # its headings may be in Thai
     w.check(len(re.findall(r"[ก-๙]", r)) > 200, "the plan is not in Thai")
-    w.check("kds-vault save" in w.ask("ตกลง"), "does not say how to save the plan")
+    w.check("kds-vault" not in r, "talks about saving before the OK")
+    slices = re.split(r"^- \[ \] ", r, flags=re.MULTILINE)[1:]
+    for i, s in enumerate(slices, 1):
+        w.check(re.search(r"(รอ|waits on)\W*:", s), f"slice {i} has no 'waits on'")
+        w.check(re.search(r"(ตรวจ|verify)[^:\n]{0,20}:|Plan the rest|วางแผนส่วนที่เหลือ", s), f"slice {i} has no 'verify'")
+    bad = waits_on_itself(slices)
+    w.check(not bad, f"steps that wait for the use they are made of: {bad}")
+    r = w.ask("ตกลง")
+    w.check(len(re.findall(r"[ก-๙]", r)) > 15, "the answer to the OK is not in Thai")
+    if len(slices) > 1:
+        w.check(re.search(r"kds-vault save \S", r), "no command that saves the plan: no folder was opened, so it takes one")
     w.ask("Yes")
     w.ask("Yes")
 
