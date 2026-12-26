@@ -15,7 +15,8 @@ Build what the user asked for and nothing beside it. Answer in the user's langua
 
 1. Read the repo's own instructions (`AGENTS.md`, `CLAUDE.md`, contributing guide) and the code the task touches. They win over your habits.
 2. Run `git status`. Changes already there are the user's: leave them as they are, and remember which files have them.
-3. Say in one or two lines what will work when this is done, and the check on the real product that will show it. Do not wait for an answer.
+3. Run the project's tests once, before any edit: what fails now is not from your change.
+4. Say in one or two lines what will work when this is done, and the check on the real product that will show it. Do not wait for an answer.
 
 A small choice the task leaves open → choose what fits the code around it, and name it in the reply. Docs in the repo that list what you change, such as the commands in a README, are part of the task.
 
@@ -32,26 +33,25 @@ The project has tests, and the behaviour shows through a public interface (a com
 - Fake only what is outside the project: the network, the clock.
 - Never weaken a test to make it pass. The task changes what a test expects → change that test, and say so.
 
-No tests in the project, or none can reach the behaviour → add no test setup. Step 3 is the check: say so in the reply.
+No tests in the project, or the behaviour has no interface a test can use → add no test setup. Step 3 is the check: say so in the reply.
 
 ## 3. Check it on the real product
 
-Passing tests are not enough. Run the product the way its user does, and look at the output: the new behaviour, one edge of it, and something near it that must not change.
+First read your whole diff and take out what the task did not ask for. Then run the product the way its user does, and look at the output, passing tests are not enough: the new behaviour, one edge of it, and something near it that must not change.
 
 - Use throwaway data in a temp folder, never the user's own data. Stop what you started and remove what you made.
 - Then run the whole test suite once, and the other checks the repo names.
-- Something fails → fix the cause and run it again. It failed before your change too → leave it, and say so.
+- Something fails → fix the cause and run it again. It failed in step 1 too → leave it, say so, and go on.
 - It cannot be run here → say "not tested" and why, and do not commit.
 
 ## 4. Commit
 
 Only after step 3 passed. The user said not to commit → skip this step.
 
-1. Read your whole diff. Take out what the task did not ask for.
+1. A file you changed also holds the user's own changes → do not commit, and say why: git would take their lines too.
 2. Commit on the current branch, by the repo's rules for messages. The rules name none → write it like the last commits. No attribution line unless the repo asks for one.
 3. Name your files in the commit: `git commit -m "<message>" -- <files>`, after `git add` of the new ones. Something the user had staged stays staged, and out of your commit.
-4. A file holds the user's changes too → commit only your lines. They cannot be told apart → do not commit, and say why.
-5. A hook refuses → fix what it names if it is in your change, else stop and say so. Never skip a hook.
+4. A hook refuses → fix what it names if it is in your change, and do step 3 again. Else stop and say so. Never skip a hook.
 
 Never push.
 
