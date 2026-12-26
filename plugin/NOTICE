@@ -11,6 +11,8 @@ Adapted in:
   skills/in-your-own-words/SKILL.md, skills/architect/SKILL.md, and
   multi-phase-plan.md, prototype.md and refactoring.md in
   skills/poteto-mode/playbooks/)
+- skills/kds-build/SKILL.md (from skills/tdd/SKILL.md, and
+  skills/poteto-mode/playbooks/feature.md)
 --------------------------------------------------------------------------------
 
 MIT License
@@ -41,6 +43,8 @@ Adapted in:
 - skills/kds-plan/SKILL.md (from skills/productivity/grilling/SKILL.md, and
   to-tickets/SKILL.md, wayfinder/SKILL.md and domain-modeling/SKILL.md in
   skills/engineering/)
+- skills/kds-build/SKILL.md (from implement/SKILL.md, tdd/SKILL.md,
+  tdd/tests.md and tdd/mocking.md in skills/engineering/)
 --------------------------------------------------------------------------------
 
 MIT License
