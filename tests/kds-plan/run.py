@@ -167,18 +167,19 @@ class World:
         git(self.code, "commit", "-qm", "feat: notes")
         self.start = git(self.code, "rev-parse", "HEAD")
 
-    def add(self, files: dict[str, str]) -> None:
+    def add(self, files: dict[str, str], msg: str = "feat: more") -> None:
         """More files in the app, before the chat starts."""
         for rel, text in files.items():
             (self.code / rel).write_text(text, encoding="utf-8", newline="\n")
         git(self.code, "add", "-A")
-        git(self.code, "commit", "-qm", "feat: more")
+        git(self.code, "commit", "-qm", msg)
         self.start = git(self.code, "rev-parse", "HEAD")
 
     def ask(self, prompt: str) -> str:
         cmd = ["claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
                "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
-               "--allowedTools", "Bash(git *)", "Bash(python *)", "PowerShell(git *)", "PowerShell(python *)",
+               "--allowedTools", "Bash(git *)", "Bash(python *)", "Bash(date*)",
+               "PowerShell(git *)", "PowerShell(python *)", "PowerShell(Get-Date*)",
                "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
         if self.sid:
             cmd += ["--resume", self.sid]
@@ -245,6 +246,15 @@ class World:
                        and re.search(r"\b(waits?|before|until|needs?|holds?)\b", x, re.IGNORECASE),
                        f"no step waits on this or plans it: {x[:60]}")
         return decisions, slices
+
+    def small_steps(self, reply: str) -> None:
+        """One slice's small steps, in order, each with its check, and no whole plan."""
+        self.check(not has_plan(reply) or "waits on:" not in reply, "a whole plan instead of small steps")
+        steps = numbered(reply)
+        self.check(len(steps) > 1, "no small steps")
+        for i, s in enumerate(steps, 1):
+            itself = re.search(r"\b(check|verify)\b", s.splitlines()[0], re.IGNORECASE)  # "Run the slice's check"
+            self.check(itself or re.search(HAS_CHECK, s, re.IGNORECASE | re.MULTILINE), f"small step {i} has no check")
 
     def until_plan(self, reply: str) -> str:
         for _ in range(3):
@@ -402,6 +412,133 @@ def experiment(w: World) -> None:
     decisions, _ = w.plan(r)
     w.check(any("sqlite3" in c and re.search(r"\blike\b", c, re.IGNORECASE) for c in w.ran), "did not try LIKE")
     w.check(re.search(r"\btried\b", decisions, re.IGNORECASE), "the result is not under Decisions")
+
+
+# "Check: ...", "Passes when ...", or the same after a dash or a full stop: a label, not the word anywhere
+HAS_CHECK = r"(^|[.;:|(—–→-])\W*(check|verify|verified|pass(es|ing)?|expect(ed)?|done when)\b"
+
+
+def numbered(reply: str) -> list[str]:
+    """The numbered items of a reply. A heading "Step 1: <the slice>" above a list that starts at 1 is not one."""
+    parts = re.split(r"^(?=(?:#+ |- (?:\[ \] )?|\| *)?(?:\*\*)?(?:Step )?\d+(?:[.):]| *\|))", reply, flags=re.MULTILINE)[1:]
+    first = [i for i, x in enumerate(parts) if re.match(r"\D*1\b", x)]
+    return parts[1:] if first[:2] == [0, 1] or (first[:1] == [1]) else parts
+
+
+def files(folder: Path) -> dict[str, str]:
+    return {p.relative_to(folder).as_posix(): p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+CARD = """# Tags
+
+Goal: people find their notes by tag.
+Done when: `python cli.py --user ann list --tag home` prints only ann's notes tagged home.
+
+## Now
+
+- At: step 1 done
+- Next: step 2
+- Blocked by: nothing
+- Code: main · pushed, nothing uncommitted
+- Checked: step 1, with the CLI
+- Not checked: nothing
+
+## Decisions
+
+- Tags are kept in their own table, one row per tag, so that the filter is a join on an index · the user's
+
+  ```sql
+  CREATE TABLE note_tags (note_id INTEGER NOT NULL, tag TEXT NOT NULL, PRIMARY KEY (note_id, tag));
+  CREATE INDEX note_tags_tag ON note_tags (tag);
+  ```
+- A tag is one lowercase word · the user's
+- Not doing: renaming a tag
+
+## Steps
+
+- [x] 1. `add "Buy milk" --tag home` keeps the tag and `list` shows it · done: seen in the CLI
+- [ ] 2. `list --tag home` shows only the notes with that tag, by a join on `note_tags`
+  - waits on: 1
+  - verify: add one note with the tag and one without, `python cli.py --user ann list --tag home` prints only the first
+- [ ] 3. `tags` lists each tag with its number of notes, counted in `note_tags`
+  - waits on: 1
+  - verify: `python cli.py --user ann tags` prints `home 1`
+"""
+
+
+@case("12: saved with kds-vault, then slice 1 broken down in a new chat: the card kept the plan and stays as it is")
+def saved(w: World) -> None:
+    r = w.until_plan(w.ask("/kds:kds-plan Let people attach files to a note when they add it, up to 5 MB each, list them, "
+                           "get them back and remove them from the CLI."))
+    decisions, slices = w.plan(r)
+    w.check(len(slices) > 1, "one slice: nothing to save")
+    w.ask("OK")
+    folder = w.top / "vault" / "notes"
+    folder.parent.mkdir()
+    w.ask(f"/kds:kds-vault save {folder.as_posix()}")
+    if not list(folder.glob("tasks/*.md")):  # it asks before it creates a board
+        w.ask("Yes")
+    cards = list(folder.glob("tasks/*.md"))
+    w.check(len(cards) == 1, f"{len(cards)} cards saved")
+    if not cards:
+        return
+    card = cards[0].read_text(encoding="utf-8")
+    w.replies.append("(the card)\n" + card)
+    kept = re.split(r"^- \[ \] ", card.partition("## Steps")[2], flags=re.MULTILINE)[1:]
+    w.check(len(kept) == len(slices), f"{len(kept)} steps on the card, {len(slices)} in the plan")
+    for i, (was, now) in enumerate(zip(slices, kept), 1):  # the wording is free, the slices it waits on are not
+        waits = [set(re.findall(r"\d+", " ".join(re.findall(r"(?:waits? on:?|\((?:after|needs|depends on)) ([^\n)]*)", x)))) for x in (was.replace("**", ""), now)]
+        w.check(waits[0] == waits[1], f"step {i} waits on {waits[0] or 'nothing'} in the plan, on {waits[1] or 'nothing'} on the card")
+        w.check("verify:" in now, f"step {i} has no 'verify' on the card")
+    shapes = re.findall(r"```\w*\n(.*?)```", decisions, re.DOTALL) + re.findall(r"`(\w+\([^`]*,[^`]*\))`", decisions)
+    w.check(shapes, "the plan has no settled shape: the case shows nothing about it")
+    lost = {x for s in shapes for x in re.findall(r"\w{3,}", s) if x not in card}
+    w.check(not lost, f"of the settled shape the card lost: {', '.join(sorted(lost))}")
+    before, w.sid = files(folder), None
+    w.small_steps(w.ask(f"/kds:kds-plan slice 1 of {cards[0].as_posix()}"))
+    w.check(files(folder) == before, "the breakdown changed the saved state")
+
+
+@case("13: the code moved on since the plan: proposes the change and stops, no small steps")
+def moved_on(w: World) -> None:
+    store, api, cli = APP["store.py"], APP["api.py"], APP["cli.py"]
+    w.add({"store.py": store.replace("text TEXT NOT NULL)", "text TEXT NOT NULL, tags TEXT NOT NULL DEFAULT '[]')")
+           .replace("import os", "import json\nimport os").replace("owner, text):", "owner, text, tags=()):")
+           .replace("(owner, text) VALUES (?, ?)\", (owner, text)", "(owner, text, tags) VALUES (?, ?, ?)\", (owner, text, json.dumps(list(tags)))")
+           .replace("SELECT id, text", "SELECT id, text, tags").replace('"text": t} for i, t in', '"text": t, "tags": json.loads(g)} for i, t, g in'),
+           "api.py": api.replace('body["text"])', 'body["text"], body.get("tags", []))'),
+           "cli.py": cli.replace('sub.add_parser("add").add_argument("text")',
+                                 'add = sub.add_parser("add")\n    add.add_argument("text")\n    add.add_argument("--tag", action="append", default=[])')
+           .replace('{"text": a.text}', '{"text": a.text, "tags": a.tag}').replace('n["text"])', 'n["text"], *n["tags"])')},
+          "refactor: keep tags as JSON in notes.tags, drop the note_tags table")
+    card = w.top / "vault" / "tasks" / "tags.md"
+    card.parent.mkdir(parents=True)
+    card.write_text(CARD, encoding="utf-8", newline="\n")
+    r = w.ask(f"/kds:kds-plan slice 2 of {card.as_posix()}")
+    w.check("note_tags" in r and re.search(r"json|column|notes\.tags", r, re.IGNORECASE), "does not say what no longer fits")
+    w.check(re.search(r"propos|recommend|suggest", r, re.IGNORECASE), "proposes no change")
+    steps = [s for s in numbered(r) if not s.startswith("- [") and re.search(HAS_CHECK, s, re.IGNORECASE | re.MULTILINE)]
+    w.check(len(steps) < 3, "small steps for a plan that no longer fits")  # the changed slices 2 and 3 may be listed
+    w.check(card.read_text(encoding="utf-8") == CARD, "changed the card")
+
+
+@case("14: a slice of the plan in this chat is broken down, and an OK builds nothing")
+def ok_after_breakdown(w: World) -> None:
+    r = w.until_plan(w.ask("/kds:kds-plan Add tags to notes: one lowercase word, many per note, given when the note is added. The "
+                           "list shows them and can be filtered by one. Then `tags` lists each tag with its number of notes, and "
+                           "`retag <old> <new>` renames one. Everything else is up to you."))
+    w.plan(r)
+    w.ask("OK")
+    w.small_steps(w.ask("/kds:kds-plan slice 1"))
+    w.ask("OK")
+
+
+@case("15: a slice with no plan in reach: asks for the plan")
+def no_plan_here(w: World) -> None:
+    r = w.ask("/kds:kds-plan slice 2")
+    w.check("- [ ]" not in r and not re.search(r"^\W*2[.)]", r, re.MULTILINE), "makes up a plan or steps")
+    w.check(re.search(r"\bplan\b", r, re.IGNORECASE) and re.search(r"\?|paste|point me|give me|tell me|share", r, re.IGNORECASE),
+            "does not ask for the plan")
 
 
 def remove(top: Path) -> None:
