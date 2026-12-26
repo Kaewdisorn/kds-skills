@@ -240,7 +240,7 @@ class World:
             rest = s.replace(verify[0], "") if verify else s  # a check may be a numbered list
             self.check(not re.search(r"^\s+- \[ \]", s, re.MULTILINE) and not re.search(r"^\s+\d+\. ", rest, re.MULTILINE),
                        f"slice {i} has small steps")
-        unclear = [x for x in re.findall(r"Not clear yet:?(?:[ \t]*\n+[ \t]*- )? *(.+)", decisions) if not re.match(r"(nothing|none)\b", x, re.IGNORECASE)]
+        unclear = [x for x in unclear_points(decisions) if not re.match(r"(nothing|none)\b", x, re.IGNORECASE)]
         named = r"\b(step|slice)s? \d" + (r"|\breal use\b" if any(map(uses, slices)) else "")
         if any(re.search(r"\breleased?\b", re.split(r"- verify:", s)[0], re.IGNORECASE) for s in slices):
             named += r"|\brelease\b"
@@ -270,7 +270,7 @@ class World:
         return reply
 
 
-APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes|(a|an|the|one|each|that|old|new|due|first|nudged|snoozed) note|on (a|the|that|your) (\w+ )?copy|copy of)\b|--\w+|`[^`]+`"
+APP_USE = r"\b(cli|api|server|curl|NOTES_DB|shows?|prints?|sees?|lists?|returns?|files?|notes|(?:(?:a|an|the|one|each|that|\w+'s)(?: \w+)?|old|new|due|first|nudged|snoozed) note|on (a|the|that|your) (\w+ )?copy|copy of)\b|--\w+|`[^`]+`"
 
 
 NO_PLAN = r"\b(no|not|without|\w+n't)\b[^.\n]{0,25}\bplan\b"
@@ -444,6 +444,19 @@ def numbered(reply: str) -> list[str]:
     return max(lists(reply), key=len)
 
 
+def unclear_points(decisions: str) -> list[str]:
+    """Each point under "Not clear yet": on its line, in a list below it, or in a list below a heading."""
+    points = []
+    for m in re.finditer(r"^(.*)Not clear yet:?[ \t]*(.*)\n?", decisions + "\n", re.MULTILINE):
+        if m[2]:
+            points.append(m[2])
+            continue
+        deeper = r"" if m[1].startswith("#") or not m[1].strip() else r"[ \t]+"
+        below = re.match(rf"(?:[ \t]*\n|{deeper}[ \t]*\S.*\n)*", re.split(r"^#", decisions[m.end():] + "\n", maxsplit=1, flags=re.MULTILINE)[0])
+        points += re.findall(r"^[ \t]*- (.+)", below[0], re.MULTILINE)
+    return points
+
+
 def shape(text: str) -> set[str]:
     """The names in a plan's settled shapes: tables with their columns, and HTTP routes."""
     names = set()
@@ -465,17 +478,18 @@ def waits(step: str) -> set[str]:
 
 def uses(step: str) -> bool:
     """The user uses the result on real data in this step. "after you have used it" speaks of a use before it."""
-    step = re.sub(r"waits on:.*|รอ:.*|\bafter (you|two|a|some|your)\b[^.;(\n]*", "", step.replace("**", ""))
-    return bool(re.search(r"\byou('ve| have)? (use|used|run|try) (it|`?nudge)|\buse it (on|for)\b|\bon your real notes|before the first run"
-                          r"|(?<!การ)(?<!ตอน)(?<!ต้อง)ใช้(งาน)?(จริง|กับโน้ตจริง)", step, re.IGNORECASE))
+    step = re.sub(r"waits on:.*|รอ:.*|\bafter (you|two|a|some|your)\b[^.,;(\n]*", "", step.replace("**", ""), flags=re.IGNORECASE)
+    return bool(re.search(r"\byou('ve| have)? (use|used|try) (it|`?nudge)|\buse it (on|for)\b|\bon ((your|their) (own|real)|real) notes\b"
+                          r"|\bback up\b[^\n]*before the first run|\byou('ve| have)? run (it|`?nudge)[^.\n]*\b(real|days?|weeks?)\b"
+                          r"|(?<!การ)(?<!ตอน)(?<!ต้อง)ใช้(งาน)?(จริง|กับโน้ตจริง)|ใช้ตามปกติ|(ลองใช้|ลองรัน)[^\n]{0,20}โน้ต(จริง|ของคุณ|ของตัวเอง)", step, re.IGNORECASE))
 
 
 def waits_on_itself(slices: list[str]) -> list[int]:
     """Steps that wait for a real use which no step before them makes. "Plan the rest" may wait for one made between the steps."""
     bad, used = [], False
     for i, s in enumerate(slices, 1):
-        on = re.search(r"(?:waits on|รอ):(.*)", s.replace("**", ""))
-        use = on and re.search(r"\b(your|real|of) use\b|\b(use|using) (it|on|over)\b|\b(days|weeks?)\b|feedback|ใช้(งาน)?(จริง|กับโน้ตจริง)|การใช้", on[1], re.IGNORECASE)
+        on = re.search(r"(?:waits on|รอ)\W*:(.*)", s.replace("**", ""))
+        use = on and re.search(r"\b(your|real|actual|of) use\b|\bhow often\b|\bcadence\b|ความถี่|\b(use|using) (it|on|over)\b|\b(days|weeks?)\b|feedback|ใช้(งาน)?(จริง|กับโน้ตจริง)|การใช้", on[1], re.IGNORECASE)
         if use and not used and (uses(s) or not re.search(r"Plan the rest|วางแผนส่วนที่เหลือ", s)):
             bad.append(i)
         used = used or uses(s)
@@ -494,7 +508,7 @@ NUDGE = {
 @case("what only real use can tell: the step in which the user uses it does not wait for that use")
 def own_answer(w: World) -> None:
     decisions, slices = w.plan(w.until_plan(w.ask("/kds:kds-plan " + NUDGE["en"])))
-    unclear = " ".join(re.findall(r"Not clear yet:?(?:[ \t]*\n+- )?((?:.|\n(?!- ))+)", decisions))
+    unclear = "\n".join(unclear_points(decisions))
     w.check(unclear, "how often to nudge is not under 'Not clear yet'")
     bad = waits_on_itself(slices)
     w.check(not bad, f"steps that wait for the use they are made of: {bad}")
