@@ -13,6 +13,8 @@ Adapted in:
   skills/poteto-mode/playbooks/)
 - skills/kds-build/SKILL.md (from skills/tdd/SKILL.md, and
   skills/poteto-mode/playbooks/feature.md and refactoring.md)
+- skills/kds-review/SKILL.md (from skills/interrogate/SKILL.md,
+  skills/arena/SKILL.md and skills/blast-radius/SKILL.md)
 --------------------------------------------------------------------------------
 
 MIT License
@@ -45,6 +47,7 @@ Adapted in:
   skills/engineering/)
 - skills/kds-build/SKILL.md (from implement/SKILL.md, tdd/SKILL.md,
   tdd/tests.md and tdd/mocking.md in skills/engineering/)
+- skills/kds-review/SKILL.md (from skills/engineering/code-review/SKILL.md)
 --------------------------------------------------------------------------------
 
 MIT License
