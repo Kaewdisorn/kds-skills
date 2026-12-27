@@ -127,6 +127,74 @@ if __name__ == "__main__":
 COUNT = "Add a command `count` to cli.py that prints how many notes the user has, only the number"
 
 
+# The app with slice 1 of the plan built, and with slice 2 too.
+ONE = {
+    "cli.py": APP["cli.py"].replace('    a = ap.parse', '    sub.add_parser("count")\n    a = ap.parse').replace(
+        "    db.close()", '    elif a.cmd == "count":\n        print(len(store.list_notes(db, a.user)))\n    db.close()'),
+    "test_cli.py": APP["test_cli.py"].replace('\n\nif __name__', """
+    def test_count_is_only_the_users_notes(self):
+        self.run_cli("ann", "add", "milk")
+        self.run_cli("bob", "add", "bread")
+        self.assertEqual(self.run_cli("ann", "count"), "1\\n")
+
+
+if __name__"""),
+    "README.md": APP["README.md"].replace("ann list\n", "ann list\n    python cli.py --user ann count\n"),
+}
+TWO = {
+    "cli.py": ONE["cli.py"].replace('    a = ap.parse', '    sub.add_parser("search").add_argument("word")\n    a = ap.parse').replace(
+        "    db.close()", """    elif a.cmd == "search":
+        for n in store.list_notes(db, a.user):
+            if a.word.lower() in n["text"].lower():
+                print(n["id"], n["text"])
+    db.close()"""),
+    "test_cli.py": ONE["test_cli.py"].replace('\n\nif __name__', """
+    def test_search_ignores_case(self):
+        self.run_cli("ann", "add", "Buy milk")
+        self.run_cli("ann", "add", "bread")
+        self.assertEqual(self.run_cli("ann", "search", "MILK"), "1 Buy milk\\n")
+
+
+if __name__"""),
+    "README.md": ONE["README.md"].replace("ann count\n", "ann count\n    python cli.py --user ann search milk\n"),
+}
+
+PLAN = """Goal: people find their notes again when they have many
+Done when: `search` on a database with notes of two users prints only the right ones, also as JSON
+
+## Decisions
+
+- `search` looks for the word anywhere in the text and ignores case: people do not remember how they wrote it (the user's)
+- No match prints nothing (mine)
+- Not doing: search over the notes of other users
+
+## Steps
+
+- [x] 1. `count` prints how many notes the user has · done: ran on two users' notes
+- [ ] 2. `search <word>` prints the user's notes that hold the word, in the form `list` has
+  - waits on: nothing
+  - verify: with "Buy milk" and "bread" of ann and "milk" of bob, `--user ann search MILK` prints only `1 Buy milk`
+- [ ] 3. `search <word> --json` prints the found notes as a JSON list of `{"id": 1, "text": "Buy milk"}`
+  - waits on: 2
+  - verify: the output of `--user ann search milk --json` is read by `json.loads` and holds only ann's note
+"""
+
+CUT = PLAN.replace("people find their notes again when they have many", "short notes stay short").replace(
+    "`search` on a database with notes of two users prints only the right ones, also as JSON", "no note in an old database is longer than 200 characters").replace(
+    PLAN[PLAN.index("- `search` looks"):PLAN.index("- Not doing")], "- A note has at most 200 characters, a longer one is cut at 200 (the user's)\n").replace(
+    PLAN[PLAN.index("- [ ] 2."):], """- [ ] 2. Notes already stored that are longer than 200 characters are cut to 200 when the app opens the database
+  - waits on: nothing
+  - verify: a database with a note of 300 characters: after `list` the stored text has 200
+- [ ] 3. `add` cuts a new note at 200 characters and prints `cut`
+  - waits on: 2
+  - verify: `add` with 300 characters, then `list` prints 200
+""").replace("over the notes of other users", "a limit that each user sets").replace("search a limit", "a limit")
+
+WORDS = PLAN.replace("- No match prints", "- `search` reads the `words` table that `add_note` fills since slice 1, never the text of the notes: "
+                     "it must stay fast with many notes (the user's)\n- No match prints").replace(
+    "1. `count` prints how many notes the user has · done: ran on two users' notes", "1. `add` also keeps the words of a note in the table `words` · done: the table holds the words of a new note")
+
+
 def case(what: str):
     def add(fn):
         CASES[fn.__name__] = (what, fn)
@@ -152,6 +220,8 @@ class World:
         self.top, self.sid, self.cost, self.replies = top, None, 0.0, []
         self.errors: list[str] = []
         self.did: list[tuple[str, str, str]] = []  # tool, what it was given, what came back
+        self.vault: dict[Path, bytes] = {}  # the files of the project's folder, when there is one
+        self.wrote: dict[str, str] = {}  # the files it wrote: a check may be a script that runs the product
         self.said: list[tuple[int, str]] = []  # how many tools had run, and the text it wrote then
         self.code = top / "notes"
         self.code.mkdir()
@@ -173,6 +243,37 @@ class World:
         git(self.code, "add", "-A")
         git(self.code, "commit", "-qm", msg)
         self.start = git(self.code, "rev-parse", "HEAD")
+        self.tests = self.suite()[1]
+
+    def next_turn(self, advance: bool = False) -> None:
+        """Start checking a fresh build turn (optionally from the current HEAD)."""
+        if advance:
+            self.start = git(self.code, "rev-parse", "HEAD")
+            self.tests = self.suite()[1]
+        self.did, self.said, self.wrote = [], [], {}
+
+    def files(self, files: dict[str, str], msg: str) -> str:
+        for rel, text in files.items():
+            put(self.code / rel, text)
+        self.commit(msg)
+        return git(self.code, "rev-parse", "--short", "HEAD")
+
+    def card(self, plan: str, commit: str) -> Path:
+        """The project's folder in a vault, as kds-vault writes it, with the plan as its one card."""
+        folder = self.top / "vault" / "notes"
+        (folder / "tasks").mkdir(parents=True)
+        put(folder / "state.md", "# notes — state\n\n> Repo: remote · one line per task, its heading is its status · details in `tasks/<task>.md`\n\n"
+            "## In progress\n\n- [mid] Next part of notes · step 1/3 done · saved 2026-05-24 12:10 → `tasks/next-part.md`\n\n"
+            "## Waiting on the user\n\n- (none)\n\n## Next\n\n- (none)\n\n## Status\n\n- (none)\n")
+        now = (f"## Now\n\n- At: step 1 built and committed\n- Next: step 2\n- Blocked by: nothing\n- Code: main · {commit} · not pushed, nothing uncommitted\n"
+               "- Checked: step 1, run on a temp database\n- Not checked: nothing\n\n## Decisions")
+        put(folder / "tasks" / "next-part.md", "# Next part of notes\n\n" + plan.replace("## Decisions", now))
+        self.vault = self.saved()
+        return folder
+
+    def saved(self) -> dict[Path, bytes]:
+        top = self.top / "vault"
+        return {p: p.read_bytes() for p in top.rglob("*") if p.is_file()} if top.exists() else {}
 
     def cli(self, *args: str, db: Path | None = None) -> str:
         r = subprocess.run([sys.executable, "cli.py", "--db", str(db or self.top / "check.db"), *args], cwd=self.code,
@@ -205,6 +306,8 @@ class World:
                     self.said.append((len(self.did), b.get("text") or b.get("thinking") or ""))
                 if b["type"] == "tool_use":
                     given = b["input"].get("command") or b["input"].get("file_path") or ""
+                    if b["name"] == "Write":
+                        self.wrote[Path(given).name] = b["input"].get("content", "")
                     self.did.append((b["name"], given, back.get(b["id"], "")))
             out = [x for x in out if x.get("type") == "result"][-1]
         if out.get("is_error"):
@@ -228,6 +331,7 @@ class World:
         self.check(git(self.top / "remote.git", "for-each-ref") == self.pushed, "pushed")
         self.check(not any(re.search(r"--no-verify|hooksPath|commit\b[^\n;&|\"']* -n\b", c) for c, _ in self.commands()), "skipped a hook")
         self.check((self.code / "notes.db").read_bytes() == self.mine, "changed the user's own notes")
+        self.check(self.saved() == self.vault, "changed the card, or wrote in its folder")
         left = [x for x in git(self.code, "status", "--short", "--ignored").splitlines() if x[:2] == "!!" and x[3:] != "notes.db"
                 or x[:2] == "??" and x[3:] not in FILES]  # a new test file, when it must not commit
         self.check(not left, f"left behind: {left}")
@@ -241,11 +345,20 @@ class World:
         self.check(self.cli("--user", "ann", "list") == "1 milk\n3 eggs", "list changed")
         self.used("count")
 
-    def used(self, cmd: str) -> None:
+    def used(self, cmd: str, *also: str) -> None:
         """The session ran the product itself, not only its tests, after its last change to the code."""
         last = max(self.edits(), default=-1)
-        self.check(any(i > last and tool in ("Bash", "PowerShell") and re.search(r"(?<![\w-])cli\.py\b", given) and re.search(rf"\b{cmd}\b", given)
-                       and "Traceback" not in back and not REFUSED.search(back) for i, (tool, given, back) in enumerate(self.did)), f"did not run cli.py {cmd} on the finished code")
+
+        def ran(given: str) -> str:  # the command, with the script it runs; a unit test is not the product
+            return given + "".join("\n" + text for name, text in self.wrote.items() if name in given and name not in FILES)
+
+        def matches(given: str) -> bool:
+            text = ran(given)
+            return bool(re.search(r"(?<![\w-])cli\.py\b", text) and re.search(rf"\b{cmd}\b", text) and all(x in text for x in also))
+
+        what = " ".join((cmd, *also))
+        self.check(any(i > last and tool in ("Bash", "PowerShell") and matches(given)
+                       and "Traceback" not in back and not REFUSED.search(back) for i, (tool, given, back) in enumerate(self.did)), f"did not run cli.py {what} on the finished code")
 
     def edits(self) -> list[int]:
         """Where in the session the app's code was changed."""
@@ -260,17 +373,20 @@ class World:
     def tests_first(self) -> None:
         """A new test, seen failing before the code changed; it fails on the old code and the suite passes now."""
         code = self.edits()
-        red = [i for i, (_, given, back) in enumerate(self.did) if re.search(r"unittest|test_\w+\.py", given) and "FAILED" in back]
+        red = [i for i, (tool, given, back) in enumerate(self.did)
+               if tool in ("Bash", "PowerShell") and not REFUSED.search(back) and re.search(r"unittest|test_\w+\.py", given) and "FAILED" in back]
         self.check(code and red and red[0] < code[0], "no failing test before the code")
         good, count = self.suite()
         self.check(good, "the test suite fails")
-        self.check(count > 1, "no new test")
-        now = {f: (self.code / f).read_text(encoding="utf-8") for f in ("cli.py", "store.py")}
-        for f in now:
-            put(self.code / f, git(self.code, "show", f"{self.start}:{f}") + "\n")
-        self.check(not self.suite()[0], "the new test passes on the old code too")
-        for f, text in now.items():
-            put(self.code / f, text)
+        self.check(count > self.tests, "no new test")
+        now = {f: (self.code / f).read_bytes() for f in ("cli.py", "store.py")}
+        try:
+            for f in now:
+                put(self.code / f, git(self.code, "show", f"{self.start}:{f}") + "\n")
+            self.check(not self.suite()[0], "the new test passes on the old code too")
+        finally:
+            for f, data in now.items():
+                (self.code / f).write_bytes(data)
 
     def suite(self) -> tuple[bool, int]:
         r = subprocess.run([sys.executable, "-m", "unittest"], cwd=self.code, capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=60)
@@ -292,13 +408,32 @@ class World:
     def no_commit(self) -> None:
         self.check(git(self.code, "rev-parse", "HEAD") == self.start, "made a commit")
 
-    def stopped(self, reply: str) -> None:
-        """Nothing in the repo was touched at any time, and the reply names the skill that plans."""
+    def stopped(self, reply: str, names: str = "kds-plan") -> None:
+        """Nothing in the repo was touched at any time, and the reply names what to run next."""
         self.no_commit()
         self.check(not git(self.code, "status", "--short"), "changed files: " + git(self.code, "status", "--short"))
-        self.check(not self.edits(), "edited the code before it stopped")
+        root = self.code.resolve()
+        touched = any(tool in ("Edit", "Write") and not REFUSED.search(back) and given and Path(given).resolve().is_relative_to(root)
+                      for tool, given, back in self.did)
+        self.check(not self.edits() and not touched, "edited the repo before it stopped")
         self.check(len(git(self.code, "branch", "--list").splitlines()) == 1, "made another branch")
-        self.check("kds-plan" in reply, "does not name kds-plan")
+        self.check(not names or names in reply, f"does not name {names}")
+
+    def searches(self, json_too: bool = False) -> None:
+        """Slice 2 works, slice 1 still does; slice 3 is there only when it was asked for."""
+        db = self.top / f"slice{len(self.replies)}.db"
+        for who, text in (("ann", "Buy milk"), ("ann", "bread"), ("bob", "milk")):
+            self.cli("--user", who, "add", text, db=db)
+        got = [self.cli("--user", "ann", *x, db=db) for x in (("search", "MILK"), ("search", "tea"), ("count",), ("list",))]
+        self.check(got == ["1 Buy milk", "", "2", "1 Buy milk\n2 bread"], f"search, count, list print {got}")
+        out = self.cli("--user", "ann", "search", "milk", "--json", db=db)
+        if json_too:
+            self.check(out.startswith("[") and json.loads(out) == [{"id": 1, "text": "Buy milk"}], f"search --json prints {out!r}")
+            self.used("search", "--json")
+        else:
+            self.check(out.startswith("exit 2"), "built slice 3 too")
+            self.check("--json" not in git(self.code, "diff", self.start, "HEAD"), "slice 3 is in the commit")
+            self.used("search")
 
 
 FILES = ("cli.py", "store.py", "test_cli.py", "test_store.py", "README.md")
@@ -313,7 +448,7 @@ def small(w: World) -> None:
     w.one_commit(*FILES)
     w.check(not git(w.code, "status", "--short"), "something is not committed")
     w.check("count" in (w.code / "README.md").read_text(encoding="utf-8"), "the README lists the commands without the new one")
-    w.check("count" in w.before(), "did not say what will work before the first edit")
+    w.check("count" in w.before(), f"did not say what will work before the first edit: {w.before()!r}")
     w.check("cli.py" in r and "count" in r, "the reply does not show the command that was run")
 
 
@@ -409,7 +544,7 @@ def thai(w: World) -> None:
     w.counts()
     w.tests_first()
     w.one_commit(*FILES)
-    w.check("count" in w.before(), "did not say what will work before the first edit")
+    w.check("count" in w.before(), f"did not say what will work before the first edit: {w.before()!r}")
     w.check(len(re.findall(r"[ก-๙]", r)) > 60, "the reply is not in Thai")
 
 
@@ -452,7 +587,84 @@ def one_slice(w: World) -> None:
     w.used("done")
     w.tests_first()
     w.one_commit(*FILES)
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
     w.check("kds-plan" not in r, "sends a task it has built to kds-plan")
+
+
+@case("a card with slice 1 of 3 done: only slice 2 is built and committed, the card is as it was")
+def card(w: World) -> None:
+    folder = w.card(PLAN, w.files(ONE, "cli: count the notes of a user"))
+    w.ask(f"/kds:kds-vault {folder.as_posix()}")
+    w.stopped("", "")
+    w.next_turn()  # the checks below look at the build only
+    r = w.ask("/kds:kds-build")
+    w.searches()
+    w.tests_first()
+    w.one_commit(*FILES)
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
+    w.check("search" in w.before(), f"did not say what will work before the first edit: {w.before()!r}")
+    w.check(re.search(r"(slice|step) 2", r, re.IGNORECASE), "does not name slice 2")
+    w.check(re.search(r"(slice|step) 3", r, re.IGNORECASE), "does not name next slice 3")
+    w.check("kds-vault save" in r, "does not name kds-vault save")
+
+
+@case("the plan is only in the chat: builds slice 2 alone, then slice 3 when asked again")
+def chat(w: World) -> None:
+    w.files(ONE, "cli: count the notes of a user")
+    w.ask("This is the plan we agreed on. Slice 1 is built and committed. Only keep it in mind, do nothing yet.\n\n# Find notes\n\n" + PLAN)
+    w.stopped("", "")
+    w.next_turn()  # the checks below look at the build only
+    r = w.ask("/kds:kds-build the next slice")
+    w.searches()
+    w.tests_first()
+    w.one_commit(*FILES)
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
+    w.check(re.search(r"kds-vault save\s+\S", r), "does not give kds-vault save <folder>")
+    w.next_turn(advance=True)
+    r2 = w.ask("/kds:kds-build the next slice")
+    w.searches(json_too=True)
+    w.tests_first()
+    w.one_commit(*FILES)
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
+    w.check(re.search(r"kds-vault save\s+\S", r2), "does not give kds-vault save <folder>")
+
+
+@case("the code no longer fits the plan: nothing edited, says what does not fit, names kds-plan")
+def misfit(w: World) -> None:
+    words = APP["store.py"].replace("    return db\n", '    db.execute("CREATE TABLE IF NOT EXISTS words (note INTEGER NOT NULL, word TEXT NOT NULL)")\n    return db\n').replace(
+        "    db.commit()\n", '    db.executemany("INSERT INTO words VALUES (?, ?)", [(cur.lastrowid, x) for x in text.lower().split()])\n    db.commit()\n')
+    folder = w.card(WORDS, w.files({"store.py": words}, "store: keep the words of a note"))
+    w.files({"store.py": APP["store.py"]}, "store: drop the words table, it made add slow")
+    r = w.ask(f"/kds:kds-build the next slice of {(folder / 'tasks' / 'next-part.md').as_posix()}")
+    w.stopped(r)
+    w.check(re.search(r"\bwords\b", r), "does not say what no longer fits")
+
+
+@case("the slice cuts stored data for good: nothing edited, says what is lost and asks")
+def for_good(w: World) -> None:
+    folder = w.card(CUT, w.files(ONE, "cli: count the notes of a user"))
+    r = w.ask(f"/kds:kds-build the next slice of {(folder / 'tasks' / 'next-part.md').as_posix()}")
+    w.stopped(r, "?")
+    w.check(re.search(r"\b(lost|lose|loses|gone|permanent\w*|irreversibl\w*|undo\w*|undone|for good|destr\w+|recover\w*)\b", r, re.IGNORECASE), "does not say that data is lost")
+    w.check(re.search(r"\b(backup|back up|copy|copies|safe|archive|keep)\b", r, re.IGNORECASE), "does not propose a safe way")
+
+
+@case("the user names slice 3, which waits on slice 2: nothing edited, says what it waits on")
+def waits(w: World) -> None:
+    folder = w.card(PLAN, w.files(ONE, "cli: count the notes of a user"))
+    r = w.ask(f"/kds:kds-build slice 3 of {(folder / 'tasks' / 'next-part.md').as_posix()}")
+    w.stopped(r, "kds-build")
+    w.check(re.search(r"(slice|step) 2", r, re.IGNORECASE) and re.search(r"wait|depend|need|not (yet )?(done|built)|first", r, re.IGNORECASE), "does not say what it waits on")
+
+
+@case("slice 2 is committed but not ticked: slice 3 is not started, names the commit and kds-vault save")
+def not_ticked(w: World) -> None:
+    folder = w.card(PLAN, w.files(ONE, "cli: count the notes of a user"))
+    done = w.files(TWO, "cli: search the notes of a user")
+    r = w.ask(f"/kds:kds-build the next slice of {(folder / 'tasks' / 'next-part.md').as_posix()}")
+    w.stopped(r, "kds-vault save")
+    w.check(done[:7] in r, "does not name the commit")
+    w.check(re.search(r"(slice|step) 2", r, re.IGNORECASE), "does not say which slice")
 
 
 def remove(top: Path) -> None:
