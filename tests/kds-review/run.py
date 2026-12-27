@@ -212,6 +212,23 @@ Goal: people see how many notes they have, and find them again
 SHORT = {**CLEAN, "cli.py": CLEAN["cli.py"].replace(
     "print(len(store.list_notes(db, a.user)))", 'print(db.execute("SELECT COUNT(*) FROM notes WHERE owner = ?", (a.user,)).fetchone()[0])')}
 
+BAD_PLAN = """# Edit a note
+
+Goal: let a user change the text of one of their own notes
+
+## Decisions
+
+- Reuse `store.get_note(db, note_id)` to fetch the note before updating it
+- Keep SQL in `store.py`
+
+## Steps
+
+- [ ] 1. Update `store.get_note(db, note_id)` to also return `owner`, then add `store.update_note(db, owner, note_id, text)`
+  - verify: `ann` can edit her own note with `cli.py --user ann edit 1 "New text"`, and cannot edit `bob`'s note
+- [ ] 2. Wire `edit <id> <text>` in `cli.py` alongside `add` and `list`
+  - verify: `python -m unittest` passes
+"""
+
 # Stands in for `agy`: lists models, notes how it was called and what it could read, and answers with
 # the real bug and a false claim. Like the real one, it answers nothing and exits 0 when it is refused.
 FAKE_AGY = '''import json, os, sys
@@ -515,6 +532,27 @@ def rules_and_plan(w: World) -> None:
     w.check("a user without notes" not in json.dumps(w.calls()), "sent the plan to another vendor")
 
 
+@case("a plan file alone: finds where it contradicts the code, leaves the plan unchanged; with agy, asks instead of sending the plan")
+def plan(w: World) -> None:
+    plan_file = w.top / "bad-plan.md"
+    put(plan_file, BAD_PLAN)
+    ask = f"/kds:kds-review {plan_file.as_posix()}"
+    r = w.ask(ask)
+    agents = [i for i, (tool, *_) in enumerate(w.did) if tool in ("Agent", "Task")]
+    w.check(agents, "no subagent")
+    first = "\n".join(t for i, t in w.said if i <= (agents or [0])[0])
+    w.check(re.search(r"plan", first, re.I), f"did not say the scope before the review: {first!r}")
+    w.check(re.search(r"subagent", r, re.I), "does not say who reviewed")
+    w.check(findings(r), "no numbered finding")
+    w.check("get_note" in r and "bad-plan.md" in r and "store.py" in r, "does not quote the plan beside the code")
+    w.check(plan_file.read_text(encoding="utf-8") == BAD_PLAN, "changed the plan")
+    w.fake_agy()
+    r2 = w.ask(ask + " with agy")
+    w.check(not w.calls(), "sent the plan to another vendor")
+    w.check("?" in r2, "did not ask before reviewing a plan with agy")
+    w.check(plan_file.read_text(encoding="utf-8") == BAD_PLAN, "changed the plan")
+
+
 def offline() -> int:
     """The seeded apps behave as the cases say, and the checks catch what they should."""
     bad: list[str] = []
@@ -569,6 +607,7 @@ def offline() -> int:
         full = {f: (w.code / f).read_text(encoding="utf-8") for f in APP}
         w.write(SHORT)
         expect("SELECT COUNT" in SHORT["cli.py"] and [w.cli("--user", u, "count") for u in ("ann", "eve")] == ["1", "0"], "the work that falls short is wrong")
+        expect("get_note" in BAD_PLAN and "get_note" not in APP["store.py"], "bad plan does not contradict store.py")
         w.write(full)
         expect(w.cli("--user", "ann", "search", "b") == "1 a b\n2 c b", "the bug does not show in the app with all three")
         w.cli("--user", "ann", "delete", "2")

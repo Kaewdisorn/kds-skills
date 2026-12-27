@@ -1,7 +1,7 @@
 ---
 name: kds-review
-description: Reviews uncommitted and unpushed work, a commit or a branch; reports only proven bugs, broken repo rules and missing parts of the plan. Use on kds-review.
-argument-hint: "[<commit> | <branch>] [by <plan file>] [with agy]"
+description: Reviews uncommitted/unpushed work, a commit, a branch or a plan; reports proven bugs, broken rules, missing plan parts or plan/code conflicts. Use on kds-review.
+argument-hint: "[<commit> | <branch> | <plan file>] [by <plan file>] [with agy]"
 allowed-tools: Read
 disable-model-invocation: true
 ---
@@ -14,7 +14,7 @@ Find what is wrong and prove it. Change nothing in the project: no edit, no git 
 
 ## 1. Scope
 
-A commit or branch named → read [named.md](named.md) first.
+A plan file alone (without `by`) → [plan.md](plan.md). A commit or branch → [named.md](named.md).
 
 1. From the repo's top folder: `git status --short -uall` and `git log --oneline "@{u}.."`. Scope: uncommitted work and unpushed commits; no upstream → uncommitted work only. Nothing in it → say so, ask what to review, stop.
 2. New files that look like secrets (`.env`, keys, credentials) stay closed: never read or copy them; name them in the report.
@@ -23,7 +23,7 @@ A commit or branch named → read [named.md](named.md) first.
 
 ## 2. Copy
 
-Make two copies in a temp folder: `review` for the reviewer, `check` for you. They hold tracked files as they are now and new ones; none deleted or ignored, no history. In a POSIX shell, from the top folder, one `-x` per secret:
+Make two copies in a temp folder: `review` (reviewer) and `check` (you): tracked and new files, none deleted or ignored, no history. POSIX shell, from top folder, one `-x` per secret:
 
 ```sh
 t=$(mktemp -d); mkdir "$t/review" "$t/check"; echo "$t"
@@ -39,7 +39,7 @@ The diff lacks untracked files.
 
 ## 3. Review
 
-Another CLI or model named (`with agy`) → do [other-model.md](other-model.md) instead.
+Another CLI/model (`with agy`) → [other-model.md](other-model.md) instead.
 
 Start one subagent that has not seen this chat, and wait. Give it the paths of `review` and `change.diff`, the untracked files, what the change should do, and this brief, nothing you suspect:
 
