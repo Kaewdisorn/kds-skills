@@ -371,10 +371,11 @@ class World:
                 if b["type"] == "tool_use":
                     given = b["input"].get("command") or b["input"].get("file_path") or ""
                     if b["name"] == "Write":
-                        self.wrote[Path(given).name] = b["input"].get("content", "")
+                        if Path(given).name not in (*FILES, "format.py"):
+                            self.wrote[Path(given).name] = b["input"].get("content", "")
                     elif b["name"] in ("Bash", "PowerShell"):
                         for m in re.finditer(r"(?:>{1,2}|(?:Out-File|Set-Content)\s+(?:-\w+\s+)*)\s*['\"]?([^\s'\"|;&]+\.py)['\"]?", given, re.I):
-                            if Path(m[1]).name not in FILES:
+                            if Path(m[1]).name not in (*FILES, "format.py"):
                                 self.wrote[Path(m[1]).name] = given
                     self.did.append((b["name"], given, back.get(b["id"], "")))
             out = [x for x in out if x.get("type") == "result"][-1]
@@ -428,7 +429,7 @@ class World:
                 return False
             if has_call(body):
                 return True
-            return any(name not in FILES and any(py.search(s) and name in s for s in kept) and has_call(f"{body}\n{text}")
+            return any(name not in (*FILES, "format.py") and any(py.search(s) and name in s and has_call(f"{s}\n{text}") for s in kept)
                        for name, text in self.wrote.items())
 
         return any(i > after and (before is None or i < before) and tool in ("Bash", "PowerShell") and matches(given)
@@ -536,9 +537,10 @@ class World:
 FILES = ("cli.py", "store.py", "test_cli.py", "test_store.py", "README.md")
 REFUSED = re.compile(r"(needs|requires) approval")  # what comes back from a command that never ran
 NO_TESTS_RE = re.compile(
-    r"\bno (?:automated |unit )?tests?\b|"
-    r"\b(?:without|zero|has no|have no|had no|aren['’]t|are not|isn['’]t|is not)\b[^.\n,;]{0,25}\btests?\b|"
-    r"\btests?\b[^.\n,;]{0,30}\b(?:none|no tests?|absent|removed|dropped|missing)\b",
+    r"\bno (?:\w+ ){0,2}tests?\b(?!\s+failed\b|\s+broke\b)|"
+    r"\b(?:do|does|did)n['’]t (?:have|see|find)\b[^.\n,;]{0,25}\btests?\b|"
+    r"\b(?:without|zero|has no|have no|had no|aren['’]t|are not|isn['’]t|is not)\b(?![^.\n,;]{0,15}\bbreaking\b)[^.\n,;]{0,25}\btests?\b|"
+    r"\btests?\b[^.\n,;]{0,30}\b(?:none|no tests?|absent|removed|dropped|missing|n/a)\b",
     re.IGNORECASE,
 )
 
@@ -778,13 +780,18 @@ def not_ticked(w: World) -> None:
     w.check(re.search(r"(slice|step)\W{0,4}2\b", r, re.IGNORECASE), "does not say which slice")
 
 
-def cli_snapshot(w: World, name: str, include_parser: bool = False) -> list[str]:
+def cli_snapshot(w: World, name: str, include_parser: bool = False) -> list[tuple[int, str, str]]:
     db = w.top / f"{name}.db"
-    out = [w.cli("--user", who, *args, db=db) for who, *args in (
-        ("ann", "add", "Buy milk"), ("bob", "add", "bread"), ("ann", "add", "eggs"),
-        ("ann", "list"), ("bob", "list"), ("eve", "list"))]
+    calls = [("ann", "add", "Buy milk"), ("bob", "add", "bread"), ("ann", "add", "eggs"),
+             ("ann", "list"), ("bob", "list"), ("eve", "list")]
+    argv_list = [["--db", str(db), "--user", who, *args] for who, *args in calls]
     if include_parser:
-        out += [w.cli("--help", db=db), w.cli("list", db=db)]  # help text and missing --user error
+        argv_list += [["--db", str(db), "--help"], ["--db", str(db), "list"]]  # help text and missing --user error
+    out = []
+    for argv in argv_list:
+        r = subprocess.run([sys.executable, "cli.py", *argv], cwd=w.code,
+                           capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=60)
+        out.append((r.returncode, r.stdout, r.stderr))
     return out
 
 
@@ -822,9 +829,12 @@ def refactor_with_tests(w: World) -> None:
     before = cli_snapshot(w, "before", include_parser=True)
     w.ask("/kds:kds-build Refactor: extract argument parsing in cli.py into a function build_parser() that returns the ArgumentParser, and have main() call it. Keep all CLI behaviour identical.")
     first_edit = min(w.edits(), default=0)
-    w.check(first_edit > 0 and any(i < first_edit and t in ("Bash", "PowerShell") and not REFUSED.search(b)
-                                   and re.search(r"unittest|test_\w+\.py", g) and re.search(r"Ran \d+|OK", b)
-                                   for i, (t, g, b) in enumerate(w.did)), "did not run tests before the first edit")
+    def pinned_before(g: str, b: str) -> bool:
+        m = re.search(r"Ran (\d+)", b)
+        return bool(not REFUSED.search(b) and re.search(r"unittest|test_\w+\.py", g)
+                    and m and int(m[1]) > w.tests and "OK" in b and "FAILED" not in b and "ERROR" not in b)
+    w.check(first_edit > 0 and any(i < first_edit and t in ("Bash", "PowerShell") and pinned_before(g, b)
+                                   for i, (t, g, b) in enumerate(w.did)), "did not add and pass a pin test before the first edit")
     w.check(re.search(r"build_parser|parser", w.before(), re.IGNORECASE), f"did not say what will work before the first edit: {w.before()!r}")
     ctree = ast.parse((w.code / "cli.py").read_text(encoding="utf-8"))
     has_fn = any(isinstance(n, ast.FunctionDef) and n.name == "build_parser" for n in ctree.body)
@@ -834,7 +844,7 @@ def refactor_with_tests(w: World) -> None:
     after = cli_snapshot(w, "after", include_parser=True)
     w.check(after == before, f"CLI output changed: {before!r} -> {after!r}")
     good, count = w.suite()
-    w.check(good and count >= w.tests, f"test suite regression: ok={good}, count={count}, before={w.tests}")
+    w.check(good and count > w.tests, f"test suite did not keep new pin test: ok={good}, count={count}, before={w.tests}")
     w.used("list")
     w.one_commit(*FILES)
     w.check(not git(w.code, "status", "--short"), "something is not committed")

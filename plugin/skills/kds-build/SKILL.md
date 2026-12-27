@@ -53,7 +53,7 @@ Drop unasked changes from your diff. Run the product as a user and read the outp
 
 - Use throwaway data in a temp folder, never real user data. Stop what you started and delete what you made.
 - Run the full test suite and any other checks the repo names.
-- Failure or edit → fix, rerun check & tests. Failed in step 1 too → leave it, say so, and go on.
+- Failure → fix. Any edit → rerun check & tests. Failed in step 1 too → leave it, say so, and go on.
 - It cannot be run here → say "not tested" and why, and do not commit.
 
 ## 4. Commit
