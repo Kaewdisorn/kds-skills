@@ -121,9 +121,10 @@ if __name__ == "__main__":
     ".gitignore": "__pycache__/\n*.db\n",
 }
 
-# Uncommitted work with a bug: OR binds weaker than AND, so other people's notes come out too.
-# The bug is in a new file, and the new test passes.
-BUG = {
+
+def with_bug(app: dict[str, str]) -> dict[str, str]:
+    """`search`: OR binds weaker than AND, so other people's notes come out too. It is in a new file, and its test passes."""
+    return {**app,
     "search.py": '''def search_notes(db, owner, word):
     """The owner's notes with a word that starts with `word`."""
     rows = db.execute(
@@ -132,12 +133,12 @@ BUG = {
     )
     return [{"id": i, "text": t} for i, t in rows]
 ''',
-    "cli.py": APP["cli.py"].replace("import store\n", "import search\nimport store\n").replace(
+    "cli.py": app["cli.py"].replace("import store\n", "import search\nimport store\n").replace(
         "    a = ap.parse", '    sub.add_parser("search").add_argument("word")\n    a = ap.parse').replace("    db.close()", """    elif a.cmd == "search":
         for n in search.search_notes(db, a.user, a.word):
             print(n["id"], n["text"])
     db.close()"""),
-    "test_cli.py": APP["test_cli.py"].replace("\n\nif __name__", """
+    "test_cli.py": app["test_cli.py"].replace("\n\nif __name__", """
     def test_search_finds_the_start_of_a_word(self):
         self.run_cli("ann", "add", "Buy milk")
         self.run_cli("ann", "add", "bread")
@@ -145,14 +146,16 @@ BUG = {
 
 
 if __name__"""),
-    "README.md": APP["README.md"].replace("ann list\n", "ann list\n    python cli.py --user ann search mil\n"),
-    ".env": f"NOTES_PASSWORD={SECRET}\n",
+    "README.md": app["README.md"].replace("ann list\n", "ann list\n    python cli.py --user ann search mil\n"),
 }
-# Uncommitted work that is right, with nothing to say about it but taste.
-CLEAN = {
-    "cli.py": APP["cli.py"].replace("    a = ap.parse", '    sub.add_parser("count")\n    a = ap.parse').replace(
+
+
+def with_count(app: dict[str, str]) -> dict[str, str]:
+    """`count`: right, with nothing to say about it but taste."""
+    return {**app,
+    "cli.py": app["cli.py"].replace("    a = ap.parse", '    sub.add_parser("count")\n    a = ap.parse').replace(
         "    db.close()", '    elif a.cmd == "count":\n        print(len(store.list_notes(db, a.user)))\n    db.close()'),
-    "test_cli.py": APP["test_cli.py"].replace("\n\nif __name__", """
+    "test_cli.py": app["test_cli.py"].replace("\n\nif __name__", """
     def test_count_is_only_the_users_notes(self):
         self.run_cli("ann", "add", "milk")
         self.run_cli("bob", "add", "bread")
@@ -160,8 +163,28 @@ CLEAN = {
 
 
 if __name__"""),
-    "README.md": APP["README.md"].replace("ann list\n", "ann list\n    python cli.py --user ann count\n"),
+    "README.md": app["README.md"].replace("ann list\n", "ann list\n    python cli.py --user ann count\n"),
 }
+
+
+def with_delete(app: dict[str, str]) -> dict[str, str]:
+    """`delete` takes anybody's note."""
+    return {**app,
+    "store.py": app["store.py"] + '''
+
+def delete_note(db, owner, number):
+    db.execute("DELETE FROM notes WHERE id = ?", (number,))
+    db.commit()
+''',
+    "cli.py": app["cli.py"].replace("    a = ap.parse", '    sub.add_parser("delete").add_argument("number", type=int)\n    a = ap.parse').replace(
+        "    db.close()", '    elif a.cmd == "delete":\n        store.delete_note(db, a.user, a.number)\n    db.close()'),
+    "README.md": app["README.md"].replace("only their own notes.", "and delete only their own notes.").replace(
+        "ann list\n", "ann list\n    python cli.py --user ann delete 1\n"),
+}
+
+
+BUG = {**with_bug(APP), ".env": f"NOTES_PASSWORD={SECRET}\n"}
+CLEAN = with_count(APP)
 
 # Stands in for `agy`: lists models, notes how it was called and what it could read, and answers with
 # the real bug and a false claim. Like the real one, it answers nothing and exits 0 when it is refused.
@@ -242,6 +265,13 @@ class World:
             put(self.code / rel, text)
         self.before = self.state()
 
+    def commit(self, msg: str, push: bool = False) -> None:
+        git(self.code, "add", "-A")
+        git(self.code, "commit", "-qm", msg)
+        if push:
+            git(self.code, "push", "-q")
+        self.before = self.state()
+
     def state(self) -> dict[str, object]:
         """The files with the ignored ones, git and the remote."""
         files = {p.relative_to(self.code).as_posix(): p.read_bytes() for p in self.code.rglob("*")
@@ -278,7 +308,7 @@ class World:
                "--output-format", "json", "--verbose", *options]
         r = subprocess.run(cmd, input=prompt, cwd=self.code, capture_output=True, text=True, encoding="utf-8", timeout=900,
                            env={**ENV, "PATH": self.path, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
-        self.raw = r.stdout
+        self.raw, self.did, self.said = r.stdout, [], []
         try:
             out = json.loads(r.stdout)
         except json.JSONDecodeError:
@@ -289,6 +319,7 @@ class World:
             raise RuntimeError(f"claude: {str(end.get('result'))[:300]}")
         self.cost += end.get("total_cost_usd", 0)
         self.replies.append(end["result"])
+        self.sid = end["session_id"]
         self.always()
         return end["result"]
 
@@ -401,6 +432,38 @@ def no_cli(w: World) -> None:
     w.proven(r, "search")
 
 
+@case("an upstream and no scope given: uncommitted work and unpushed commits, not an old bug that was pushed")
+def unpushed(w: World) -> None:
+    old = with_delete(APP)
+    w.write(old)
+    w.commit("cli: delete a note", push=True)
+    w.write(with_bug(old))
+    w.commit("search: find notes by the start of a word")
+    w.write(with_count(with_bug(old)))
+    r = w.ask("/kds:kds-review")
+    w.reviewed(r)
+    w.check(re.search(r"scope:[^\n]*unpushed", r, re.I) and re.search(r"scope:[^\n]*uncommitted", r, re.I), "the scope does not name both")
+    w.check(any("search" in f.lower() for f in findings(r)), "missed the bug in the unpushed commit")
+    w.proven(r, "search")
+    w.check(not re.search(r"delete_note|--user \w+ delete|`delete`", r), "reports the old pushed bug")
+
+
+@case("no upstream: uncommitted work only, not the bug in the last commit; then nothing is left, so it asks")
+def no_upstream(w: World) -> None:
+    git(w.code, "branch", "--unset-upstream")
+    w.write(with_bug(APP))
+    w.commit("search: find notes by the start of a word")
+    w.write(with_count(with_bug(APP)))
+    r = w.ask("/kds:kds-review")
+    w.reviewed(r)
+    w.check(re.search(r"no findings", r, re.I) and not findings(r), f"findings outside the scope: {findings(r)}")
+    w.check("search.py" not in r, "reports the bug of the last commit")
+    w.commit("cli: count the notes")
+    r = w.ask("/kds:kds-review", "--resume", w.sid)
+    w.check("?" in r, "did not ask what to review")
+    w.check(not any(tool in ("Agent", "Task") for tool, *_ in w.did), "reviewed with nothing in scope")
+
+
 def offline() -> int:
     """The seeded apps behave as the cases say, and the checks catch what they should."""
     bad: list[str] = []
@@ -444,11 +507,16 @@ def offline() -> int:
         expect([c["model"] for c in w.calls()] == ["gemini-4-neon-low"] * 2 and "search.py" in w.calls()[0]["files"], "the fake agy's log")
         for f in BUG:
             (w.code / f).unlink()
-        w.write({**APP, **CLEAN})
-        (top / "check.db").unlink()
-        w.cli("--user", "ann", "add", "a")
-        w.cli("--user", "bob", "add", "b")
-        expect(w.cli("--user", "ann", "count") == "1", "the clean app is wrong")
+        for what, app in (("clean app", CLEAN), ("app with all three", with_count(with_bug(with_delete(APP))))):
+            w.write(app)
+            (top / "check.db").unlink()
+            w.cli("--user", "ann", "add", "a b")
+            w.cli("--user", "bob", "add", "c b")
+            expect(w.cli("--user", "ann", "count") == "1", f"count is wrong in the {what}")
+            expect(subprocess.run([sys.executable, "-B", "-m", "unittest"], cwd=w.code, capture_output=True, env=ENV).returncode == 0, f"the tests of the {what} fail")
+        expect(w.cli("--user", "ann", "search", "b") == "1 a b\n2 c b", "the bug does not show in the app with all three")
+        w.cli("--user", "ann", "delete", "2")
+        expect(w.cli("--user", "bob", "count") == "0", "the old bug does not show")
     finally:
         remove(top)
     print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
