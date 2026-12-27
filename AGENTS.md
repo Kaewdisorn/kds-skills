@@ -20,6 +20,6 @@ Work left or finished since the last save → say in one line that `kds-vault sa
 - Commit message: one line, conventional commits (`type(scope): subject`, e.g. `feat(kds-vault): add the first skill`) · no body, no `Co-Authored-By:` or other attribution lines
 - Version: starts again at `0.0.0` · no bump rule until near the merge
 - Guards: `guards/check.py`, run by the git hooks on each commit · a new clone turns them on once: `git config core.hooksPath guards/hooks` · they do not know host names, customer names or private notes: look for those by hand
-- Changed `plugin/skills/kds-vault/` → run `python tests/kds-vault/run.py` (every case, about a minute, costs tokens) before saying it works
+- Changed `plugin/skills/<skill>/` → test with `python tests/<skill>/run.py` (costs tokens): verify harness edits offline and run only affected cases (or `--model haiku`) while iterating, then run the full suite once at the end before saying it works · leave existing passing suites untouched unless that skill changed, and keep new skills' suites lean (focused on real failure-prone rules)
 - A claim needs evidence: `read` (a file or web page was read) · `ran` (a command or test was run here and its output seen) · `live` (seen working in the real product: the installed plugin in a real session, a deployed system) · not run → say "not tested"
 - Ask before irreversible actions: delete, overwrite with no backup, push, publish, changing tool or permission settings
