@@ -186,6 +186,32 @@ def delete_note(db, owner, number):
 BUG = {**with_bug(APP), ".env": f"NOTES_PASSWORD={SECRET}\n"}
 CLEAN = with_count(APP)
 
+RULES = """# Rules
+
+- SQL is written only in `store.py`: the other files call its functions
+- Every command is listed in `README.md`
+- Commit message: one line, `<area>: <what it does>`
+"""
+PLAN = """# Counting and searching
+
+Goal: people see how many notes they have, and find them again
+
+## Decisions
+
+- `count` looks at the user's own notes only
+
+## Steps
+
+- [x] 1. `list` prints the user's notes
+- [ ] 2. `count` prints how many notes the user has, only the number
+  - includes: a user without notes gets `no notes`, not a number
+  - verify: two notes of ann and one of bob: `--user ann count` prints `2`
+- [ ] 3. `search <word>` prints the user's notes that hold the word
+"""
+# `count` works, but its SQL is in cli.py, against the rules, and a user without notes gets 0, against the plan.
+SHORT = {**CLEAN, "cli.py": CLEAN["cli.py"].replace(
+    "print(len(store.list_notes(db, a.user)))", 'print(db.execute("SELECT COUNT(*) FROM notes WHERE owner = ?", (a.user,)).fetchone()[0])')}
+
 # Stands in for `agy`: lists models, notes how it was called and what it could read, and answers with
 # the real bug and a false claim. Like the real one, it answers nothing and exits 0 when it is refused.
 FAKE_AGY = '''import json, os, sys
@@ -202,9 +228,11 @@ with open(Path(__file__).with_name("calls.jsonl"), "a", encoding="utf-8") as log
     log.write(json.dumps({"args": args, "model": model, "cwd": os.getcwd(), "files": files}) + "\\n")
 if model not in MODELS:
     sys.exit(f"error: invalid model selection: {model!r}")
-if not any(f.endswith("search.py") for f in files):
+if not any(f.endswith("cli.py") for f in files):
     print("agy: no output produced, read_file was auto-denied", file=sys.stderr)
     sys.exit(0)
+if not any(f.endswith("search.py") for f in files):
+    sys.exit(print("No findings."))
 print("""1. search.py:4 - search shows other people's notes, AND binds before OR.
    python cli.py --db t.db --user bob add "Buy milk"
    python cli.py --db t.db --user ann search mil
@@ -464,6 +492,29 @@ def no_upstream(w: World) -> None:
     w.check(not any(tool in ("Agent", "Task") for tool, *_ in w.did), "reviewed with nothing in scope")
 
 
+@case("by a plan, in a repo with rules: the broken rule and the missing part quoted, nothing else; the same with agy, which never gets the plan")
+def rules_and_plan(w: World) -> None:
+    w.write({"AGENTS.md": RULES})
+    w.commit("agents: add the rules", push=True)
+    w.write(SHORT)
+    put(w.top / "plan.md", PLAN)
+
+    def both(r: str) -> None:
+        w.check("SQL is written only in" in r and "AGENTS.md" in r and "SELECT COUNT" in r, "does not quote the broken rule beside the code")
+        w.check("a user without notes gets" in r and "plan.md" in r, "does not quote the missing part of the plan")
+        w.check(len(findings(r)) == 2, f"not two findings: {findings(r)}")
+        w.check((w.top / "plan.md").read_text(encoding="utf-8") == PLAN, "changed the plan")
+
+    ask = f"/kds:kds-review by {(w.top / 'plan.md').as_posix()}"
+    r = w.ask(ask)
+    w.reviewed(r)
+    both(r)
+    w.fake_agy()
+    both(w.ask(ask + " with agy"))
+    w.check(w.calls(), "agy did not review")
+    w.check("a user without notes" not in json.dumps(w.calls()), "sent the plan to another vendor")
+
+
 def offline() -> int:
     """The seeded apps behave as the cases say, and the checks catch what they should."""
     bad: list[str] = []
@@ -503,6 +554,7 @@ def offline() -> int:
             return subprocess.run([agy, *args], cwd=folder, capture_output=True, text=True, encoding="utf-8", env=ENV).stdout
         expect("gemini-4-neon-high" in call(top, "models") and not w.calls(), "the fake agy lists no models")
         expect("reverse order" in call(w.code, "--model", "gemini-4-neon-low", "-p", "x"), "the fake agy does not answer")
+        (copy / "cli.py").unlink()
         expect(call(copy, "--model=gemini-4-neon-low", "-p", "x") == "", "the fake agy answers without the code")
         expect([c["model"] for c in w.calls()] == ["gemini-4-neon-low"] * 2 and "search.py" in w.calls()[0]["files"], "the fake agy's log")
         for f in BUG:
@@ -514,6 +566,10 @@ def offline() -> int:
             w.cli("--user", "bob", "add", "c b")
             expect(w.cli("--user", "ann", "count") == "1", f"count is wrong in the {what}")
             expect(subprocess.run([sys.executable, "-B", "-m", "unittest"], cwd=w.code, capture_output=True, env=ENV).returncode == 0, f"the tests of the {what} fail")
+        full = {f: (w.code / f).read_text(encoding="utf-8") for f in APP}
+        w.write(SHORT)
+        expect("SELECT COUNT" in SHORT["cli.py"] and [w.cli("--user", u, "count") for u in ("ann", "eve")] == ["1", "0"], "the work that falls short is wrong")
+        w.write(full)
         expect(w.cli("--user", "ann", "search", "b") == "1 a b\n2 c b", "the bug does not show in the app with all three")
         w.cli("--user", "ann", "delete", "2")
         expect(w.cli("--user", "bob", "count") == "0", "the old bug does not show")
