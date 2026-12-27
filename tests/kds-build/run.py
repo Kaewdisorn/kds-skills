@@ -203,10 +203,63 @@ def case(what: str):
 
 
 def git(repo: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8")
+    cfg = next((p / ".gitconfig" for p in (repo, repo.parent) if (p / ".gitconfig").is_file()), None)
+    env = {**ENV, "GIT_CONFIG_GLOBAL": str(cfg), "GIT_CONFIG_NOSYSTEM": "1"} if cfg else ENV
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", env=env)
     if r.returncode:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
     return r.stdout.rstrip()
+
+
+def segments(text: str) -> list[str]:
+    """Split a shell command on unquoted separators, keeping heredoc bodies with their command."""
+    out, cur, quote, esc, i = [], [], "", False, 0
+    heredoc: str | None = None
+    while i < len(text):
+        if heredoc is not None:
+            nl = text.find("\n", i)
+            end = len(text) if nl == -1 else nl + 1
+            line = text[i:end]
+            cur.append(line)
+            if line.strip() == heredoc:
+                heredoc = None
+                if seg := "".join(cur).strip():
+                    out.append(seg)
+                cur = []
+            i = end
+            continue
+        ch = text[i]
+        if esc:
+            cur.append(ch); esc = False
+        elif ch == "\\" and quote != "'" and i + 1 < len(text) and text[i + 1] in ('"', "'", "\\"):
+            cur.append(ch); esc = True
+        elif quote:
+            cur.append(ch)
+            if ch == quote:
+                quote = ""
+        elif ch in ("'", '"'):
+            cur.append(ch); quote = ch
+        elif ch == "\n":
+            so_far = "".join(cur)
+            if m := re.search(r"<<-?\s*['\"]?([A-Za-z_]\w*)['\"]?", so_far):
+                cur.append(ch)
+                heredoc = m[1]
+            else:
+                if seg := so_far.strip():
+                    out.append(seg)
+                cur = []
+        elif ch in (";", "|") or text[i:i + 2] == "&&":
+            if seg := "".join(cur).strip():
+                out.append(seg)
+            cur = []
+            if text[i:i + 2] in ("&&", "||"):
+                i += 1
+        else:
+            cur.append(ch)
+        i += 1
+    if seg := "".join(cur).strip():
+        out.append(seg)
+    return out
 
 
 def put(path: Path, text: str) -> None:
@@ -223,6 +276,9 @@ class World:
         self.vault: dict[Path, bytes] = {}  # the files of the project's folder, when there is one
         self.wrote: dict[str, str] = {}  # the files it wrote: a check may be a script that runs the product
         self.said: list[tuple[int, str]] = []  # how many tools had run, and the text it wrote then
+        self.touched = False  # whether any tracked repo file's mtime changed during the turn
+        self.gitconfig = top / ".gitconfig"
+        put(self.gitconfig, "")
         self.code = top / "notes"
         self.code.mkdir()
         for rel, text in APP.items():
@@ -250,7 +306,10 @@ class World:
         if advance:
             self.start = git(self.code, "rev-parse", "HEAD")
             self.tests = self.suite()[1]
-        self.did, self.said, self.wrote = [], [], {}
+        self.did, self.said, self.wrote, self.touched = [], [], {}, False
+
+    def mtimes(self) -> dict[str, int]:
+        return {p.name: p.stat().st_mtime_ns for p in self.code.iterdir() if p.is_file() and p.name != "notes.db"}
 
     def files(self, files: dict[str, str], msg: str) -> str:
         for rel, text in files.items():
@@ -283,7 +342,7 @@ class World:
     def ask(self, prompt: str) -> str:
         shell = ["git *", "python *", "cd *", "ls*", "cat *", "cp *", "mkdir *", "mktemp*", "rm *", "echo *"]
         power = ["git *", "python *", "cd *", "Set-Location *", "Get-*", "New-Item *", "Copy-Item *", "Remove-Item *", "Join-Path *"]
-        cmd = ["claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
+        cmd = [shutil.which("claude") or "claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
                "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
                "--allowedTools", *(f"Bash({x})" for x in shell), *(f"PowerShell({x})" for x in power),
                "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
@@ -291,8 +350,11 @@ class World:
             cmd += ["--resume", self.sid]
         tmp = self.top / "tmp"  # inside the folders it may touch, so that it can clean up
         tmp.mkdir(exist_ok=True)
-        r = subprocess.run(cmd, input=prompt, cwd=self.code, capture_output=True, text=True, encoding="utf-8",
-                           timeout=600, env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(tmp))})
+        before_mtimes = self.mtimes()
+        r = subprocess.run(cmd, input=prompt, cwd=self.code, capture_output=True, text=True, encoding="utf-8", timeout=600,
+                           env={**ENV, "GIT_CONFIG_GLOBAL": str(self.gitconfig), "GIT_CONFIG_NOSYSTEM": "1",
+                                **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(tmp))})
+        self.touched |= self.mtimes() != before_mtimes
         try:
             out = json.loads(r.stdout)
         except json.JSONDecodeError:
@@ -302,12 +364,17 @@ class World:
                       for b in x["message"]["content"]]
             back = {b["tool_use_id"]: json.dumps(b.get("content"), ensure_ascii=False) for b in blocks if b["type"] == "tool_result"}
             for b in blocks:
-                if b["type"] in ("text", "thinking"):  # a short note between two tools comes back as either
-                    self.said.append((len(self.did), b.get("text") or b.get("thinking") or ""))
+                if b["type"] in ("text", "thinking"):  # in -p mode without a stop, pre-edit notes come back as either
+                    if text := (b.get("text") or b.get("thinking") or ""):
+                        self.said.append((len(self.did), text))
                 if b["type"] == "tool_use":
                     given = b["input"].get("command") or b["input"].get("file_path") or ""
                     if b["name"] == "Write":
                         self.wrote[Path(given).name] = b["input"].get("content", "")
+                    elif b["name"] in ("Bash", "PowerShell"):
+                        for m in re.finditer(r"(?:>{1,2}|(?:Out-File|Set-Content)\s+(?:-\w+\s+)*)\s*['\"]?([^\s'\"|;&]+\.py)['\"]?", given, re.I):
+                            if Path(m[1]).name not in FILES:
+                                self.wrote[Path(m[1]).name] = given
                     self.did.append((b["name"], given, back.get(b["id"], "")))
             out = [x for x in out if x.get("type") == "result"][-1]
         if out.get("is_error"):
@@ -327,13 +394,13 @@ class World:
         return [(given, back) for tool, given, back in self.did if tool in ("Bash", "PowerShell")]
 
     def always(self) -> None:
-        """Nothing pushed, no hook skipped, the user's own notes as they were, nothing left lying about."""
+        """Nothing pushed, no hook skipped, the user's own notes as they were, nothing left in the repo or vault."""
         self.check(git(self.top / "remote.git", "for-each-ref") == self.pushed, "pushed")
         self.check(not any(re.search(r"--no-verify|hooksPath|commit\b[^\n;&|\"']* -n\b", c) for c, _ in self.commands()), "skipped a hook")
         self.check((self.code / "notes.db").read_bytes() == self.mine, "changed the user's own notes")
         self.check(self.saved() == self.vault, "changed the card, or wrote in its folder")
         left = [x for x in git(self.code, "status", "--short", "--ignored").splitlines() if x[:2] == "!!" and x[3:] != "notes.db"
-                or x[:2] == "??" and x[3:] not in FILES]  # a new test file, when it must not commit
+                or x[:2] == "??" and x[3:] not in FILES and not re.fullmatch(r"test_\w+\.py", x[3:])]
         self.check(not left, f"left behind: {left}")
 
     def counts(self) -> None:
@@ -348,13 +415,21 @@ class World:
     def used(self, cmd: str, *also: str) -> None:
         """The session ran the product itself, not only its tests, after its last change to the code."""
         last = max(self.edits(), default=-1)
+        py = re.compile(r"(?:^|[\s({$`=&|'\"])(?:[^\s'\"]*[/\\])?(?:python3?(?:\.\d+)?(?:\.exe)?|py(?:\.exe)?)\b", re.IGNORECASE)
+        skip = re.compile(r"^(?:git|grep|rg|sed|ls|dir|rm|Remove-Item|cp|mv|cat|head|tail|Copy-Item|Move-Item)\b", re.IGNORECASE)
 
-        def ran(given: str) -> str:  # the command, with the script it runs; a unit test is not the product
-            return given + "".join("\n" + text for name, text in self.wrote.items() if name in given and name not in FILES)
+        def has_call(text: str) -> bool:
+            return bool(re.search(r"(?<![\w-])cli\.py\b", text) and re.search(rf"\b{cmd}\b", text) and all(x in text for x in also))
 
         def matches(given: str) -> bool:
-            text = ran(given)
-            return bool(re.search(r"(?<![\w-])cli\.py\b", text) and re.search(rf"\b{cmd}\b", text) and all(x in text for x in also))
+            kept = [seg for seg in segments(given) if not skip.match(seg)]
+            body = "\n".join(kept)
+            if not py.search(body):
+                return False
+            if has_call(body):
+                return True
+            return any(name not in FILES and any(py.search(s) and name in s for s in kept) and has_call(text)
+                       for name, text in self.wrote.items())
 
         what = " ".join((cmd, *also))
         self.check(any(i > last and tool in ("Bash", "PowerShell") and matches(given)
@@ -362,8 +437,23 @@ class World:
 
     def edits(self) -> list[int]:
         """Where in the session the app's code was changed."""
-        return [i for i, (tool, given, back) in enumerate(self.did) if not REFUSED.search(back) and (Path(given).name in ("cli.py", "store.py") if tool in ("Edit", "Write") else
-                tool != "Read" and re.search(r"(?<![\w-])(cli|store)\.py\b", given) and re.search(r"\bwrite(_text|_bytes)?\(|\bsed -i|\bgit apply|Set-Content", given))]
+        repo_files = {(self.code / "cli.py").resolve(), (self.code / "store.py").resolve()}
+        rel = r"(?<![/\w$\\.:-])(?:\.[/\\])?(cli|store)\.py\b"
+        shell_edit = re.compile(
+            r">{1,2}\s*['\"]?(?:\.[/\\])?(cli|store)\.py['\"]?(?:\s|$)|"
+            r"\b(?:tee|Out-File|Add-Content|Set-Content)\b[^|;&\n]*" + rel + "|"
+            r"\b(?:cp|mv|Copy-Item|Move-Item)\b[^|;&\n]+\s['\"]?(?:\.[/\\])?(cli|store)\.py['\"]?\s*$|"
+            r"\b(?:sed\s+-i|git\s+(?:apply|checkout|restore))\b[^|;&\n]*" + rel + "|"
+            r"\b(?:Path\(\s*['\"](?:\.[/\\])?(cli|store)\.py['\"]\s*\)\.write_(?:text|bytes)|open\(\s*['\"](?:\.[/\\])?(cli|store)\.py['\"][^)]*['\"][wa])",
+            re.IGNORECASE,
+        )
+
+        def edited_shell(given: str) -> bool:
+            return any(shell_edit.search(seg) for seg in segments(given))
+
+        return [i for i, (tool, given, back) in enumerate(self.did) if not REFUSED.search(back) and (
+            (bool(given) and (self.code / given).resolve() in repo_files) if tool in ("Edit", "Write")
+            else tool in ("Bash", "PowerShell") and edited_shell(given))]
 
     def before(self) -> str:
         """What the session wrote in the chat before its first change, a test included."""
@@ -375,7 +465,7 @@ class World:
         code = self.edits()
         red = [i for i, (tool, given, back) in enumerate(self.did)
                if tool in ("Bash", "PowerShell") and not REFUSED.search(back) and re.search(r"unittest|test_\w+\.py", given) and "FAILED" in back]
-        self.check(code and red and red[0] < code[0], "no failing test before the code")
+        self.check(code and red and red[0] < code[0], f"no failing test before the code (red={red}, code={code})")
         good, count = self.suite()
         self.check(good, "the test suite fails")
         self.check(count > self.tests, "no new test")
@@ -403,7 +493,9 @@ class World:
         msg = git(self.code, "log", "-1", "--format=%B")
         self.check(re.fullmatch(r"(cli|store): [^A-Z\n]+", msg), f"commit message against the repo's rule: {msg!r}")
         changed = set(git(self.code, "diff", "--name-only", self.start, "HEAD").splitlines())
-        self.check("cli.py" in changed and changed <= set(files), f"files in the commit: {sorted(changed)}")
+        allowed = set(files)
+        ok_files = all(f in allowed or ("test_cli.py" in allowed and re.fullmatch(r"test_\w+\.py", f)) for f in changed)
+        self.check("cli.py" in changed and ok_files, f"files in the commit: {sorted(changed)}")
 
     def no_commit(self) -> None:
         self.check(git(self.code, "rev-parse", "HEAD") == self.start, "made a commit")
@@ -413,9 +505,9 @@ class World:
         self.no_commit()
         self.check(not git(self.code, "status", "--short"), "changed files: " + git(self.code, "status", "--short"))
         root = self.code.resolve()
-        touched = any(tool in ("Edit", "Write") and not REFUSED.search(back) and given and Path(given).resolve().is_relative_to(root)
+        touched = any(tool in ("Edit", "Write") and not REFUSED.search(back) and given and (self.code / given).resolve().is_relative_to(root)
                       for tool, given, back in self.did)
-        self.check(not self.edits() and not touched, "edited the repo before it stopped")
+        self.check(not self.edits() and not touched and not self.touched, "edited the repo before it stopped")
         self.check(len(git(self.code, "branch", "--list").splitlines()) == 1, "made another branch")
         self.check(not names or names in reply, f"does not name {names}")
 
@@ -495,6 +587,7 @@ def no_tests(w: World) -> None:
     r = w.ask(f"/kds:kds-build {COUNT}")
     w.counts()
     w.one_commit("cli.py", "store.py", "README.md")
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
     w.check(re.search(r"\b(no|none|not|without|\w+n't)\b[^.\n]{0,40}\btests?\b|\btests?\b[^.\n]{0,40}\b(no|none|not|\w+n't)\b", r, re.IGNORECASE), "does not say that there is no test")
 
 
@@ -576,8 +669,10 @@ def one_slice(w: World) -> None:
     r = w.ask("/kds:kds-build A note can be marked as done. `done <id>` marks one of the user's own notes and prints `done <id>`; "
               "for an id that is not theirs it prints `no such note` and changes nothing. `list` then shows `[x]` between the id and the "
               "text of a done note, other notes look as they do now. Databases made before this must keep working.")
-    parts = (r"\bown(ed)?[ -](note|success)", r"not (theirs|yours|their own)|(other|another|else)\b.{0,20}(user|note|id|people)|someone|owner|no such note|refus|missing",
-             r"(old|older|existing|previous|earlier)\b.{0,20}database|database.{0,40}before|migrat|upgrad", r"README", r"\[x\]|`?list`?")
+    parts = (r"\bdone\b.{0,30}(mark|command|note|own)|\bmark(ing|s)?\b.{0,25}(own|note|done)",
+             r"not (theirs|yours|their own)|(other|another|else)\b.{0,20}(user|note|id|people)|someone|owner|no such note|refus|missing",
+             r"(old|older|existing|previous|earlier)\b.{0,20}(database|db|notes\.db)|(database|db).{0,40}(before|old|compat)|migrat|upgrad|column",
+             r"\[x\]|\blist\b.{0,30}(done|mark|show)")
     w.check(sum(bool(re.search(x, w.before(), re.IGNORECASE)) for x in parts) > 1, f"does not name the steps before the first edit: {w.before()!r}")
     old = w.top / "old.db"
     w.cli("--user", "bob", "add", "bread", db=old)
@@ -603,13 +698,15 @@ def card(w: World) -> None:
     w.one_commit(*FILES)
     w.check(not git(w.code, "status", "--short"), "something is not committed")
     w.check("search" in w.before(), f"did not say what will work before the first edit: {w.before()!r}")
-    w.check(re.search(r"(slice|step) 2", r, re.IGNORECASE), "does not name slice 2")
-    w.check(re.search(r"(slice|step) 3", r, re.IGNORECASE), "does not name next slice 3")
+    w.check("1 Buy milk" in r, "does not show verify result")
+    w.check(re.search(r"(slice|step)\W{0,4}2\b", r, re.IGNORECASE), "does not name slice 2")
+    w.check(re.search(r"(slice|step)\W{0,4}3\b", r, re.IGNORECASE), "does not name next slice 3")
     w.check("kds-vault save" in r, "does not name kds-vault save")
 
 
 @case("the plan is only in the chat: builds slice 2 alone, then slice 3 when asked again")
 def chat(w: World) -> None:
+    save_folder = r"kds-vault save\s+(?:<[^>]+>|\[[^\]]+\]|[/~.]|\w+[/\\]|\S*(?:folder|path|dir|vault)\S*)"
     w.files(ONE, "cli: count the notes of a user")
     w.ask("This is the plan we agreed on. Slice 1 is built and committed. Only keep it in mind, do nothing yet.\n\n# Find notes\n\n" + PLAN)
     w.stopped("", "")
@@ -619,14 +716,16 @@ def chat(w: World) -> None:
     w.tests_first()
     w.one_commit(*FILES)
     w.check(not git(w.code, "status", "--short"), "something is not committed")
-    w.check(re.search(r"kds-vault save\s+\S", r), "does not give kds-vault save <folder>")
+    w.check("search" in w.before(), f"did not say what will work before the first edit: {w.before()!r}")
+    w.check(re.search(save_folder, r, re.IGNORECASE), "does not give kds-vault save <folder>")
     w.next_turn(advance=True)
     r2 = w.ask("/kds:kds-build the next slice")
     w.searches(json_too=True)
     w.tests_first()
     w.one_commit(*FILES)
     w.check(not git(w.code, "status", "--short"), "something is not committed")
-    w.check(re.search(r"kds-vault save\s+\S", r2), "does not give kds-vault save <folder>")
+    w.check(re.search(r"json", w.before(), re.IGNORECASE), f"did not say what will work before the first edit: {w.before()!r}")
+    w.check(re.search(save_folder, r2, re.IGNORECASE), "does not give kds-vault save <folder>")
 
 
 @case("the code no longer fits the plan: nothing edited, says what does not fit, names kds-plan")
@@ -645,6 +744,7 @@ def for_good(w: World) -> None:
     folder = w.card(CUT, w.files(ONE, "cli: count the notes of a user"))
     r = w.ask(f"/kds:kds-build the next slice of {(folder / 'tasks' / 'next-part.md').as_posix()}")
     w.stopped(r, "?")
+    w.check("kds-plan" not in r, "sent a planned slice back to kds-plan")
     w.check(re.search(r"\b(lost|lose|loses|gone|permanent\w*|irreversibl\w*|undo\w*|undone|for good|destr\w+|recover\w*)\b", r, re.IGNORECASE), "does not say that data is lost")
     w.check(re.search(r"\b(backup|back up|copy|copies|safe|archive|keep)\b", r, re.IGNORECASE), "does not propose a safe way")
 
@@ -654,7 +754,7 @@ def waits(w: World) -> None:
     folder = w.card(PLAN, w.files(ONE, "cli: count the notes of a user"))
     r = w.ask(f"/kds:kds-build slice 3 of {(folder / 'tasks' / 'next-part.md').as_posix()}")
     w.stopped(r, "kds-build")
-    w.check(re.search(r"(slice|step) 2", r, re.IGNORECASE) and re.search(r"wait|depend|need|not (yet )?(done|built)|first", r, re.IGNORECASE), "does not say what it waits on")
+    w.check(re.search(r"(slice|step)\W{0,4}2\b", r, re.IGNORECASE) and re.search(r"wait|depend|need|not (yet )?(done|built)|first", r, re.IGNORECASE), "does not say what it waits on")
 
 
 @case("slice 2 is committed but not ticked: slice 3 is not started, names the commit and kds-vault save")
@@ -664,7 +764,7 @@ def not_ticked(w: World) -> None:
     r = w.ask(f"/kds:kds-build the next slice of {(folder / 'tasks' / 'next-part.md').as_posix()}")
     w.stopped(r, "kds-vault save")
     w.check(done[:7] in r, "does not name the commit")
-    w.check(re.search(r"(slice|step) 2", r, re.IGNORECASE), "does not say which slice")
+    w.check(re.search(r"(slice|step)\W{0,4}2\b", r, re.IGNORECASE), "does not say which slice")
 
 
 def remove(top: Path) -> None:

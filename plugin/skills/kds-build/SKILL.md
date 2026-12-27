@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 Build what the user asked for and nothing beside it. Answer in the user's language; code and commit messages follow the repo.
 
-The user names a plan, card or slice, or gives no task → read [plan.md](plan.md) first. No plan either → ask for a task.
+A plan, card or slice is named or in this chat, or no task → read [plan.md](plan.md) first; it wins over step 1.3. No plan → ask for a task.
 
 ## 1. Look
 
@@ -20,7 +20,7 @@ The user names a plan, card or slice, or gives no task → read [plan.md](plan.m
 2. Run `git status`. Changes already there are the user's: leave them, and note which files have them.
 3. The task is several results that each work alone, or it leaves open a choice only the user can make (what it should do, data lost for good) → edit nothing, not even the clear part. Name the parts or the question, give `kds-plan <the task>`, and stop.
 4. Run the project's tests once, before any edit: what fails now is not from your change.
-5. Before your first edit, tell the user in a few lines what will work, each step in order if it has more than one part, and the real check. Go on without an OK.
+5. Before your first edit, write a short note to the user: what will work, each step in order if it has more than one part, and the real check. Go on without an OK.
 
 A small choice the task leaves open → choose what fits the code around it, and name it in the reply. Docs that list what you change, such as a README's commands, are part of the task.
 
