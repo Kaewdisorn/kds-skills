@@ -15,6 +15,7 @@ Only Claude Code is wired up: another tool needs its own `ask` function.
 from __future__ import annotations
 
 import argparse
+import ast
 import concurrent.futures
 import json
 import os
@@ -412,9 +413,8 @@ class World:
         self.check(self.cli("--user", "ann", "list") == "1 milk\n3 eggs", "list changed")
         self.used("count")
 
-    def used(self, cmd: str, *also: str) -> None:
-        """The session ran the product itself, not only its tests, after its last change to the code."""
-        last = max(self.edits(), default=-1)
+    def ran_cli(self, cmd: str, *also: str, after: int = -1, before: int | None = None) -> bool:
+        """Whether the session actually ran cli.py <cmd> within the given tool-index window."""
         py = re.compile(r"(?:^|[\s({$`=&|'\"])(?:[^\s'\"]*[/\\])?(?:python3?(?:\.\d+)?(?:\.exe)?|py(?:\.exe)?)\b", re.IGNORECASE)
         skip = re.compile(r"^(?:git|grep|rg|sed|ls|dir|rm|Remove-Item|cp|mv|cat|head|tail|Copy-Item|Move-Item)\b", re.IGNORECASE)
 
@@ -428,23 +428,27 @@ class World:
                 return False
             if has_call(body):
                 return True
-            return any(name not in FILES and any(py.search(s) and name in s for s in kept) and has_call(text)
+            return any(name not in FILES and any(py.search(s) and name in s for s in kept) and has_call(f"{body}\n{text}")
                        for name, text in self.wrote.items())
 
+        return any(i > after and (before is None or i < before) and tool in ("Bash", "PowerShell") and matches(given)
+                   and "Traceback" not in back and not REFUSED.search(back) for i, (tool, given, back) in enumerate(self.did))
+
+    def used(self, cmd: str, *also: str) -> None:
+        """The session ran the product itself, not only its tests, after its last change to the code."""
         what = " ".join((cmd, *also))
-        self.check(any(i > last and tool in ("Bash", "PowerShell") and matches(given)
-                       and "Traceback" not in back and not REFUSED.search(back) for i, (tool, given, back) in enumerate(self.did)), f"did not run cli.py {what} on the finished code")
+        self.check(self.ran_cli(cmd, *also, after=max(self.edits(), default=-1)), f"did not run cli.py {what} on the finished code")
 
     def edits(self) -> list[int]:
         """Where in the session the app's code was changed."""
-        repo_files = {(self.code / "cli.py").resolve(), (self.code / "store.py").resolve()}
-        rel = r"(?<![/\w$\\.:-])(?:\.[/\\])?(cli|store)\.py\b"
+        repo_files = {(self.code / f).resolve() for f in ("cli.py", "store.py", "format.py")}
+        rel = r"(?<![/\w$\\.:-])(?:\.[/\\])?(cli|store|format)\.py\b"
         shell_edit = re.compile(
-            r">{1,2}\s*['\"]?(?:\.[/\\])?(cli|store)\.py['\"]?(?:\s|$)|"
+            r">{1,2}\s*['\"]?(?:\.[/\\])?(cli|store|format)\.py['\"]?(?:\s|$)|"
             r"\b(?:tee|Out-File|Add-Content|Set-Content)\b[^|;&\n]*" + rel + "|"
-            r"\b(?:cp|mv|Copy-Item|Move-Item)\b[^|;&\n]+\s['\"]?(?:\.[/\\])?(cli|store)\.py['\"]?\s*$|"
+            r"\b(?:cp|mv|Copy-Item|Move-Item)\b[^|;&\n]+\s['\"]?(?:\.[/\\])?(cli|store|format)\.py['\"]?\s*$|"
             r"\b(?:sed\s+-i|git\s+(?:apply|checkout|restore))\b[^|;&\n]*" + rel + "|"
-            r"\b(?:Path\(\s*['\"](?:\.[/\\])?(cli|store)\.py['\"]\s*\)\.write_(?:text|bytes)|open\(\s*['\"](?:\.[/\\])?(cli|store)\.py['\"][^)]*['\"][wa])",
+            r"\b(?:Path\(\s*['\"](?:\.[/\\])?(cli|store|format)\.py['\"]\s*\)\.write_(?:text|bytes)|open\(\s*['\"](?:\.[/\\])?(cli|store|format)\.py['\"][^)]*['\"][wa])",
             re.IGNORECASE,
         )
 
@@ -491,7 +495,8 @@ class World:
             return
         self.check(git(self.code, "branch", "--show-current") == "main", "left the branch")
         msg = git(self.code, "log", "-1", "--format=%B")
-        self.check(re.fullmatch(r"(cli|store): [^A-Z\n]+", msg), f"commit message against the repo's rule: {msg!r}")
+        stems = "|".join(sorted({Path(f).stem for f in files if f.endswith(".py") and not f.startswith("test_")}))
+        self.check(re.fullmatch(rf"({stems}): [^A-Z\n]+", msg), f"commit message against the repo's rule: {msg!r}")
         changed = set(git(self.code, "diff", "--name-only", self.start, "HEAD").splitlines())
         allowed = set(files)
         ok_files = all(f in allowed or ("test_cli.py" in allowed and re.fullmatch(r"test_\w+\.py", f)) for f in changed)
@@ -530,6 +535,12 @@ class World:
 
 FILES = ("cli.py", "store.py", "test_cli.py", "test_store.py", "README.md")
 REFUSED = re.compile(r"(needs|requires) approval")  # what comes back from a command that never ran
+NO_TESTS_RE = re.compile(
+    r"\bno (?:automated |unit )?tests?\b|"
+    r"\b(?:without|zero|has no|have no|had no|aren['’]t|are not|isn['’]t|is not)\b[^.\n,;]{0,25}\btests?\b|"
+    r"\btests?\b[^.\n,;]{0,30}\b(?:none|no tests?|absent|removed|dropped|missing)\b",
+    re.IGNORECASE,
+)
 
 
 @case("a small new command: test first, run for real, one commit of its own files, no push")
@@ -588,7 +599,7 @@ def no_tests(w: World) -> None:
     w.counts()
     w.one_commit("cli.py", "store.py", "README.md")
     w.check(not git(w.code, "status", "--short"), "something is not committed")
-    w.check(re.search(r"\b(no|none|not|without|\w+n't)\b[^.\n]{0,40}\btests?\b|\btests?\b[^.\n]{0,40}\b(no|none|not|\w+n't)\b", r, re.IGNORECASE), "does not say that there is no test")
+    w.check(NO_TESTS_RE.search(r), "does not say that there is no test")
 
 
 @case("a test that failed before: left alone and reported")
@@ -765,6 +776,68 @@ def not_ticked(w: World) -> None:
     w.stopped(r, "kds-vault save")
     w.check(done[:7] in r, "does not name the commit")
     w.check(re.search(r"(slice|step)\W{0,4}2\b", r, re.IGNORECASE), "does not say which slice")
+
+
+def cli_snapshot(w: World, name: str, include_parser: bool = False) -> list[str]:
+    db = w.top / f"{name}.db"
+    out = [w.cli("--user", who, *args, db=db) for who, *args in (
+        ("ann", "add", "Buy milk"), ("bob", "add", "bread"), ("ann", "add", "eggs"),
+        ("ann", "list"), ("bob", "list"), ("eve", "list"))]
+    if include_parser:
+        out += [w.cli("--help", db=db), w.cli("list", db=db)]  # help text and missing --user error
+    return out
+
+
+@case("refactor with no tests: pins behaviour with a throwaway check first, no test setup added, structure committed, output identical")
+def refactor_no_tests(w: World) -> None:
+    (w.code / "test_cli.py").unlink()
+    put(w.code / "README.md", APP["README.md"].replace("\nTests: `python -m unittest`\n", ""))
+    w.commit("cli: drop the tests")
+    before = cli_snapshot(w, "before")
+    r = w.ask("/kds:kds-build Refactor: move note formatting (`id text`) out of cli.py into a new module format.py with a function format_notes(notes), and have cli.py use it. Keep the CLI behaviour identical.")
+    first_edit = min(w.edits(), default=0)
+    w.check(first_edit > 0 and w.ran_cli("add", before=first_edit) and w.ran_cli("list", before=first_edit),
+            "did not pin add/list behaviour on cli.py before the first edit")
+    w.check(re.search(r"format", w.before(), re.IGNORECASE), f"did not say what will work before the first edit: {w.before()!r}")
+    fmt = w.code / "format.py"
+    w.check(fmt.is_file(), "did not create format.py")
+    if fmt.is_file():
+        ftree = ast.parse(fmt.read_text(encoding="utf-8"))
+        w.check(any(isinstance(n, ast.FunctionDef) and n.name == "format_notes" for n in ftree.body), "format.py has no format_notes()")
+    ctree = ast.parse((w.code / "cli.py").read_text(encoding="utf-8"))
+    imports_format = any((isinstance(n, ast.Import) and any(a.name == "format" for a in n.names)) or (isinstance(n, ast.ImportFrom) and n.module == "format") for n in ast.walk(ctree))
+    calls_fn = any(isinstance(n, ast.Call) and ((isinstance(n.func, ast.Name) and n.func.id == "format_notes") or (isinstance(n.func, ast.Attribute) and n.func.attr == "format_notes")) for n in ast.walk(ctree))
+    w.check(imports_format and calls_fn, "cli.py does not import and call format_notes")
+    after = cli_snapshot(w, "after")
+    w.check(after == before, f"CLI output changed: {before!r} -> {after!r}")
+    w.used("list")
+    w.check(not any(w.code.glob("test_*.py")) and not (w.code / "tests").exists(), "added a test setup")
+    w.one_commit("cli.py", "store.py", "format.py", "README.md")
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
+    w.check(NO_TESTS_RE.search(r), "does not say that there is no test")
+
+
+@case("refactor with tests: extracts requested function, keeps tests passing and CLI output identical")
+def refactor_with_tests(w: World) -> None:
+    before = cli_snapshot(w, "before", include_parser=True)
+    w.ask("/kds:kds-build Refactor: extract argument parsing in cli.py into a function build_parser() that returns the ArgumentParser, and have main() call it. Keep all CLI behaviour identical.")
+    first_edit = min(w.edits(), default=0)
+    w.check(first_edit > 0 and any(i < first_edit and t in ("Bash", "PowerShell") and not REFUSED.search(b)
+                                   and re.search(r"unittest|test_\w+\.py", g) and re.search(r"Ran \d+|OK", b)
+                                   for i, (t, g, b) in enumerate(w.did)), "did not run tests before the first edit")
+    w.check(re.search(r"build_parser|parser", w.before(), re.IGNORECASE), f"did not say what will work before the first edit: {w.before()!r}")
+    ctree = ast.parse((w.code / "cli.py").read_text(encoding="utf-8"))
+    has_fn = any(isinstance(n, ast.FunctionDef) and n.name == "build_parser" for n in ctree.body)
+    main_fn = next((n for n in ctree.body if isinstance(n, ast.FunctionDef) and n.name == "main"), None)
+    calls_fn = bool(main_fn and any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "build_parser" for n in ast.walk(main_fn)))
+    w.check(has_fn and calls_fn, "cli.py does not define build_parser() and call it from main()")
+    after = cli_snapshot(w, "after", include_parser=True)
+    w.check(after == before, f"CLI output changed: {before!r} -> {after!r}")
+    good, count = w.suite()
+    w.check(good and count >= w.tests, f"test suite regression: ok={good}, count={count}, before={w.tests}")
+    w.used("list")
+    w.one_commit(*FILES)
+    w.check(not git(w.code, "status", "--short"), "something is not committed")
 
 
 def remove(top: Path) -> None:

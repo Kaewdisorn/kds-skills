@@ -1,6 +1,6 @@
 ---
 name: kds-build
-description: Builds a small task or the next slice of a plan until it works on the real product, then commits it locally; stops before any edit if it needs a plan. Use when the user runs kds-build.
+description: Builds a small task, refactor or next slice of a plan until it works for real, then commits locally; stops before editing if it needs a plan. Use on kds-build.
 argument-hint: "<a task> | <a card or slice>"
 allowed-tools: Read
 disable-model-invocation: true
@@ -10,53 +10,61 @@ disable-model-invocation: true
 
 > Adapted from mattpocock/skills (MIT, Copyright (c) 2026 Matt Pocock) and pstack (MIT, Copyright (c) 2026 Lauren Tan); paths and notices in `NOTICE`.
 
-Build what the user asked for and nothing beside it. Answer in the user's language; code and commit messages follow the repo.
+Build only what the user asked for. Answer in their language; code and commits follow the repo.
 
-A plan, card or slice is named or in this chat, or no task → read [plan.md](plan.md) first; it wins over step 1.3. No plan → ask for a task.
+Plan, card or slice named or in this chat, or no task → read [plan.md](plan.md) first; it wins over 1.3. No plan → ask for a task.
 
 ## 1. Look
 
-1. Read the repo's own instructions (`AGENTS.md`, `CLAUDE.md`, contributing guide) and the code the task touches. They win.
-2. Run `git status`. Changes already there are the user's: leave them, and note which files have them.
-3. The task is several results that each work alone, or it leaves open a choice only the user can make (what it should do, data lost for good) → edit nothing, not even the clear part. Name the parts or the question, give `kds-plan <the task>`, and stop.
-4. Run the project's tests once, before any edit: what fails now is not from your change.
-5. Before your first edit, write a short note to the user: what will work, each step in order if it has more than one part, and the real check. Go on without an OK.
+1. Read the repo's instructions (`AGENTS.md`, `CLAUDE.md`, contributing guide) and the code touched. They win.
+2. Run `git status`. Existing changes are the user's: leave them, and note those files.
+3. Several standalone results, or an open choice only the user can make (what it should do, data lost for good) → edit nothing, not even clear parts. Name parts or question, give `kds-plan <the task>`, and stop.
+4. Run existing tests once before any edit: failures now are pre-existing.
+5. Before your first edit, write a short note to the user: what will work, each step in order if several parts, and the real check. Go on without an OK.
 
-A small choice the task leaves open → choose what fits the code around it, and name it in the reply. Docs that list what you change, such as a README's commands, are part of the task.
+Small open choice → match nearby code, and name it in the reply. Docs listing what you change (e.g. README commands) are part of the task.
 
 ## 2. Build, test first
 
-The project has tests, and the behaviour shows through a public interface (a command, a route, an exported function) → one behaviour at a time:
+Project has tests and a public interface (command, route, export) → one behaviour at a time:
 
 1. Write one test where the project keeps them. Do not ask.
-2. Run it and see it fail because the behaviour is missing, not because of a typo.
-3. Write the least code that makes it pass.
+2. Run it and see it fail from missing behaviour, not a typo.
+3. Write the least code to make it pass.
 
-- Test through the interface, not the inside: the test must survive a rewrite of the code.
-- Expected values come from the task or a worked example, never from the code's own way.
-- Fake only what is outside the project: the network, the clock.
-- Never weaken a test to make it pass. The task changes what a test expects → change that test, and say so.
+- Test through the interface, not internals: tests must survive a rewrite.
+- Expected values come from the task or a worked example, never the code.
+- Fake only what is outside the project: network, clock.
+- Never weaken a test. The task changes what a test expects → update that test, and say so.
 
-No tests, or no interface a test can use → add no test setup. Step 3 is the check: say so in the reply.
+No tests or no testable interface → add no test setup; step 3 is the check (say so in the reply).
+
+### Refactor (structure only)
+
+Skip red-green; current output is the expected value. Pin it **before** moving code:
+- Has tests → add tests for uncovered behaviour you move and see them pass first.
+- No tests → add no test setup; run a throwaway check on the real product (temp folder) before editing to record output, then rerun in step 3 and confirm it matches.
+
+Move in small steps (keeping the pin green), update all callers and drop the old shape. Mix in no bug fixes or new behaviour (note bugs in the reply).
 
 ## 3. Check it on the real product
 
-First take out of your diff what the task did not ask for. Then run the product as its user does and read the output: the new behaviour, one edge of it, and something near it that must not change.
+Drop unasked changes from your diff. Run the product as a user and read the output: new behaviour (refactor: the pin), one edge, and something nearby that must not change.
 
-- Use throwaway data in a temp folder, never the user's own data. Stop what you started and remove what you made.
-- Then run the whole test suite once, and the other checks the repo names.
-- Something fails → fix it and run again. It failed in step 1 too → leave it, say so, and go on.
+- Use throwaway data in a temp folder, never real user data. Stop what you started and delete what you made.
+- Run the full test suite and any other checks the repo names.
+- Failure or edit → fix, rerun check & tests. Failed in step 1 too → leave it, say so, and go on.
 - It cannot be run here → say "not tested" and why, and do not commit.
 
 ## 4. Commit
 
 Only after step 3 passed. The user said not to commit → skip this step.
 
-1. A file you changed also holds the user's changes → do not commit, and say why: git would take their lines too.
+1. A file you changed also holds the user's changes → do not commit, and say why (git would include their lines).
 2. Make one commit on the current branch, by the repo's message rules (none → match the last commits). No attribution line unless asked.
-3. Name your files in the commit: `git commit -m "<message>" -- <files>`, after `git add` of the new ones. What the user had staged stays staged, out of your commit.
-4. A hook refuses → fix what it names if it is in your change, and do step 3 again. Else stop and say so. Never skip a hook.
+3. Name only your files: `git commit -m "<message>" -- <files>` (after `git add` for new ones). Leave the user's staged files staged.
+4. Hook refuses → fix if in your change and redo step 3; else stop and say so. Never skip hooks.
 
 Never push.
 
-**Reply**, all of it in your last message, not a line saying it is coming: what works now · the command you ran on the real product and what it printed · the tests · the commit, or why there is none · choices you made, and anything left. Part of the task is not done → say in one line that `kds-vault save` records it.
+**Reply** (all in your last message, not a line saying it is coming): what works · real command run and output · tests · commit (or why none) · choices and anything left. Unfinished part → note in one line that `kds-vault save` records it.
