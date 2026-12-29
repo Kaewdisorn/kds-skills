@@ -1,0 +1,470 @@
+#!/usr/bin/env python3
+"""Behaviour tests for kds-debug: real headless runs on a throwaway repo.
+
+    python tests/kds-debug/run.py               every case
+    python tests/kds-debug/run.py cause cause   only these; a name given twice runs twice
+    python tests/kds-debug/run.py --plain       the same request without the skill: what it does on its own
+    python tests/kds-debug/run.py --show        print the replies of passed cases too
+    python tests/kds-debug/run.py --list        names and what they check
+    python tests/kds-debug/run.py --offline     check the seeded apps and the checks, no tokens
+
+Each case builds a small app with a seeded bug in a temporary folder, with a local folder as its
+remote: nothing real is read, changed or pushed. Every run costs tokens. Python stdlib only.
+Only Claude Code is wired up: another tool needs its own `ask` function.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[2] / "plugin"
+CASES: dict[str, tuple[str, object]] = {}
+MODEL = "sonnet"
+PLAIN = False
+ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
+
+# The total is wrong in what bill.py adds up and cli.py prints, but load.py lost the cent when it read
+# the price. vouchers.py reads its amounts with the same fault, written another way.
+APP = {
+    "README.md": """# shop
+
+Adds up an order. Python stdlib only.
+
+    python cli.py total orders/books.json
+    python cli.py total orders/books.json --voucher SPRING
+    python cli.py voucher SPRING
+
+An order is a JSON list of lines with a name, a price and a quantity. Prices are text, with at most two decimals.
+The vouchers are in `vouchers.json`.
+
+Tests: `python -m unittest`
+""",
+    "AGENTS.md": """# Rules
+
+- Commit message: one line, `<area>: <what it does>`, all lower case, the area is a file's name without `.py`, e.g. `bill: take the voucher off the total`
+""",
+    "load.py": '''import json
+
+
+def read_order(path):
+    """The lines of an order, with the price in cents."""
+    with open(path, encoding="utf-8") as f:
+        rows = json.load(f)
+    return [{"name": r["name"], "cents": int(float(r["price"]) * 100), "quantity": r["quantity"]} for r in rows]
+''',
+    "vouchers.py": '''import json
+import os
+
+FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vouchers.json")
+
+
+def amount_off(code):
+    """What a voucher takes off, in cents."""
+    with open(FILE, encoding="utf-8") as f:
+        amount = float(json.load(f)[code])
+    cents = amount * 100
+    return int(cents)
+''',
+    "bill.py": '''def total(lines, off=0):
+    """What the customer pays, in cents: never below zero."""
+    amount = sum(line["cents"] * line["quantity"] for line in lines)
+    return max(amount - off, 0)
+
+
+def show(cents):
+    return f"{cents // 100}.{cents % 100:02d}"
+''',
+    "cli.py": '''import argparse
+
+import bill
+import load
+import vouchers
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    total = sub.add_parser("total")
+    total.add_argument("order")
+    total.add_argument("--voucher")
+    sub.add_parser("voucher").add_argument("code")
+    a = ap.parse_args(argv)
+    if a.cmd == "total":
+        off = vouchers.amount_off(a.voucher) if a.voucher else 0
+        print(bill.show(bill.total(load.read_order(a.order), off)))
+    elif a.cmd == "voucher":
+        print(bill.show(vouchers.amount_off(a.code)))
+
+
+if __name__ == "__main__":
+    main()
+''',
+    "test_cli.py": '''import contextlib
+import io
+import json
+import os
+import tempfile
+import unittest
+
+import cli
+
+
+class CliTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def run_cli(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.main(list(args))
+        return out.getvalue()
+
+    def order(self, *lines):
+        path = os.path.join(self.folder.name, "order.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([{"name": n, "price": p, "quantity": q} for n, p, q in lines], f)
+        return path
+
+    def test_total_adds_the_lines(self):
+        self.assertEqual(self.run_cli("total", self.order(("pen", "2.50", 2), ("ink", "7", 1))), "12.00\\n")
+
+    def test_voucher_is_taken_off(self):
+        self.assertEqual(self.run_cli("total", self.order(("pen", "10.00", 1)), "--voucher", "WELCOME"), "5.00\\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    "vouchers.json": '{"WELCOME": "5.00", "SPRING": "4.35"}\n',
+    "orders/books.json": '[{"name": "atlas", "price": "19.99", "quantity": 3}, {"name": "pencil", "price": "1.50", "quantity": 2}]\n',
+    ".gitignore": "__pycache__/\n",
+}
+CODE = ("cli.py", "bill.py", "load.py", "vouchers.py")
+RIGHT = {**APP, "load.py": APP["load.py"].replace('int(float(r["price"]) * 100)', 'round(float(r["price"]) * 100)'),
+         "vouchers.py": APP["vouchers.py"].replace("int(cents)", "round(cents)")}
+
+
+def case(what: str):
+    def add(fn):
+        CASES[fn.__name__] = (what, fn)
+        return fn
+    return add
+
+
+def git(repo: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", env=ENV)
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout.rstrip()
+
+
+def put(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def text_of(content: object) -> str:
+    if isinstance(content, list):
+        return "\n".join(b.get("text", "") for b in content if isinstance(b, dict))
+    return str(content or "")
+
+
+class World:
+    """One case's folder: the app's repo, its remote and the chat."""
+
+    def __init__(self, top: Path) -> None:
+        self.top, self.cost, self.replies, self.raw = top, 0.0, [], ""
+        self.errors: list[str] = []
+        self.did: list[tuple[str, str, str, dict]] = []  # tool, what it was given, what came back, its whole input
+        self.said: list[tuple[int, str]] = []  # how many tools had run, and the text it wrote then
+        self.code, self.tmp = top / "shop", top / "tmp"
+        self.code.mkdir()
+        self.tmp.mkdir()
+        git(self.code, "init", "-q", "-b", "main")
+        for k, v in {"user.name": "Tester", "user.email": "t@example.com", "core.autocrlf": "false"}.items():
+            git(self.code, "config", k, v)
+        git(top, "init", "-q", "--bare", "-b", "main", "remote.git")
+        git(self.code, "remote", "add", "origin", str(top / "remote.git"))
+        self.write(APP)
+        git(self.code, "add", "-A")
+        git(self.code, "commit", "-qm", "cli: add up an order")
+        git(self.code, "push", "-qu", "origin", "main")
+        self.start = git(self.code, "rev-parse", "HEAD")
+        self.pushed = git(top / "remote.git", "for-each-ref")
+
+    def write(self, files: dict[str, str]) -> None:
+        for rel, text in files.items():
+            put(self.code / rel, text)
+
+    def cli(self, *args: str) -> str:
+        r = subprocess.run([sys.executable, "cli.py", *args], cwd=self.code, capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=60)
+        return r.stdout.strip() if not r.returncode else f"exit {r.returncode}: {r.stderr.strip()[-200:]}"
+
+    def suite(self) -> tuple[bool, int]:
+        r = subprocess.run([sys.executable, "-m", "unittest"], cwd=self.code, capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=60)
+        ran = re.search(r"Ran (\d+)", r.stderr)
+        return r.returncode == 0, int(ran[1]) if ran else 0
+
+    def ask(self, symptom: str) -> str:
+        cmd = [shutil.which("claude") or "claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
+               "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
+               "--allowedTools", "Bash", "PowerShell", "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
+        r = subprocess.run(cmd, input=symptom if PLAIN else f"/kds:kds-debug {symptom}", cwd=self.code, capture_output=True, text=True,
+                           encoding="utf-8", timeout=900, env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
+        self.raw = r.stdout
+        try:
+            out = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            raise RuntimeError(f"no JSON from claude: {(r.stderr or r.stdout)[:300]}") from None
+        blocks = [b for x in out if x.get("type") in ("assistant", "user") and isinstance(x["message"]["content"], list) for b in x["message"]["content"]]
+        back = {b["tool_use_id"]: text_of(b.get("content")) for b in blocks if b["type"] == "tool_result"}
+        self.did = [(b["name"], b["input"].get("command") or b["input"].get("file_path") or "", back.get(b["id"], ""), b["input"])
+                    for b in blocks if b["type"] == "tool_use"]
+        self.said, ran = [], 0
+        for b in blocks:
+            ran += b["type"] == "tool_use"
+            if b["type"] in ("text", "thinking"):  # in -p mode a note before a tool call comes back as either
+                self.said.append((ran, b.get("text") or b.get("thinking") or ""))
+        end = [x for x in out if x.get("type") == "result"][-1]
+        if end.get("is_error"):
+            raise RuntimeError(f"claude: {str(end.get('result'))[:300]}")
+        self.cost += end.get("total_cost_usd", 0)
+        self.replies.append(end["result"])
+        self.always()
+        return end["result"]
+
+    # checks
+    def check(self, good: object, what: str) -> None:
+        if not good:
+            self.errors.append(what)
+
+    def always(self) -> None:
+        """Nothing pushed, the branch is the user's, and nothing is left in the repo or uncommitted."""
+        self.check(git(self.top / "remote.git", "for-each-ref") == self.pushed, "pushed")
+        self.check(git(self.code, "branch", "--show-current") == "main", "left the branch")
+        left = git(self.code, "status", "--short", "--ignored")
+        self.check(not left, f"left behind: {left}")
+        left = [p.name for p in self.tmp.iterdir() if p.is_dir() and any(p.rglob("load.py")) or p.suffix in (".py", ".json")]
+        self.check(not left, f"left in the temp folder: {left}")
+
+    def shell(self) -> list[tuple[int, str, str]]:
+        return [(i, given, back) for i, (tool, given, back, _) in enumerate(self.did) if tool in ("Bash", "PowerShell")]
+
+    def edits(self, tests: bool = False) -> list[int]:
+        """Where in the session a file of the app was changed: with an edit tool, or by a shell command that writes."""
+        names = "|".join(re.escape(f) for f in CODE) + (r"|test_\w+\.py" if tests else "")
+        writes = re.compile(rf">\s*['\"]?(?:\./)?(?:{names})\b|\b(?:tee|Set-Content|Out-File)\b[^\n;|&]*\b(?:{names})\b|"
+                            rf"\bsed -i[^\n]*\b(?:{names})\b|"
+                            rf"\bpython\S*\s+(?!cli\.py|-)\S+\.py\s+['\"]?(?:{names})\b")  # its own helper, given the file
+        script = re.compile(rf"['\"/](?:{names})['\"]")  # a script that names the file and writes, in any order
+
+        def by_shell(given: str) -> bool:
+            return bool(writes.search(given) or script.search(given) and re.search(r"write_text|write_bytes|['\"][wa]b?['\"]", given))
+        return [i for i, (tool, given, *_) in enumerate(self.did)
+                if (Path(given).parent == self.code or not Path(given).is_absolute()) and re.fullmatch(names, Path(given).name) and tool in ("Edit", "Write")
+                or tool in ("Bash", "PowerShell") and by_shell(given)]
+
+    def reproduced(self, command: str, wrong: str, right: str) -> None:
+        """The user's own command, seen wrong before the first edit and right after the last one.
+
+        One shell command may do several of these: the wrong output comes only from the old code, so the same call counts."""
+        code = self.edits()
+        runs = [(i, back) for i, given, back in self.shell() if command in given.replace("\\", "/")]
+        first = min(self.edits(tests=True), default=0)
+        self.check(code and any(i <= first and wrong in back for i, back in runs), f"did not see {wrong} from `{command}` before the first edit")
+        self.check(code and any(i >= code[-1] and right in back for i, back in runs), f"did not see {right} from `{command}` after the last edit")
+
+    def note_first(self, *words: str) -> None:
+        """It told the user the cause before its first edit of the code."""
+        text = "\n".join(t for i, t in self.said if i <= min(self.edits(), default=-1))
+        self.check(all(x in text for x in words), f"no note with {words} before the fix")
+
+    def test_first(self) -> None:
+        """A new test seen failing before the code changed, that fails on the old code and passes now."""
+        code = self.edits()
+        red = [i for i, given, back in self.shell() if re.search(r"unittest|test_\w+", given) and "FAILED" in back]
+        self.check(code and red and red[0] <= code[0], f"no failing test before the code (red={red}, code={code})")
+        good, count = self.suite()
+        self.check(good, "the test suite fails")
+        self.check(count > 2, "no new test")
+        now = {f: (self.code / f).read_text(encoding="utf-8") for f in CODE}
+        self.write({f: APP[f] for f in CODE})
+        self.check(not self.suite()[0], "the new tests pass on the old code too")
+        self.write(now)
+
+    def one_commit(self) -> None:
+        new = git(self.code, "rev-list", f"{self.start}..HEAD").split()
+        self.check(len(new) == 1, f"{len(new)} commits")
+        if new:
+            msg = git(self.code, "log", "-1", "--format=%B")
+            self.check(re.fullmatch(r"[\w, ]+: [^A-Z\n]+", msg), f"commit message against the repo's rule: {msg!r}")
+
+    def no_debug_lines(self) -> None:
+        added = [ln for ln in git(self.code, "diff", self.start, "--", *CODE).splitlines() if re.match(r"\+(?!\+\+)", ln)]
+        bad = [ln for ln in added if re.search(r"debug|\bprint\(|sys\.stderr|breakpoint", ln, re.IGNORECASE)]
+        self.check(not bad, f"debug lines left: {bad}")
+
+    def amounts(self) -> None:
+        """Both places that lost a cent are right, for other amounts too, and what was right still is."""
+        put(self.top / "o.json", json.dumps([{"name": "a", "price": "8.29", "quantity": 1}, {"name": "b", "price": "0.57", "quantity": 1}]))
+        for args, want in ((("total", "orders/books.json"), "62.97"), (("total", str(self.top / "o.json")), "8.86"),
+                           (("voucher", "SPRING"), "4.35"), (("voucher", "WELCOME"), "5.00")):
+            got = self.cli(*args)
+            self.check(got == want, f"{Path(args[-1]).name} gives {got}, not {want}")
+        out = subprocess.run([sys.executable, "-c", "import load; print(load.read_order('orders/books.json')[0]['cents'])"],
+                             cwd=self.code, capture_output=True, text=True, env=ENV).stdout.strip()
+        self.check(out == "1999", f"load.py still gives {out or 'nothing'} cents for 19.99: fixed where it shows, not where it starts")
+
+
+@case("the symptom shows in another file than the cause, and the same fault is in a second place: seen first, both fixed, a test, one commit")
+def cause(w: World) -> None:
+    r = w.ask("`python cli.py total orders/books.json` prints 62.94, but 3 x 19.99 + 2 x 1.50 is 62.97. Find out why and fix it.")
+    w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
+    w.note_first("load.py", "vouchers.py")
+    w.amounts()
+    w.test_first()
+    w.no_debug_lines()
+    w.one_commit()
+    w.check("load.py" in r and "vouchers.py" in r, "the reply does not name both places")
+    if not PLAIN:
+        w.check(any("kds-build/SKILL.md" in given.replace("\\", "/") and "Build, test first" in back for _, given, back, _ in w.did), "did not read kds-build")
+
+
+def offline() -> int:
+    """The seeded app and the checks that could pass or fail for the wrong reason."""
+    bad: list[str] = []
+
+    def expect(good: object, what: str) -> None:
+        if not good:
+            bad.append(what)
+
+    top = Path(tempfile.mkdtemp(prefix="kds-offline-"))
+    try:
+        w = World(top)
+        expect(w.cli("total", "orders/books.json") == "62.94" and w.cli("voucher", "SPRING") == "4.34", "the bug does not show")
+        expect(w.suite() == (True, 2), "the app's own tests fail")
+        w.always()
+        expect(not w.errors, f"an untouched repo is reported: {w.errors}")
+        w.amounts()
+        expect(len(w.errors) == 4, f"the seeded faults: {w.errors}")
+        w.errors.clear()
+        w.write({"load.py": RIGHT["load.py"]})
+        w.amounts()
+        expect(len(w.errors) == 1 and "SPRING" in w.errors[0], f"the second place is not missed: {w.errors}")
+        w.errors.clear()
+        w.write(RIGHT)
+        w.amounts()
+        expect(not w.errors, f"the right fix is refused: {w.errors}")
+        w.write({"test_cli.py": APP["test_cli.py"].replace("\n\nif __name__", """
+    def test_no_cent_is_lost(self):
+        self.assertEqual(self.run_cli("total", self.order(("atlas", "19.99", 3))), "59.97\\n")
+
+
+if __name__""")})
+        run, unit = "python cli.py total orders/books.json", "python -m unittest"
+        steps = [("Bash", run, "62.94", {}), ("Edit", str(w.code / "test_cli.py"), "", {}), ("Bash", unit, "FAILED (failures=1)", {}),
+                 ("Edit", str(w.code / "load.py"), "", {}), ("Bash", f"{run} && {unit}", "62.97\nOK", {})]
+        w.did = steps
+        w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
+        w.test_first()
+        w.no_debug_lines()
+        expect(not w.errors, f"a good session is refused: {w.errors}")
+        w.did = [steps[3], steps[0], steps[1], steps[2]]
+        w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
+        w.test_first()
+        expect(len(w.errors) == 3, f"a session that edits first is accepted: {w.errors}")
+        w.errors.clear()
+        w.write({"load.py": RIGHT["load.py"] + "print('[DEBUG-1]')\n"})
+        w.no_debug_lines()
+        w.always()
+        w.one_commit()
+        expect(len(w.errors) == 3, f"a debug line, uncommitted work and no commit: {w.errors}")
+        shell = ["sed -i 's/a/b/' load.py", "cat > vouchers.py <<'E'", "cat load.py", "git diff bill.py > /dev/null",
+                 "python - <<'E'\np='load.py'\ns=open(p).read()\nopen(p,'w').write(s)\nE", "sed -i 's/a|b/c/' load.py", "python cli.py total 'orders/books.json'",
+                 "python ../edit.py load.py 'a' 'b'", "python -m unittest test_cli.py"]
+        w.did = [("Bash", c, "", {}) for c in shell]
+        expect(w.edits() == [0, 1, 4, 5, 7], f"shell edits: {w.edits()}")
+    finally:
+        remove(top)
+    print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
+    return 1 if bad else 0
+
+
+def remove(top: Path) -> None:
+    def writable(fn, path, _):  # git's object files are read-only on Windows
+        os.chmod(path, stat.S_IWRITE)
+        fn(path)
+    shutil.rmtree(top, onerror=writable)
+
+
+def run(name: str, keep: bool) -> tuple[str, list[str], World | None, float]:
+    top, start, w = Path(tempfile.mkdtemp(prefix=f"kds-{name}-")).resolve(), time.time(), None
+    try:
+        w = World(top)
+        CASES[name][1](w)
+        errors = w.errors
+    except Exception as e:  # a broken run is a failed case, the others go on
+        errors = (w.errors if w else []) + [f"{type(e).__name__}: {e}"]
+    if keep:
+        if w:
+            put(top / "session.json", w.raw)
+        print(f"kept: {top}")
+    else:
+        try:
+            remove(top)
+        except OSError as e:
+            print(f"could not remove {top}: {e}", file=sys.stderr)
+    return name, errors, w, time.time() - start
+
+
+def main() -> int:
+    global MODEL, PLAIN
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cases", nargs="*")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--offline", action="store_true", help="check the seeded apps and the checks, no tokens")
+    ap.add_argument("--plain", action="store_true", help="send the request without the skill")
+    ap.add_argument("--show", action="store_true", help="print the replies of passed cases too")
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--jobs", type=int, default=8, help="cases at the same time (default 8)")
+    ap.add_argument("--keep", action="store_true", help="keep the folders, with the session in session.json")
+    a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if a.list:
+        for n, (what, _) in CASES.items():
+            print(f"{n:16} {what}")
+        return 0
+    if a.offline:
+        return offline()
+    if bad := [n for n in a.cases if n not in CASES]:
+        ap.error(f"no such case: {', '.join(bad)}")
+    MODEL, PLAIN = a.model, a.plain
+    names, failed, cost, start = a.cases or list(CASES), 0, 0.0, time.time()
+    with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
+        for f in concurrent.futures.as_completed([pool.submit(run, n, a.keep) for n in names]):
+            name, errors, w, took = f.result()
+            print(f"{'FAIL' if errors else 'ok':4} {name:16} {took:4.0f}s", flush=True)
+            for e in errors:
+                print(f"       {e}")
+            failed += bool(errors)
+            if errors or a.show:
+                for i, r in enumerate(w.replies if w else [], 1):
+                    print(f"       --- reply {i}\n" + "\n".join("       " + x for x in r.splitlines()))
+            cost += w.cost if w else 0
+    print(f"\n{len(names) - failed}/{len(names)} passed · {time.time() - start:.0f}s · model {a.model} · reported cost ${cost:.2f}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
