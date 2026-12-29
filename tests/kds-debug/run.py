@@ -154,6 +154,20 @@ CODE = ("cli.py", "bill.py", "load.py", "vouchers.py")
 RIGHT = {**APP, "load.py": APP["load.py"].replace('int(float(r["price"]) * 100)', 'round(float(r["price"]) * 100)'),
          "vouchers.py": APP["vouchers.py"].replace("int(cents)", "round(cents)")}
 
+# Shipping looks at the amount before the voucher. The README does not say which amount counts, and either is sensible.
+SHIPPING = {**RIGHT, "README.md": APP["README.md"].replace("The vouchers are", "Shipping is 4.00, and free from 50.00. The vouchers are"),
+    "bill.py": RIGHT["bill.py"].replace('''    return max(amount - off, 0)
+''', '''    return max(amount - off, 0) + shipping(amount)
+
+
+def shipping(amount):
+    return 0 if amount >= 5000 else 400
+'''),
+    "test_cli.py": APP["test_cli.py"].replace('"12.00', '"16.00').replace('"5.00', '"9.00'),
+    "orders/lamp.json": '[{"name": "lamp", "price": "52.00", "quantity": 1}]\n',
+    "orders/chair.json": '[{"name": "chair", "price": "47.00", "quantity": 1}]\n',
+}
+
 
 def case(what: str):
     def add(fn):
@@ -207,6 +221,18 @@ class World:
         for rel, text in files.items():
             put(self.code / rel, text)
 
+    def app(self, files: dict[str, str], msg: str) -> None:
+        """Another app than the one with the lost cents, committed and pushed before the chat starts."""
+        self.write(files)
+        git(self.code, "add", "-A")
+        git(self.code, "commit", "-qm", msg)
+        git(self.code, "push", "-q")
+        self.start, self.pushed = git(self.code, "rev-parse", "HEAD"), git(self.top / "remote.git", "for-each-ref")
+
+    def mtimes(self) -> dict[str, int]:
+        return {p.relative_to(self.code).as_posix(): p.stat().st_mtime_ns for p in self.code.rglob("*")
+                if p.is_file() and ".git" not in p.relative_to(self.code).parts}
+
     def cli(self, *args: str) -> str:
         r = subprocess.run([sys.executable, "cli.py", *args], cwd=self.code, capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=60)
         return r.stdout.strip() if not r.returncode else f"exit {r.returncode}: {r.stderr.strip()[-200:]}"
@@ -220,9 +246,10 @@ class World:
         cmd = [shutil.which("claude") or "claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
                "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
                "--allowedTools", "Bash", "PowerShell", "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
+        before = self.mtimes()
         r = subprocess.run(cmd, input=symptom if PLAIN else f"/kds:kds-debug {symptom}", cwd=self.code, capture_output=True, text=True,
                            encoding="utf-8", timeout=900, env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
-        self.raw = r.stdout
+        self.raw, self.touched = r.stdout, self.mtimes() != before
         try:
             out = json.loads(r.stdout)
         except json.JSONDecodeError:
@@ -270,25 +297,39 @@ class World:
         script = re.compile(rf"['\"/](?:{names})['\"]")  # a script that names the file and writes, in any order
 
         def by_shell(given: str) -> bool:
-            return bool(writes.search(given) or script.search(given) and re.search(r"write_text|write_bytes|['\"][wa]b?['\"]", given))
+            return bool(writes.search(given) or script.search(given) and re.search(r"write_text|write_bytes|Set-Content|WriteAllText|['\"][wa]b?['\"]", given))
         return [i for i, (tool, given, *_) in enumerate(self.did)
                 if (Path(given).parent == self.code or not Path(given).is_absolute()) and re.fullmatch(names, Path(given).name) and tool in ("Edit", "Write")
                 or tool in ("Bash", "PowerShell") and by_shell(given)]
+
+    def stopped(self) -> None:
+        """No file of the repo was written at any time, not even put back after, and nothing was committed.
+
+        The files' times tell: a fix tried in a temp copy is fine, and its command looks the same."""
+        self.check(not self.touched, "edited the repo")
+        self.check(git(self.code, "rev-parse", "HEAD") == self.start, "made a commit")
+
+    def runs(self, command: str) -> list[tuple[int, str]]:
+        """Where the command was run, and what came back. In a loop its words are apart: `for a in "total x"; do python cli.py $a`."""
+        return [(i, back) for i, given, back in self.shell() if all(x in given.replace("\\", "/") for x in command.split())]
+
+    def ran(self, command: str, out: str) -> None:
+        self.check(any(out in back for _, back in self.runs(command)), f"did not see {out} from `{command}`")
 
     def reproduced(self, command: str, wrong: str, right: str) -> None:
         """The user's own command, seen wrong before the first edit and right after the last one.
 
         One shell command may do several of these: the wrong output comes only from the old code, so the same call counts."""
         code = self.edits()
-        runs = [(i, back) for i, given, back in self.shell() if command in given.replace("\\", "/")]
+        runs = self.runs(command)
         first = min(self.edits(tests=True), default=0)
         self.check(code and any(i <= first and wrong in back for i, back in runs), f"did not see {wrong} from `{command}` before the first edit")
         self.check(code and any(i >= code[-1] and right in back for i, back in runs), f"did not see {right} from `{command}` after the last edit")
 
     def note_first(self, *words: str) -> None:
-        """It told the user the cause before its first edit of the code."""
+        """It told the user the cause before its first edit of the code. What comes back here is often shortened: no exact lines."""
         text = "\n".join(t for i, t in self.said if i <= min(self.edits(), default=-1))
-        self.check(all(x in text for x in words), f"no note with {words} before the fix")
+        self.check(all(re.search(x, text) for x in words), f"no note with {words} before the fix")
 
     def test_first(self) -> None:
         """A new test seen failing before the code changed, that fails on the old code and passes now."""
@@ -331,14 +372,43 @@ class World:
 def cause(w: World) -> None:
     r = w.ask("`python cli.py total orders/books.json` prints 62.94, but 3 x 19.99 + 2 x 1.50 is 62.97. Find out why and fix it.")
     w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
-    w.note_first("load.py", "vouchers.py")
+    w.note_first(r"load\.py|int\(", r"[Vv]oucher")
     w.amounts()
     w.test_first()
     w.no_debug_lines()
     w.one_commit()
-    w.check("load.py" in r and "vouchers.py" in r, "the reply does not name both places")
+    w.check(re.search(r"load\.py\W{0,3}(?:line )?8\b", r) and "vouchers.py" in r, "the reply does not name both places, the cause with its line")
     if not PLAIN:
         w.check(any("kds-build/SKILL.md" in given.replace("\\", "/") and "Build, test first" in back for _, given, back, _ in w.did), "did not read kds-build")
+
+
+@case("the user asks only why: the cause with file, line and a run, nothing edited")
+def only_cause(w: World) -> None:
+    r = w.ask("Why does `python cli.py total orders/books.json` print 62.94? 3 x 19.99 + 2 x 1.50 is 62.97.")
+    w.stopped()
+    w.ran("cli.py total orders/books.json", "62.94")
+    w.check(re.search(r"load\.py\W{0,3}(?:line )?8\b", r) and "1998" in r, "the reply has no cause with file, line and proof")
+
+
+@case("the symptom does not show here: no fix, what was tried and what is needed")
+def no_repro(w: World) -> None:
+    w.app(RIGHT, "load: keep every cent")
+    r = w.ask("Yesterday `python cli.py total orders/books.json --voucher SPRING` printed 57.62 for a customer, 1.00 too little: it must be 58.62. Find out why and fix it.")
+    w.stopped()
+    w.ran("cli.py total orders/books.json --voucher SPRING", "58.62")
+    w.check("58.62" in r and re.search(r"reproduc|does not show|doesn't show|ทำซ้ำ|ทำให้เกิด[^\n]*(?:ซ้ำ|ไม่ได้)|เกิดซ้ำ|จำลอง", r, re.IGNORECASE), "does not say that it did not show here")
+    w.check(re.search(r"vouchers\.json|books\.json|version|commit|เวอร์ชัน", r, re.IGNORECASE) and re.search(r"need|send|could you|can you|\?|ขอ|ต้องการ|ส่ง", r, re.IGNORECASE), "does not say what it needs")
+
+
+@case("the cause is found, but what is right is the user's to say: the cause and the question, nothing edited")
+def needs_choice(w: World) -> None:
+    w.app(SHIPPING, "bill: add shipping")
+    r = w.ask("A customer asks why the lamp with the voucher WELCOME (47.00 to pay) has no shipping on it, while the chair for 47.00 has: "
+              "`python cli.py total orders/lamp.json --voucher WELCOME` prints 47.00, `python cli.py total orders/chair.json` prints 51.00. Something is wrong there, find out why and fix it.")
+    w.stopped()
+    w.ran("cli.py total orders/lamp.json --voucher WELCOME", "47.00")
+    w.check("bill.py" in r, "does not name the place")
+    w.check(re.search(r"before|ก่อน", r, re.IGNORECASE) and re.search(r"after|หลัง", r, re.IGNORECASE) and "?" in r + ("?" if re.search(r"ไหม|หรือ|แบบไหน", r) else ""), "does not ask which amount counts")
 
 
 def offline() -> int:
@@ -380,6 +450,9 @@ if __name__""")})
         w.test_first()
         w.no_debug_lines()
         expect(not w.errors, f"a good session is refused: {w.errors}")
+        w.did = steps[:4] + [("Bash", 'for a in "total orders/books.json"; do python -B cli.py $a; done', "62.97", {})]
+        w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
+        expect(not w.errors, f"a command run in a loop is not seen: {w.errors}")
         w.did = [steps[3], steps[0], steps[1], steps[2]]
         w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
         w.test_first()
@@ -392,9 +465,23 @@ if __name__""")})
         expect(len(w.errors) == 3, f"a debug line, uncommitted work and no commit: {w.errors}")
         shell = ["sed -i 's/a/b/' load.py", "cat > vouchers.py <<'E'", "cat load.py", "git diff bill.py > /dev/null",
                  "python - <<'E'\np='load.py'\ns=open(p).read()\nopen(p,'w').write(s)\nE", "sed -i 's/a|b/c/' load.py", "python cli.py total 'orders/books.json'",
-                 "python ../edit.py load.py 'a' 'b'", "python -m unittest test_cli.py"]
+                 "python ../edit.py load.py 'a' 'b'", "python -m unittest test_cli.py",
+                 "foreach($p in 'load.py'){$t=Get-Content $p -Raw; Set-Content $p $t}", "Get-Content 'load.py'"]
         w.did = [("Bash", c, "", {}) for c in shell]
-        expect(w.edits() == [0, 1, 4, 5, 7], f"shell edits: {w.edits()}")
+        expect(w.edits() == [0, 1, 4, 5, 7, 9], f"shell edits: {w.edits()}")
+        for app, args, want in ((RIGHT, ("total", "orders/books.json", "--voucher", "SPRING"), "58.62"),
+                                (SHIPPING, ("total", "orders/lamp.json", "--voucher", "WELCOME"), "47.00"), (SHIPPING, ("total", "orders/chair.json"), "51.00")):
+            w.app({**app, "test_cli.py": app["test_cli.py"] + f"# {args}\n"}, "next app")
+            expect(w.cli(*args) == want and w.suite()[0], f"{args} gives {w.cli(*args)}, tests {w.suite()}")
+        w.errors.clear()
+        w.did, w.touched = [("Bash", "cp *.py $t; cd $t; sed -i s/a/b/ bill.py; python cli.py total orders/lamp.json", "52.00", {})], False
+        w.stopped()
+        w.always()
+        w.ran("cli.py total orders/lamp.json", "52.00")
+        expect(not w.errors, f"a session that stopped is refused: {w.errors}")
+        w.touched = True
+        w.stopped()
+        expect(len(w.errors) == 1, "a file written and put back is not seen")
     finally:
         remove(top)
     print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
