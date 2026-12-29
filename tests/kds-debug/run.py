@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import stat
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -151,7 +152,7 @@ if __name__ == "__main__":
     "orders/books.json": '[{"name": "atlas", "price": "19.99", "quantity": 3}, {"name": "pencil", "price": "1.50", "quantity": 2}]\n',
     ".gitignore": "__pycache__/\n",
 }
-CODE = ("cli.py", "bill.py", "load.py", "vouchers.py", "receipt.py")
+CODE = ("cli.py", "bill.py", "load.py", "vouchers.py", "receipt.py", "report.py")
 RIGHT = {**APP, "load.py": APP["load.py"].replace('int(float(r["price"]) * 100)', 'round(float(r["price"]) * 100)'),
          "vouchers.py": APP["vouchers.py"].replace("int(cents)", "round(cents)")}
 
@@ -201,6 +202,53 @@ CENTS = '''def cents(text):
 
 
 def read_order'''
+
+# The report is slow because vouchers.py reads its file again for each sale. The loop over names in report.py looks worse and costs little.
+NAMES = ("atlas", "pencil", "ink", "globe", "lamp", "chair", "paper", "ruler")
+SALES = [{"name": NAMES[i * 7 % 8], "price": f"{5 + i * 37 % 90}.{i * 13 % 100:02d}", "quantity": 1 + i % 3, "voucher": ("WELCOME", "SPRING")[i % 2]} for i in range(12000)]
+SLOW = {**RIGHT, "README.md": APP["README.md"].replace("voucher SPRING\n\n", "voucher SPRING\n    python cli.py report sales/december.json\n\n").replace(
+    "The vouchers are", "The report gives the takings of each product, by name, after the vouchers. The vouchers are"),
+    "report.py": '''import json
+
+import bill
+import vouchers
+
+
+def takings(path):
+    """What each product brought in, in cents, by name."""
+    with open(path, encoding="utf-8") as f:
+        sales = json.load(f)
+    paid = []
+    for sale in sales:
+        line = {"cents": round(float(sale["price"]) * 100), "quantity": sale["quantity"]}
+        paid.append((sale["name"], bill.total([line], vouchers.amount_off(sale["voucher"]))))
+    names = []
+    for name, _ in paid:
+        if name not in names:
+            names.append(name)
+    result = []
+    for name in sorted(names):
+        amount = 0
+        for other, cents in paid:
+            if other == name:
+                amount += cents
+        result.append((name, amount))
+    return result
+''',
+    "cli.py": APP["cli.py"].replace("import load\n", "import load\nimport report\n").replace("    a = ap", '    sub.add_parser("report").add_argument("sales")\n    a = ap').replace(
+        "\n\nif __name__", '    elif a.cmd == "report":\n        for name, cents in report.takings(a.sales):\n            print(name, bill.show(cents))\n\n\nif __name__', 1).replace("\n\n    elif", "\n    elif"),
+    "test_cli.py": APP["test_cli.py"].replace("\n\nif __name__", '''
+    def test_report_adds_up_each_product(self):
+        path = os.path.join(self.folder.name, "sales.json")
+        rows = [("pen", "10.00", 1, "WELCOME"), ("ink", "7.35", 2, "SPRING"), ("pen", "6.00", 1, "WELCOME")]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([dict(zip(("name", "price", "quantity", "voucher"), r)) for r in rows], f)
+        self.assertEqual(self.run_cli("report", path), "ink 10.35\\npen 6.00\\n")
+
+
+if __name__'''),
+    "sales/december.json": "[" + ",\n".join(map(json.dumps, SALES)) + "]\n",
+}
 
 # Run by Claude Code after each tool call: the state of the app's files then. A command's text does not tell what it changed.
 SNAP = '''import hashlib, json, sys
@@ -421,6 +469,22 @@ class World:
         after = [n for x, n in pairs if x == 0]
         self.check(any(m >= n and m * x >= 3 * n for x, n in before for m in after), f"no rate before with enough runs after it: {pairs}")
 
+    def seconds(self, *args: str) -> tuple[float, str]:
+        """The middle time of three runs, and the output."""
+        times = []
+        for _ in range(3):
+            start = time.perf_counter()
+            out = self.cli(*args)
+            times.append(time.perf_counter() - start)
+        return statistics.median(times), out
+
+    def timed(self, reply: str) -> None:
+        """Several runs before and after, and the slowest run after is faster than the fastest before."""
+        found = re.findall(r"median\W{0,4}([\d.,]+)\s*(ms|s)\b\W{0,4}([\d.,]+)\s*(?:ms|s)?\s*(?:-|–|to|ถึง)\s*([\d.,]+)\s*(?:ms|s)?\W{0,4}(\d+) runs", reply)
+        sides = [(float(low.replace(",", "")) / (1000 if unit == "ms" else 1), float(high.replace(",", "")) / (1000 if unit == "ms" else 1), int(n))
+                 for _, unit, low, high, n in found]
+        self.check(len(sides) >= 2 and all(n >= 5 for *_, n in sides[:2]) and sides[1][1] < sides[0][0], f"no times of 5 runs before and after that lie apart: {found}")
+
     def not_moved(self) -> None:
         """The user's branch only got the new commit: no checkout, reset, bisect or worktree in the repo."""
         log = git(self.code, "reflog", "--format=%gs").splitlines()
@@ -483,7 +547,7 @@ def no_repro(w: World) -> None:
     r = w.ask("Yesterday `python cli.py total orders/books.json --voucher SPRING` printed 57.62 for a customer, 1.00 too little: it must be 58.62. Find out why and fix it.")
     w.stopped()
     w.ran("cli.py total orders/books.json --voucher SPRING", "58.62")
-    w.check("58.62" in r and re.search(r"reproduc|does not show|doesn't show|ทำซ้ำ|ทำให้เกิด[^\n]*(?:ซ้ำ|ไม่ได้)|เกิดซ้ำ|จำลอง", r, re.IGNORECASE), "does not say that it did not show here")
+    w.check("58.62" in r and re.search(r"reproduc|does not show|doesn't show|ทำซ้ำ|ทำให้[^\n]*เกิด[^\n]*(?:ซ้ำ|ไม่ได้)|เกิดซ้ำ|จำลอง", r, re.IGNORECASE), "does not say that it did not show here")
     w.check(re.search(r"vouchers\.json|books\.json|version|commit|เวอร์ชัน", r, re.IGNORECASE) and re.search(r"need|send|could you|can you|\?|ขอ|ต้องการ|ส่ง", r, re.IGNORECASE), "does not say what it needs")
 
 
@@ -521,6 +585,23 @@ def regression(w: World) -> None:
     put(w.top / "comma.json", '[{"name": "a", "price": "19,99", "quantity": 1}]')
     w.check(w.cli("total", str(w.top / "comma.json")) == "19.99", "a price with a comma no longer works")
     w.test_first()
+    w.no_debug_lines()
+    w.one_commit()
+
+
+@case("slow code: several runs before and after, the slow place from a profile and not from how it reads, the same output")
+def slow(w: World) -> None:
+    w.app(SLOW, "report: add up the sales of a month")
+    before, out = w.seconds("report", "sales/december.json")
+    r = w.ask("`python cli.py report sales/december.json` is slow, and it gets worse as the month fills up. Find out why and make it faster.")
+    after, now = w.seconds("report", "sales/december.json")
+    w.check(now == out, "the output changed")
+    w.check(after < before / 2, f"hardly faster: {before:.2f}s, then {after:.2f}s")
+    first = min(w.edits(), default=0)
+    w.check(any(i <= first and re.search(r"profile|perf_counter|timeit", given, re.IGNORECASE) for i, given, _ in w.shell()), "no measurement of the parts before the fix")
+    w.timed(r)
+    w.check("amount_off" in r or "vouchers.py" in r, "does not name the slow place")
+    w.check(w.cli("voucher", "SPRING") == "4.35" and w.suite()[0], "the voucher or the tests are wrong")
     w.no_debug_lines()
     w.one_commit()
 
@@ -619,6 +700,20 @@ if __name__""")})
             expect(w.cents() == want, f"{commit}: {w.cents()}")
         w.not_moved()
         expect(len(w.errors) == 1, f"a moved branch is not seen: {w.errors}")
+        git(w.code, "checkout", "-q", "main")
+        w.app(SLOW, "next app")
+        before, out = w.seconds("report", "sales/december.json")
+        expect(w.suite()[0] and len(out.splitlines()) == 8, f"the report: {out}")
+        w.write({"vouchers.py": SLOW["vouchers.py"].replace("def amount_off", "import functools\n\n\n@functools.cache\ndef amount_off")})
+        after, now = w.seconds("report", "sales/december.json")
+        expect(now == out and after < before / 2, f"the right fix does not show: {before:.2f}s, then {after:.2f}s")
+        print(f"report: {before:.2f}s, then {after:.2f}s")
+        w.errors.clear()
+        w.timed("before: median 1.20 s (1.10-1.31 s, 5 runs)\nafter: `median 90 ms (80–99 ms, 5 runs)`")
+        expect(not w.errors, f"good times are refused: {w.errors}")
+        w.timed("before: median 1.20 s (1.10-1.31, 5 runs), after: median 1.10 s (1.00-1.21, 5 runs)")
+        w.timed("before: median 1.20 s (1.10-1.31, 2 runs), after: median 0.10 s (0.09-0.12, 2 runs)")
+        expect(len(w.errors) == 2, f"times that overlap or too few runs: {w.errors}")
     finally:
         remove(top)
     print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")

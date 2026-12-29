@@ -1,6 +1,6 @@
 ---
 name: kds-debug
-description: Finds the cause of a bug from real runs, fixes it there and wherever it repeats, then commits locally; only explains when asked why. Use on kds-debug.
+description: Finds the cause of a bug or slow code from real runs, fixes it there and wherever it repeats, then commits locally; only explains when asked why. Use on kds-debug.
 argument-hint: "<what you ran, what came out, what should>"
 allowed-tools: Read
 disable-model-invocation: true
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # kds-debug
 
-> Adapted from mattpocock/skills (MIT, Copyright (c) 2026 Matt Pocock) and pstack (MIT, Copyright (c) 2026 Lauren Tan); paths and notices in `NOTICE`.
+> Adapted from pstack and mattpocock/skills (MIT); copyright, paths and notices in `NOTICE`.
 
 Find why it goes wrong, prove it with runs, then fix that. A fix that "might help" does not ship. Answer in the user's language; code and commits follow the repo.
 
@@ -22,7 +22,7 @@ No symptom → ask for it. Only asked why → write nothing in the repo (probe i
 
 ## 2. See it fail
 
-It comes and goes, or used to work → read [hard.md](hard.md) first.
+It comes and goes, or used to work → read [hard.md](hard.md) first. It is slow → [slow.md](slow.md).
 
 Before any theory or edit, get one command that shows the user's exact symptom, not a failure nearby: theirs, else a test, script, local request or replayed input. Run it and keep the output: it proves the fix.
 
