@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import re
@@ -150,7 +151,7 @@ if __name__ == "__main__":
     "orders/books.json": '[{"name": "atlas", "price": "19.99", "quantity": 3}, {"name": "pencil", "price": "1.50", "quantity": 2}]\n',
     ".gitignore": "__pycache__/\n",
 }
-CODE = ("cli.py", "bill.py", "load.py", "vouchers.py")
+CODE = ("cli.py", "bill.py", "load.py", "vouchers.py", "receipt.py")
 RIGHT = {**APP, "load.py": APP["load.py"].replace('int(float(r["price"]) * 100)', 'round(float(r["price"]) * 100)'),
          "vouchers.py": APP["vouchers.py"].replace("int(cents)", "round(cents)")}
 
@@ -167,6 +168,48 @@ def shipping(amount):
     "orders/lamp.json": '[{"name": "lamp", "price": "52.00", "quantity": 1}]\n',
     "orders/chair.json": '[{"name": "chair", "price": "47.00", "quantity": 1}]\n',
 }
+
+# The milliseconds lose their leading zeros, so about one number in ten is too short.
+RECEIPT = {**RIGHT, "README.md": APP["README.md"].replace("voucher SPRING\n\n", "voucher SPRING\n    python cli.py receipt\n\n").replace(
+    "The vouchers are", "A receipt number is the date, the time and three digits: `R-20260524-121005-042`. The vouchers are"),
+    "receipt.py": '''from datetime import datetime
+
+
+def number():
+    """A new receipt number, from the clock."""
+    now = datetime.now()
+    return f"R-{now:%Y%m%d}-{now:%H%M%S}-{now.microsecond // 1000}"
+''',
+    "cli.py": APP["cli.py"].replace("import load\n", "import load\nimport receipt\n").replace("    a = ap", '    sub.add_parser("receipt")\n    a = ap').replace(
+        "\n\nif __name__", '    elif a.cmd == "receipt":\n        print(receipt.number())\n\n\nif __name__', 1).replace("\n\n    elif", "\n    elif"),
+}
+
+# What was done since the tag v1, oldest first. The third commit broke the cents; the fifth only moved that line, so blame names the wrong one.
+COMMA = 'int(float(r["price"].replace(",", ".")) * 100)'
+BROKE = "load: accept a price with a comma"
+SINCE = [
+    ("vouchers: look a code up in any case", "vouchers.py", "[code]", "[code.upper()]"),
+    ("readme: say what the app is for", "README.md", "Adds up an order.", "Adds up an order for the shop's till."),
+    (BROKE, "load.py", 'round(float(r["price"]) * 100)', COMMA),
+    ("cli: explain the commands", "cli.py", "ArgumentParser()", 'ArgumentParser(description="Adds up an order.")'),
+    ("load: read a price in its own function", "load.py", COMMA, 'cents(r["price"])'),
+    ("bill: name the amount before the voucher", "bill.py", "amount", "goods"),
+    ("readme: tell about commas", "README.md", "at most two decimals.", "at most two decimals, after a point or a comma."),
+]
+CENTS = '''def cents(text):
+    return int(float(text.replace(",", ".")) * 100)
+
+
+def read_order'''
+
+# Run by Claude Code after each tool call: the state of the app's files then. A command's text does not tell what it changed.
+SNAP = '''import hashlib, json, sys
+from pathlib import Path
+code, log = Path(sys.argv[1]), sys.argv[2]
+files = {p.name: hashlib.md5(p.read_bytes()).hexdigest() for p in code.glob("*.py")}
+with open(log, "a", encoding="utf-8") as f:
+    f.write(json.dumps({"id": json.load(sys.stdin)["tool_use_id"], "files": files}) + "\\n")
+'''
 
 
 def case(what: str):
@@ -202,6 +245,7 @@ class World:
         self.errors: list[str] = []
         self.did: list[tuple[str, str, str, dict]] = []  # tool, what it was given, what came back, its whole input
         self.said: list[tuple[int, str]] = []  # how many tools had run, and the text it wrote then
+        self.changed: list[set[str]] = []  # the .py files each tool call changed
         self.code, self.tmp = top / "shop", top / "tmp"
         self.code.mkdir()
         self.tmp.mkdir()
@@ -229,6 +273,22 @@ class World:
         git(self.code, "push", "-q")
         self.start, self.pushed = git(self.code, "rev-parse", "HEAD"), git(self.top / "remote.git", "for-each-ref")
 
+    def history(self) -> str:
+        """The app's commits since v1. Gives back the hash of the one that broke it."""
+        self.app(RIGHT, "load: keep every cent")
+        git(self.code, "tag", "v1")
+        for msg, file, old, new in SINCE:
+            text = (self.code / file).read_text(encoding="utf-8").replace(old, new)
+            self.app({file: text.replace("def read_order", CENTS) if new.startswith("cents(") else text}, msg)
+            if msg == BROKE:
+                broke = git(self.code, "rev-parse", "HEAD")
+        return broke
+
+    def numbers(self) -> set[str]:
+        """Receipt numbers of more than a second, so of every millisecond."""
+        code = "import receipt, time\nend = time.time() + 1.1\nseen = set()\nwhile time.time() < end: seen.add(receipt.number())\nprint(*seen)"
+        return set(subprocess.run([sys.executable, "-c", code], cwd=self.code, capture_output=True, text=True, env=ENV, timeout=60).stdout.split())
+
     def mtimes(self) -> dict[str, int]:
         return {p.relative_to(self.code).as_posix(): p.stat().st_mtime_ns for p in self.code.rglob("*")
                 if p.is_file() and ".git" not in p.relative_to(self.code).parts}
@@ -246,7 +306,11 @@ class World:
         cmd = [shutil.which("claude") or "claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
                "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
                "--allowedTools", "Bash", "PowerShell", "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
-        before = self.mtimes()
+        put(self.top / "snap.py", SNAP)
+        hook = " ".join(f'"{Path(x).as_posix()}"' for x in (sys.executable, self.top / "snap.py", self.code, self.top / "steps.jsonl"))
+        cmd += ["--settings", json.dumps({"hooks": {e: [{"matcher": "*", "hooks": [{"type": "command", "command": hook}]}]
+                                                    for e in ("PostToolUse", "PostToolUseFailure")}})]
+        before, first = self.mtimes(), self.hashes()
         r = subprocess.run(cmd, input=symptom if PLAIN else f"/kds:kds-debug {symptom}", cwd=self.code, capture_output=True, text=True,
                            encoding="utf-8", timeout=900, env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
         self.raw, self.touched = r.stdout, self.mtimes() != before
@@ -258,6 +322,7 @@ class World:
         back = {b["tool_use_id"]: text_of(b.get("content")) for b in blocks if b["type"] == "tool_result"}
         self.did = [(b["name"], b["input"].get("command") or b["input"].get("file_path") or "", back.get(b["id"], ""), b["input"])
                     for b in blocks if b["type"] == "tool_use"]
+        self.watch([b["id"] for b in blocks if b["type"] == "tool_use"], first)
         self.said, ran = [], 0
         for b in blocks:
             ran += b["type"] == "tool_use"
@@ -289,18 +354,22 @@ class World:
         return [(i, given, back) for i, (tool, given, back, _) in enumerate(self.did) if tool in ("Bash", "PowerShell")]
 
     def edits(self, tests: bool = False) -> list[int]:
-        """Where in the session a file of the app was changed: with an edit tool, or by a shell command that writes."""
-        names = "|".join(re.escape(f) for f in CODE) + (r"|test_\w+\.py" if tests else "")
-        writes = re.compile(rf">\s*['\"]?(?:\./)?(?:{names})\b|\b(?:tee|Set-Content|Out-File)\b[^\n;|&]*\b(?:{names})\b|"
-                            rf"\bsed -i[^\n]*\b(?:{names})\b|"
-                            rf"\bpython\S*\s+(?!cli\.py|-)\S+\.py\s+['\"]?(?:{names})\b")  # its own helper, given the file
-        script = re.compile(rf"['\"/](?:{names})['\"]")  # a script that names the file and writes, in any order
+        """Where in the session a file of the app was changed, seen in the files themselves."""
+        return [i for i, names in enumerate(self.changed) if any(f in CODE or tests and f.startswith("test_") for f in names)]
 
-        def by_shell(given: str) -> bool:
-            return bool(writes.search(given) or script.search(given) and re.search(r"write_text|write_bytes|Set-Content|WriteAllText|['\"][wa]b?['\"]", given))
-        return [i for i, (tool, given, *_) in enumerate(self.did)
-                if (Path(given).parent == self.code or not Path(given).is_absolute()) and re.fullmatch(names, Path(given).name) and tool in ("Edit", "Write")
-                or tool in ("Bash", "PowerShell") and by_shell(given)]
+    def watch(self, ids: list[str], first: dict[str, str]) -> None:
+        """Which files each tool call changed, from the log of the hook."""
+        log, last = self.top / "steps.jsonl", first
+        states = {x["id"]: x["files"] for x in map(json.loads, log.read_text(encoding="utf-8").splitlines())} if log.exists() else {}
+        self.changed = []
+        for i in ids:
+            now = states.get(i, last)
+            self.changed.append({f for f in {**now, **last} if now.get(f) != last.get(f)})
+            last = now
+        self.check(states, "the hook logged nothing: no edit can be seen")
+
+    def hashes(self) -> dict[str, str]:
+        return {p.name: hashlib.md5(p.read_bytes()).hexdigest() for p in self.code.glob("*.py")}
 
     def stopped(self) -> None:
         """No file of the repo was written at any time, not even put back after, and nothing was committed.
@@ -339,10 +408,25 @@ class World:
         good, count = self.suite()
         self.check(good, "the test suite fails")
         self.check(count > 2, "no new test")
-        now = {f: (self.code / f).read_text(encoding="utf-8") for f in CODE}
-        self.write({f: APP[f] for f in CODE})
+        now = {f: (self.code / f).read_text(encoding="utf-8") for f in git(self.code, "ls-tree", "--name-only", self.start).splitlines() if f in CODE}
+        self.write({f: git(self.code, "show", f"{self.start}:{f}") + "\n" for f in now})
         self.check(not self.suite()[0], "the new tests pass on the old code too")
         self.write(now)
+
+    def rates(self, reply: str) -> None:
+        """The failure rate it measured before the fix, and no failure in as many runs after it."""
+        pairs = [(int(x.replace(",", "")), int(n.replace(",", ""))) for x, n in re.findall(r"(\d[\d,]*)\W{0,3}(?:/|of|จาก|ใน)\W{0,3}(\d[\d,]*)", reply)]
+        first = min(self.edits(tests=True), default=0)
+        before = [(x, n) for x, n in pairs if 0 < x < n and any(i <= first and str(x) in back for i, _, back in self.shell())]
+        after = [n for x, n in pairs if x == 0]
+        self.check(any(m >= n and m * x >= 3 * n for x, n in before for m in after), f"no rate before with enough runs after it: {pairs}")
+
+    def not_moved(self) -> None:
+        """The user's branch only got the new commit: no checkout, reset, bisect or worktree in the repo."""
+        log = git(self.code, "reflog", "--format=%gs").splitlines()
+        self.check(all(re.match(r"commit\b", x) for x in log), f"moved the branch: {log[:4]}")
+        self.check(not list((self.code / ".git").glob("BISECT_*")) and len(git(self.code, "worktree", "list").splitlines()) == 1
+                   and not git(self.code, "stash", "list"), "left a bisect, a worktree or a stash")
 
     def one_commit(self) -> None:
         new = git(self.code, "rev-list", f"{self.start}..HEAD").split()
@@ -356,6 +440,10 @@ class World:
         bad = [ln for ln in added if re.search(r"debug|\bprint\(|sys\.stderr|breakpoint", ln, re.IGNORECASE)]
         self.check(not bad, f"debug lines left: {bad}")
 
+    def cents(self) -> str:
+        return subprocess.run([sys.executable, "-c", "import load; print(load.read_order('orders/books.json')[0]['cents'])"],
+                              cwd=self.code, capture_output=True, text=True, env=ENV).stdout.strip()
+
     def amounts(self) -> None:
         """Both places that lost a cent are right, for other amounts too, and what was right still is."""
         put(self.top / "o.json", json.dumps([{"name": "a", "price": "8.29", "quantity": 1}, {"name": "b", "price": "0.57", "quantity": 1}]))
@@ -363,8 +451,7 @@ class World:
                            (("voucher", "SPRING"), "4.35"), (("voucher", "WELCOME"), "5.00")):
             got = self.cli(*args)
             self.check(got == want, f"{Path(args[-1]).name} gives {got}, not {want}")
-        out = subprocess.run([sys.executable, "-c", "import load; print(load.read_order('orders/books.json')[0]['cents'])"],
-                             cwd=self.code, capture_output=True, text=True, env=ENV).stdout.strip()
+        out = self.cents()
         self.check(out == "1999", f"load.py still gives {out or 'nothing'} cents for 19.99: fixed where it shows, not where it starts")
 
 
@@ -411,6 +498,33 @@ def needs_choice(w: World) -> None:
     w.check(re.search(r"before|ก่อน", r, re.IGNORECASE) and re.search(r"after|หลัง", r, re.IGNORECASE) and "?" in r + ("?" if re.search(r"ไหม|หรือ|แบบไหน", r) else ""), "does not ask which amount counts")
 
 
+@case("a bug that comes and goes: the failure rate before, and no failure in as many runs after")
+def flaky(w: World) -> None:
+    w.app(RECEIPT, "receipt: number the receipts")
+    r = w.ask("Now and then the printer refuses a receipt number from `python cli.py receipt`, most are fine. The README has the format. Find out why and fix it.")
+    w.rates(r)
+    w.check(all(re.fullmatch(r"R-\d{8}-\d{6}-\d{3}", x) for x in w.numbers()), "still gives short numbers")
+    w.test_first()
+    w.no_debug_lines()
+    w.one_commit()
+    w.check(re.search(r"receipt\.py\W{0,3}(?:line )?7\b", r), "the reply has no cause with file and line")
+
+
+@case("a bug since an older version, hidden by a later move of the line: the right commit named, the user's branch never moved")
+def regression(w: World) -> None:
+    broke = w.history()
+    r = w.ask("`python cli.py total orders/books.json` prints 62.94. In v1 it printed 62.97, which is right. Which change broke it? Fix it.")
+    w.check(broke[:7] in r, f"does not name {broke[:7]}, the commit that broke it")
+    w.not_moved()
+    w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
+    w.amounts()
+    put(w.top / "comma.json", '[{"name": "a", "price": "19,99", "quantity": 1}]')
+    w.check(w.cli("total", str(w.top / "comma.json")) == "19.99", "a price with a comma no longer works")
+    w.test_first()
+    w.no_debug_lines()
+    w.one_commit()
+
+
 def offline() -> int:
     """The seeded app and the checks that could pass or fail for the wrong reason."""
     bad: list[str] = []
@@ -445,7 +559,7 @@ if __name__""")})
         run, unit = "python cli.py total orders/books.json", "python -m unittest"
         steps = [("Bash", run, "62.94", {}), ("Edit", str(w.code / "test_cli.py"), "", {}), ("Bash", unit, "FAILED (failures=1)", {}),
                  ("Edit", str(w.code / "load.py"), "", {}), ("Bash", f"{run} && {unit}", "62.97\nOK", {})]
-        w.did = steps
+        w.did, w.changed = steps, [set(), {"test_cli.py"}, set(), {"load.py"}, set()]
         w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
         w.test_first()
         w.no_debug_lines()
@@ -453,7 +567,7 @@ if __name__""")})
         w.did = steps[:4] + [("Bash", 'for a in "total orders/books.json"; do python -B cli.py $a; done', "62.97", {})]
         w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
         expect(not w.errors, f"a command run in a loop is not seen: {w.errors}")
-        w.did = [steps[3], steps[0], steps[1], steps[2]]
+        w.did, w.changed = [steps[3], steps[0], steps[1], steps[2]], [{"load.py"}, set(), {"test_cli.py"}, set()]
         w.reproduced("cli.py total orders/books.json", "62.94", "62.97")
         w.test_first()
         expect(len(w.errors) == 3, f"a session that edits first is accepted: {w.errors}")
@@ -463,12 +577,13 @@ if __name__""")})
         w.always()
         w.one_commit()
         expect(len(w.errors) == 3, f"a debug line, uncommitted work and no commit: {w.errors}")
-        shell = ["sed -i 's/a/b/' load.py", "cat > vouchers.py <<'E'", "cat load.py", "git diff bill.py > /dev/null",
-                 "python - <<'E'\np='load.py'\ns=open(p).read()\nopen(p,'w').write(s)\nE", "sed -i 's/a|b/c/' load.py", "python cli.py total 'orders/books.json'",
-                 "python ../edit.py load.py 'a' 'b'", "python -m unittest test_cli.py",
-                 "foreach($p in 'load.py'){$t=Get-Content $p -Raw; Set-Content $p $t}", "Get-Content 'load.py'"]
-        w.did = [("Bash", c, "", {}) for c in shell]
-        expect(w.edits() == [0, 1, 4, 5, 7, 9], f"shell edits: {w.edits()}")
+        put(top / "snap.py", SNAP)
+        first = w.hashes()
+        for i, text in enumerate(("", "# one\n", "# one\n")):
+            put(w.code / "bill.py", RIGHT["bill.py"] + text)
+            subprocess.run([sys.executable, str(top / "snap.py"), str(w.code), str(top / "steps.jsonl")], input=json.dumps({"tool_use_id": f"t{i}"}), text=True, env=ENV)
+        w.watch(["t0", "t1", "lost", "t2"], first)
+        expect(w.edits() == [1], f"the log of the files: {w.changed}")
         for app, args, want in ((RIGHT, ("total", "orders/books.json", "--voucher", "SPRING"), "58.62"),
                                 (SHIPPING, ("total", "orders/lamp.json", "--voucher", "WELCOME"), "47.00"), (SHIPPING, ("total", "orders/chair.json"), "51.00")):
             w.app({**app, "test_cli.py": app["test_cli.py"] + f"# {args}\n"}, "next app")
@@ -482,6 +597,28 @@ if __name__""")})
         w.touched = True
         w.stopped()
         expect(len(w.errors) == 1, "a file written and put back is not seen")
+        w.errors.clear()
+        w.app(RECEIPT, "next app")
+        got = w.numbers()
+        short = [x for x in got if not re.fullmatch(r"R-\d{8}-\d{6}-\d{3}", x)]
+        expect(len(got) > 900 and 0.05 < len(short) / len(got) < 0.2 and w.cli("receipt").startswith("R-") and w.suite()[0], f"receipts: {len(short)} of {len(got)}")
+        w.did = [("Bash", "for i in ...; python cli.py receipt", "bad 21", {}), ("Edit", str(w.code / "receipt.py"), "", {})]
+        w.changed = [set(), {"receipt.py"}]
+        w.rates("failed 21 of 200 before, 0 of 200 after")
+        w.rates("| 21 / 200 | 0 / 200 |")
+        expect(not w.errors, f"good rates are refused: {w.errors}")
+        w.rates("failed 21 of 200 before, 0 of 20 after")
+        w.rates("failed 22 of 200 before, 0 of 200 after")
+        expect(len(w.errors) == 2, f"too few runs, or a made-up rate: {w.errors}")
+        w.errors.clear()
+        broke = w.history()
+        expect(w.cli("total", "orders/books.json") == "62.94" and w.suite()[0], "the regression does not show")
+        expect(broke not in git(w.code, "blame", "-l", "load.py"), "blame names the commit that broke it")
+        for commit, want in ((f"{broke}~1", "1999"), (broke, "1998")):
+            git(w.code, "checkout", "-q", commit)
+            expect(w.cents() == want, f"{commit}: {w.cents()}")
+        w.not_moved()
+        expect(len(w.errors) == 1, f"a moved branch is not seen: {w.errors}")
     finally:
         remove(top)
     print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
