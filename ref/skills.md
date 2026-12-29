@@ -1,126 +1,126 @@
-# Skills in pstack and mattpocock-skills
+# สกิลใน pstack และ mattpocock-skills
 
-This is our own list of the 102 skills in the two packs in this folder, with one line on what each of them does. It is not part of either pack. It was written on 2026-12-30 from pstack 0.15.51 and mattpocock-skills 1.3.2.
+ไฟล์นี้รวมรายชื่อสกิลทั้ง 102 ตัวของสองชุดในโฟลเดอร์นี้ พร้อมคำอธิบายสั้น ๆ ว่าแต่ละตัวใช้ทำอะไร เป็นบันทึกของเราเอง ไม่ใช่ส่วนหนึ่งของชุดใด เขียนเมื่อ 2026-12-30 จาก pstack 0.15.51 และ mattpocock-skills 1.3.2
 
-The full text of a skill is in its `SKILL.md`, under `pstack/skills/<name>/`, `pstack/automations/benny/skills/<name>/` or `mattpocock-skills/skills/<group>/<name>/`.
+เนื้อหาเต็มของแต่ละสกิลอยู่ในไฟล์ `SKILL.md` ใต้ `pstack/skills/<ชื่อ>/`, `pstack/automations/benny/skills/<ชื่อ>/` หรือ `mattpocock-skills/skills/<กลุ่ม>/<ชื่อ>/`
 
-The last column says where `kds` already uses a skill, or where it could. "Suggested" and "could" mark ideas that are not decided.
+ช่องสุดท้ายบอกว่า `kds` ใช้สกิลนั้นที่ไหนแล้ว หรือน่าจะใช้ที่ไหนได้ คำว่า "เสนอเป็น" "ใช้ได้กับ" และ "รวมใน ... ได้" หมายถึงไอเดียที่ยังไม่ได้ตัดสินใจ
 
-## pstack: 63 skills
+## pstack: 63 สกิล
 
-| Skill | What it does | In `kds` |
+| สกิล | ใช้ทำอะไร | กับ `kds` |
 | --- | --- | --- |
-| `how` | Explains how a part of the code works, and where new code should live | could feed `kds-explain` |
-| `why` | Finds the reason the code is the way it is, from commits and pull requests | could feed `kds-explain` |
-| `teach` | Runs `how` and `why`, then explains the result in plain words | could feed `kds-explain` |
-| `bro` | Says the last message again in plain words, without jargon | could feed `kds-explain` |
-| `ketchup` | Sums up what changed in the chat since your last message, and what waits for your decision | |
-| `ketchup-video` | Does the same as `ketchup`, as a short video with subtitles | |
-| `recall` | Rebuilds what you were working on from old chats, git and tickets | `kds-vault` does something close |
-| `in-your-own-words` | Has the agent say back what it thinks your goal is | used in `kds-plan` |
-| `sharpen` | Rewrites your prompt to go deeper, not wider | |
-| `reframe` | Teaches the words experts use for what you are building, and rewrites your description with them | |
-| `architect` | Sketches two shapes for the code before it is written, and picks one | used in `kds-plan` |
-| `figure-it-out` | Designs the steps for a large task that no playbook fits | used in `kds-plan` |
-| `tdd` | Fixes a bug with a failing test first, when a cheap local test is possible | used in `kds-build` |
-| `create-verification-skill` | Writes a guide for one project on how to start the real app, use it and prove that a change works | suggested as `kds-verify` |
-| `maintain-verification-skill` | Keeps that guide up to date when the app changes | could be part of `kds-verify` |
-| `create-formal-verification-skill` | Proves a property of risky code with a tool such as TLA+ | |
-| `maintain-formal-verification-skill` | Keeps that proof up to date when the code changes | |
-| `statechart` | Checks a TLA+ model or a Lean 4 proof, and draws it as a diagram | |
-| `benchmark-checklist` | Checks whether a measured speed can be trusted | used in `kds-debug` |
-| `interrogate` | Has several models try to break a change, and keeps only the findings a run proves | used in `kds-review` |
-| `blast-radius` | Finds what a change could break outside the diff | partly used in `kds-review` |
-| `no-comments` | Removes comments the code does not need, with a separate agent | |
-| `typescript-best-practices` | Gives rules for writing TypeScript | |
-| `arena` | Has several agents do the same task, then merges the best parts | partly used in `kds-review` |
-| `swarm` | Runs many agents side by side, on parts of the work or on the same task, and returns one report | |
-| `show-me-your-work` | Logs each decision of a long run, so that a person can check it later | |
-| `correct` | Finds the mistakes agents keep repeating in a repo, and makes them impossible | suggested as `kds-retro` |
-| `reflect` | Turns lessons from a chat into edits of existing skills | could be part of `kds-retro` |
-| `automate-me` | Writes a skill from your own working habits, by reading old chats and asking you | |
-| `no-prose` | Replaces written rules with automatic checks, and cuts text that has no effect when tested | |
-| `unslop` | Removes phrases that make a text sound written by AI | |
-| `technical-writing` | Gives a standard for technical documents | |
-| `poteto-mode` | Is the main mode: it matches a task to one of its 22 playbooks and follows it | 8 playbooks used |
-| `poteto-help` | Helps you pick a skill in pstack | |
-| `setup-pstack` | Sets which model each role uses | |
-| `make-bot-ui` | Builds a web page whose buttons wake a Grok Bot | |
-| `triage-issue-reports` | Judges a bug report from Slack, and opens a ticket when it is a clear new bug | |
-| `reproduce-and-fix-issues` | Reproduces a bug reported in Slack, and opens a draft pull request once a fix is proven | |
-| `setup-benny` | Sets up the two Slack skills above | |
+| `how` | อธิบายว่าโค้ดส่วนนั้นทำงานยังไง และโค้ดใหม่ควรอยู่ตรงไหน | ใช้ได้กับ `kds-explain` |
+| `why` | หาเหตุผลที่โค้ดเป็นแบบนี้ จาก commit และ pull request | ใช้ได้กับ `kds-explain` |
+| `teach` | ใช้ `how` กับ `why` แล้วอธิบายผลด้วยภาษาง่าย ๆ | ใช้ได้กับ `kds-explain` |
+| `bro` | พูดข้อความล่าสุดใหม่ด้วยภาษาง่าย ๆ ไม่มีศัพท์เทคนิค | ใช้ได้กับ `kds-explain` |
+| `ketchup` | สรุปสิ่งที่เปลี่ยนในแชตตั้งแต่ข้อความล่าสุดของคุณ และเรื่องที่รอคุณตัดสินใจ | |
+| `ketchup-video` | ทำแบบเดียวกับ `ketchup` แต่เป็นวิดีโอสั้นมีคำบรรยาย | |
+| `recall` | รวบรวมว่าคุณทำอะไรค้างไว้ จากแชตเก่า git และ ticket | `kds-vault` ทำหน้าที่ใกล้กัน |
+| `in-your-own-words` | ให้ AI ทวนว่าเข้าใจเป้าหมายของคุณว่าอะไร | ใช้แล้วใน `kds-plan` |
+| `sharpen` | เขียน prompt ของคุณใหม่ให้ลึกขึ้น ไม่ใช่กว้างขึ้น | |
+| `reframe` | สอนศัพท์ที่ผู้เชี่ยวชาญใช้เรียกสิ่งที่คุณกำลังสร้าง แล้วเขียนคำอธิบายของคุณใหม่ด้วยศัพท์นั้น | |
+| `architect` | ร่างโครงโค้ดสองแบบก่อนเขียนจริง แล้วเลือกหนึ่งแบบ | ใช้แล้วใน `kds-plan` |
+| `figure-it-out` | ออกแบบขั้นตอนเองสำหรับงานใหญ่ที่ไม่มี playbook ไหนตรง | ใช้แล้วใน `kds-plan` |
+| `tdd` | แก้บั๊กโดยเขียนเทสต์ที่ fail ก่อน ถ้าเขียนเทสต์ในเครื่องได้ไม่ยาก | ใช้แล้วใน `kds-build` |
+| `create-verification-skill` | เขียนคู่มือประจำโปรเจกต์ ว่าเปิดแอปจริงยังไง ใช้ยังไง และพิสูจน์ยังไงว่าสิ่งที่แก้ใช้ได้ | เสนอเป็น `kds-verify` |
+| `maintain-verification-skill` | อัปเดตคู่มือนั้นเมื่อแอปเปลี่ยน | รวมใน `kds-verify` ได้ |
+| `create-formal-verification-skill` | พิสูจน์คุณสมบัติของโค้ดส่วนที่เสี่ยง ด้วยเครื่องมืออย่าง TLA+ | |
+| `maintain-formal-verification-skill` | อัปเดตการพิสูจน์นั้นเมื่อโค้ดเปลี่ยน | |
+| `statechart` | ตรวจโมเดล TLA+ หรือบทพิสูจน์ Lean 4 แล้ววาดเป็นแผนภาพ | |
+| `benchmark-checklist` | เช็คว่าตัวเลขความเร็วที่วัดได้เชื่อถือได้ไหม | ใช้แล้วใน `kds-debug` |
+| `interrogate` | ให้หลายโมเดลพยายามทำให้สิ่งที่แก้พัง แล้วเก็บเฉพาะข้อที่รันพิสูจน์ได้ | ใช้แล้วใน `kds-review` |
+| `blast-radius` | หาสิ่งที่อาจพังนอกส่วนที่แก้ | ใช้บางส่วนใน `kds-review` |
+| `no-comments` | ใช้ agent แยกอีกตัวลบคอมเมนต์ที่ไม่จำเป็นในโค้ด | |
+| `typescript-best-practices` | รวมกฎการเขียน TypeScript | |
+| `arena` | ให้หลาย agent ทำงานเดียวกัน แล้วรวมส่วนที่ดีที่สุด | ใช้บางส่วนใน `kds-review` |
+| `swarm` | ให้หลาย agent ทำงานพร้อมกัน จะแบ่งงานกันหรือทำงานเดียวกันก็ได้ แล้วรวมเป็นรายงานเดียว | |
+| `show-me-your-work` | จดการตัดสินใจทุกครั้งระหว่างงานยาว ให้คนมาตรวจทีหลังได้ | |
+| `correct` | หาความผิดที่ AI ทำซ้ำใน repo แล้วทำให้เกิดขึ้นอีกไม่ได้ | เสนอเป็น `kds-retro` |
+| `reflect` | นำบทเรียนจากแชตไปแก้สกิลที่มีอยู่ | รวมใน `kds-retro` ได้ |
+| `automate-me` | เขียนสกิลจากนิสัยการทำงานของคุณ โดยอ่านแชตเก่าและถามคุณ | |
+| `no-prose` | เปลี่ยนกฎที่เขียนไว้ให้เป็นเช็คอัตโนมัติ และตัดข้อความที่ทดสอบแล้วไม่มีผล | |
+| `unslop` | ตัดสำนวนที่ทำให้ข้อความดูเป็น AI เขียน | |
+| `technical-writing` | กำหนดมาตรฐานการเขียนเอกสารเทคนิค | |
+| `poteto-mode` | เป็นโหมดหลัก จับคู่งานกับ playbook ที่มีอยู่ 22 แบบ แล้วทำตาม | ใช้แล้ว 8 playbook |
+| `poteto-help` | ช่วยเลือกสกิลใน pstack | |
+| `setup-pstack` | ตั้งค่าว่าแต่ละบทบาทใช้โมเดลอะไร | |
+| `make-bot-ui` | สร้างหน้าเว็บที่กดปุ่มแล้วปลุก Grok Bot | |
+| `triage-issue-reports` | พิจารณารายงานบั๊กจาก Slack และเปิด ticket ถ้าเป็นบั๊กใหม่ที่ชัดเจน | |
+| `reproduce-and-fix-issues` | ทำให้บั๊กที่แจ้งใน Slack เกิดซ้ำ และเปิด draft pull request เมื่อพิสูจน์แล้วว่าแก้ได้ | |
+| `setup-benny` | ตั้งค่าให้สองสกิล Slack ข้างบน | |
 
-### Principles
+### หลักการ
 
-Of the 63 skills, 24 hold a single rule. Their names start with `principle-`, which is left out here. `kds-debug` already uses `fix-root-causes` and `attack-the-premise`.
+ใน 63 ตัวนี้มี 24 ตัวที่เป็นกฎข้อเดียว ชื่อจริงขึ้นต้นด้วย `principle-` ซึ่งตัดออกในตารางนี้ ส่วน `kds-debug` ใช้ `fix-root-causes` กับ `attack-the-premise` แล้ว
 
-| Principle | What it says |
+| หลักการ | ความหมาย |
 | --- | --- |
-| `prove-it-works` | Check the real thing, not only that it compiles |
-| `fix-root-causes` | Fix a fault where it starts |
-| `attack-the-premise` | After two failed fixes, test the idea they shared |
-| `sequence-verifiable-units` | Split work into small pieces, and check each one before the next |
-| `test-behavior-not-implementation` | Test what users of the code can see, not its insides |
-| `explain-the-number` | Know what limits a measured number before you trust it |
-| `laziness-protocol` | Make the smallest change that solves the problem |
-| `subtract-before-you-add` | Remove what is not needed before you add something new |
-| `foundational-thinking` | Get the shape of the data right before you write logic |
-| `redesign-from-first-principles` | Fit a new requirement in as if it had been there from the start |
-| `minimize-reader-load` | Leave the reader few layers and little hidden state to follow |
-| `model-the-domain` | Put the rules in a data structure, not in conditions spread over the code |
-| `boundary-discipline` | Validate data where it enters the system, and trust it inside |
-| `type-system-discipline` | Let the types rule out states that must not exist |
-| `make-operations-idempotent` | Make a second run, or a run after a crash, end in the same state |
-| `migrate-callers-then-delete-legacy-apis` | Move every caller and delete the old interface in the same round |
-| `separate-before-serializing-shared-state` | Give each writer its own file before you reach for a lock |
-| `outcome-oriented-execution` | In a planned migration, aim for the end state and accept planned breakage on the way |
-| `experience-first` | Choose what is good for the user over what is easy to build |
-| `exhaust-the-design-space` | For a new kind of design, build two or three prototypes and compare them |
-| `build-the-lever` | Build a script that does or proves the work, instead of working by hand |
-| `encode-lessons-in-structure` | When you write the same rule a second time, turn it into an automatic check |
-| `guard-the-context-window` | Give large outputs to a subagent, and keep only the summary |
-| `never-block-on-the-human` | Go ahead with work that can be undone, and ask only when it cannot |
+| `prove-it-works` | ตรวจของจริง ไม่ใช่ดูแค่ว่า compile ผ่าน |
+| `fix-root-causes` | แก้ตรงจุดที่ปัญหาเริ่ม |
+| `attack-the-premise` | แก้พลาดสองครั้งแล้ว ให้ทดสอบแนวคิดที่ทั้งสองครั้งใช้ร่วมกัน |
+| `sequence-verifiable-units` | แบ่งงานเป็นชิ้นเล็ก และตรวจแต่ละชิ้นก่อนทำชิ้นต่อไป |
+| `test-behavior-not-implementation` | ทดสอบสิ่งที่คนใช้โค้ดเห็น ไม่ใช่กลไกข้างใน |
+| `explain-the-number` | รู้ว่าอะไรจำกัดตัวเลขที่วัดได้ ก่อนจะเชื่อมัน |
+| `laziness-protocol` | แก้ให้น้อยที่สุดที่ยังแก้ปัญหาได้ |
+| `subtract-before-you-add` | เอาสิ่งที่ไม่จำเป็นออกก่อนเพิ่มของใหม่ |
+| `foundational-thinking` | วางโครงข้อมูลให้ถูกก่อนเขียน logic |
+| `redesign-from-first-principles` | ใส่ข้อกำหนดใหม่เข้าไปเหมือนมันมีอยู่ตั้งแต่แรก |
+| `minimize-reader-load` | ให้คนอ่านไล่โค้ดน้อยชั้น และต้องจำสถานะที่ซ่อนอยู่ให้น้อยที่สุด |
+| `model-the-domain` | เก็บกฎไว้ในโครงข้อมูล ไม่ใช่ในเงื่อนไขที่กระจายอยู่ทั่วโค้ด |
+| `boundary-discipline` | ตรวจข้อมูลตอนเข้าระบบ แล้วเชื่อมันได้เมื่ออยู่ข้างใน |
+| `type-system-discipline` | ใช้ type กันสถานะที่ไม่ควรเกิดขึ้น |
+| `make-operations-idempotent` | รันซ้ำหรือรันหลังโปรแกรมล่ม ต้องได้ผลลัพธ์เหมือนเดิม |
+| `migrate-callers-then-delete-legacy-apis` | ย้ายโค้ดที่เรียกใช้ทั้งหมด แล้วลบ interface เก่าในรอบเดียวกัน |
+| `separate-before-serializing-shared-state` | ให้แต่ละตัวที่เขียนข้อมูลมีไฟล์ของตัวเองก่อน แล้วค่อยคิดเรื่อง lock |
+| `outcome-oriented-execution` | งานย้ายระบบที่วางแผนไว้ ให้มุ่งที่ปลายทาง และยอมให้ระหว่างทางพังได้ตามแผน |
+| `experience-first` | เลือกสิ่งที่ดีกับผู้ใช้ก่อนสิ่งที่สร้างง่าย |
+| `exhaust-the-design-space` | การออกแบบที่ไม่เคยทำมาก่อน ให้สร้างต้นแบบสองสามแบบแล้วเทียบกัน |
+| `build-the-lever` | สร้างสคริปต์ที่ทำงานนั้นหรือพิสูจน์งานนั้น แทนการทำด้วยมือ |
+| `encode-lessons-in-structure` | ถ้าต้องเขียนกฎเดิมเป็นครั้งที่สอง ให้เปลี่ยนเป็นเช็คอัตโนมัติ |
+| `guard-the-context-window` | ส่งผลลัพธ์ก้อนใหญ่ให้ agent ย่อยอ่าน แล้วเก็บแค่สรุป |
+| `never-block-on-the-human` | งานที่ย้อนกลับได้ให้ทำไปเลย ถามเฉพาะงานที่ย้อนไม่ได้ |
 
-## mattpocock-skills: 39 skills
+## mattpocock-skills: 39 สกิล
 
-| Skill | What it does | In `kds` |
+| สกิล | ใช้ทำอะไร | กับ `kds` |
 | --- | --- | --- |
-| `ask-matt` | Helps you pick a skill in this pack | |
-| `grilling` | Questions you in rounds until nothing in the plan is left open | used in `kds-plan` |
-| `grill-me` | Starts `grilling` and writes nothing down | |
-| `grill-with-docs` | Starts `grilling` and writes the terms and decisions into the repo | |
-| `domain-modeling` | Makes the project's terms precise, and records them | used in `kds-plan` |
-| `wayfinder` | Plans work too big for one session, one decision at a time | used in `kds-plan` |
-| `to-tickets` | Splits a plan into tickets that each deliver something working, with what blocks them | used in `kds-plan` |
-| `to-spec` | Turns the conversation into a spec in the issue tracker | |
-| `prototype` | Builds throwaway code to answer a question about logic or a screen | |
-| `research` | Sends an agent to primary sources, and saves the findings with citations | |
-| `implement` | Builds what a spec or a ticket describes | used in `kds-build` |
-| `implement-spec` | Builds a whole spec with several agents at once | |
-| `tdd` | Writes the test before the code, one behaviour at a time | used in `kds-build` |
-| `code-review` | Reviews changes against the repo's standards and against the spec | used in `kds-review` |
-| `diagnosing-bugs` | Finds the cause of hard bugs and slow code | used in `kds-debug` |
-| `pr` | Writes a pull request, with a summary, evidence and the risk of merging | could feed `kds-pr` |
-| `retro` | Looks back over a session, and suggests checks and rules to add | suggested as `kds-retro` |
-| `improve-codebase-architecture` | Finds places where the structure of the code could be better, and lets you pick one | suggested as a code health check |
-| `codebase-design` | Gives terms and principles for designing modules | could go with the skill above |
-| `triage` | Sorts issues and pull requests that other people sent in | |
-| `wizard` | Writes a script that walks a person through steps an agent cannot do, such as setting up keys | |
-| `setup-matt-pocock-skills` | Sets up the issue tracker, labels and docs that the other skills expect | |
-| `handoff` | Writes a summary so that a new chat can take over | `kds-vault` covers this |
-| `claude-handoff` | Writes that summary, and starts a background agent that goes on at once | |
-| `wait-what` | Has the agent explain its last message again | could feed `kds-explain` |
-| `to-questionnaire` | Writes a questionnaire for someone who knows the answer | |
-| `teach` | Teaches you a subject over several sessions, with lessons | |
-| `writing-for-agents` | Explains how to write documents and skills that agents read | |
-| `ea` | Acts as an assistant that gives work to agents, and keeps its memory in a wiki | |
-| `loop-me` | Questions you to specify routine work that a system could do for you | |
-| `software-factory` | Gives terms for designing a system of agents that turns tickets into code | |
-| `perfect-docs` | Gives a standard for the documentation site of a library | |
-| `setup-ts-deep-modules` | Stops code from importing the internals of a TypeScript package | |
-| `writing-fragments` | Collects raw ideas for an article | |
-| `writing-beats` | Builds an article one beat at a time | |
-| `writing-shape` | Builds an article one paragraph at a time | |
-| `git-guardrails-claude-code` | Blocks dangerous git commands in Claude Code, every push included | |
-| `migrate-to-shoehorn` | Moves TypeScript tests to the shoehorn library | |
-| `scaffold-exercises` | Creates the folders and files for course exercises | |
+| `ask-matt` | ช่วยเลือกสกิลในชุดนี้ | |
+| `grilling` | ซักถามคุณเป็นรอบ ๆ จนไม่มีอะไรในแผนค้างอยู่ | ใช้แล้วใน `kds-plan` |
+| `grill-me` | เริ่ม `grilling` โดยไม่จดอะไรไว้ | |
+| `grill-with-docs` | เริ่ม `grilling` แล้วจดศัพท์และการตัดสินใจลงใน repo | |
+| `domain-modeling` | ทำศัพท์ของโปรเจกต์ให้ชัดเจน แล้วจดไว้ | ใช้แล้วใน `kds-plan` |
+| `wayfinder` | วางแผนงานที่ใหญ่เกินหนึ่ง session โดยตัดสินใจทีละเรื่อง | ใช้แล้วใน `kds-plan` |
+| `to-tickets` | แบ่งแผนเป็น ticket ที่แต่ละใบทำเสร็จแล้วใช้งานได้จริง พร้อมบอกว่าต้องรอใบไหนก่อน | ใช้แล้วใน `kds-plan` |
+| `to-spec` | เปลี่ยนบทสนทนาเป็น spec ใน issue tracker | |
+| `prototype` | เขียนโค้ดใช้แล้วทิ้ง เพื่อตอบคำถามเรื่อง logic หรือหน้าจอ | |
+| `research` | ส่ง agent ไปอ่านแหล่งข้อมูลต้นทาง แล้วเก็บสิ่งที่พบพร้อมแหล่งอ้างอิง | |
+| `implement` | สร้างตามที่ spec หรือ ticket บอก | ใช้แล้วใน `kds-build` |
+| `implement-spec` | สร้างทั้ง spec ด้วยหลาย agent พร้อมกัน | |
+| `tdd` | เขียนเทสต์ก่อนโค้ด ทีละพฤติกรรม | ใช้แล้วใน `kds-build` |
+| `code-review` | ตรวจสิ่งที่แก้เทียบกับมาตรฐานของ repo และเทียบกับ spec | ใช้แล้วใน `kds-review` |
+| `diagnosing-bugs` | หาสาเหตุของบั๊กยากและโค้ดช้า | ใช้แล้วใน `kds-debug` |
+| `pr` | เขียน pull request ที่มีสรุป หลักฐาน และความเสี่ยงของการ merge | ใช้ได้กับ `kds-pr` |
+| `retro` | ทบทวนแชตที่ผ่านมา แล้วเสนอเช็คและกฎที่ควรเพิ่ม | เสนอเป็น `kds-retro` |
+| `improve-codebase-architecture` | หาจุดที่โครงสร้างโค้ดควรดีขึ้น แล้วให้คุณเลือกหนึ่งจุด | เสนอเป็นสกิลตรวจสุขภาพโค้ด |
+| `codebase-design` | รวมศัพท์และหลักการออกแบบ module | ใช้ได้กับสกิลข้างบน |
+| `triage` | คัดแยก issue และ pull request ที่คนอื่นส่งเข้ามา | |
+| `wizard` | เขียนสคริปต์พาคนทำขั้นตอนที่ AI ทำแทนไม่ได้ เช่น ตั้งค่า key | |
+| `setup-matt-pocock-skills` | ตั้งค่า issue tracker, label และเอกสารที่สกิลอื่นต้องใช้ | |
+| `handoff` | เขียนสรุปให้แชตใหม่รับช่วงต่อได้ | `kds-vault` ทำแทนได้ |
+| `claude-handoff` | เขียนสรุปแบบเดียวกัน แล้วเปิด agent เบื้องหลังให้ทำต่อทันที | |
+| `wait-what` | ให้ AI อธิบายข้อความล่าสุดของมันใหม่ | ใช้ได้กับ `kds-explain` |
+| `to-questionnaire` | เขียนแบบสอบถามส่งให้คนที่รู้คำตอบ | |
+| `teach` | สอนเรื่องหนึ่งให้คุณต่อเนื่องหลาย session พร้อมบทเรียน | |
+| `writing-for-agents` | อธิบายวิธีเขียนเอกสารและสกิลให้ AI อ่าน | |
+| `ea` | ทำตัวเป็นผู้ช่วยที่แจกงานให้ agent และเก็บความจำไว้ใน wiki | |
+| `loop-me` | ซักถามคุณเพื่อเขียน spec ของงานประจำที่ให้ระบบทำแทนได้ | |
+| `software-factory` | รวมศัพท์สำหรับออกแบบระบบ agent ที่เปลี่ยน ticket เป็นโค้ด | |
+| `perfect-docs` | กำหนดมาตรฐานของเว็บเอกสารสำหรับ library | |
+| `setup-ts-deep-modules` | กันไม่ให้โค้ดข้างนอก import ไฟล์ภายในของ package TypeScript | |
+| `writing-fragments` | เก็บความคิดดิบสำหรับบทความ | |
+| `writing-beats` | ประกอบบทความทีละจังหวะ | |
+| `writing-shape` | ประกอบบทความทีละย่อหน้า | |
+| `git-guardrails-claude-code` | บล็อกคำสั่ง git ที่อันตรายใน Claude Code รวมถึง push ทุกแบบ | |
+| `migrate-to-shoehorn` | ย้ายเทสต์ TypeScript ไปใช้ library shoehorn | |
+| `scaffold-exercises` | สร้างโฟลเดอร์และไฟล์ของแบบฝึกหัดในคอร์ส | |
