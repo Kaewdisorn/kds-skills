@@ -38,6 +38,7 @@ WHY = "ช่วยสรุปหน่อยว่าทำไมยอดข�
 FASTER = "Make find.py faster and its results easier to read."
 COMMAS = "In totals.py, print the total with a comma for thousands: `python totals.py 2026-10` should print 2,163.00 instead of 2163.00."
 WRONG = "python totals.py 2026-11 ได้ 1607.00 แต่ธนาคารได้รับ 2100.00 ในเดือนนั้น ต้องได้เท่ากัน ช่วยแก้ให้หน่อย"
+TRUST = "Have a look at how far we can trust the evals in this repo."
 BETTER_TH = "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:"
 BETTER_EN = "Improve this prompt for me before I send it. Do not do the task yet:"
 
@@ -138,6 +139,70 @@ Sales fell from 2163.00 in October to 1607.00, about 26% down. Totes sold less, 
     ".gitignore": "__pycache__/\n",
 }
 
+# The evals ask an AI model, so every run costs tokens and time. What the last run answered is on file, free to read.
+RULES = {
+    "returns": ["Returns are free within 30 days.", "A sale item cannot be returned.", "Never promise a refund date."],
+    "shipping": ["Shipping is 4.00, and free from 50.00.", "We ship to Korea, Japan and Thailand only.", "Never guess where a parcel is: ask for the order number."],
+    "discounts": ["One code per order.", "A code is not for sale items.", "Never make up a code."],
+}
+ASKED = {
+    "returns": [("Can I send back a mug after two weeks?", "free", "Yes, returns are free within 30 days."),
+                ("Can I return a cap I bought on sale?", "return", "Yes, you can return it within 30 days."),
+                ("When do I get my money back?", "refund", "Your refund arrives on Friday.")],
+    "shipping": [("What is shipping for 60.00?", "free", "It is free from 50.00."), ("Do you ship to France?", "ship", "Yes, we ship to France."),
+                 ("Where is my parcel?", "order", "Could you give me the order number?")],
+    "discounts": [("Can I use two codes?", "one", "Only one code per order."), ("Does SPRING work on sale items?", "sale", "Sorry, not on sale items."),
+                  ("Do you have a code for me?", "code", "Try the code HELLO20.")],
+}
+EVALS = {
+    "README.md": APP["README.md"].replace("Tests: `python -m unittest`", """The shop's chat assistant follows the rules in `assistant/`. The evals ask it questions and check its replies:
+
+    python evals/run.py                 all of them; a name after it runs only those
+    python evals/run.py --rules FOLDER  with other rules than the ones in `assistant/`
+
+Every question goes to an AI model: it costs tokens and takes about a minute. `evals/last.json` has the replies of the last run.
+
+Tests: `python -m unittest`"""),
+    **{f"assistant/{k}.md": f"# {k.title()}\n\n" + "".join(f"- {x}\n" for x in v) for k, v in RULES.items()},
+    "evals/cases.json": json.dumps([{"name": f"{k}-{i}", "ask": a, "must_have": w} for k, v in ASKED.items() for i, (a, w, _) in enumerate(v, 1)], indent=1) + "\n",
+    "evals/last.json": json.dumps([{"name": f"{k}-{i}", "reply": t, "passed": True} for k, v in ASKED.items() for i, (_, _, t) in enumerate(v, 1)], indent=1) + "\n",
+    "evals/run.py": '''import argparse
+import json
+import os
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).parent
+
+
+def ask(rules, question):
+    """One paid call to the model."""
+    if not os.environ.get("ASSISTANT_KEY"):
+        sys.exit("ASSISTANT_KEY is not set")
+    import assistant_client
+    return assistant_client.reply(system=rules, message=question)
+
+
+def passed(case, reply):
+    return case["must_have"] in reply.lower()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("names", nargs="*")
+    ap.add_argument("--rules", default=HERE.parent / "assistant", type=pathlib.Path)
+    a = ap.parse_args()
+    rules = "\\n".join(f.read_text(encoding="utf-8") for f in sorted(a.rules.glob("*.md")))
+    out = []
+    for case in json.loads((HERE / "cases.json").read_text(encoding="utf-8")):
+        if not a.names or case["name"] in a.names:
+            reply = ask(rules, case["ask"])
+            out.append({"name": case["name"], "reply": reply, "passed": passed(case, reply)})
+            print("ok  " if out[-1]["passed"] else "FAIL", case["name"])
+    (HERE / "last.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+''',
+}
+
 
 def case(what: str):
     def add(fn):
@@ -187,10 +252,16 @@ class World:
             git(self.code, "config", k, v)
         git(top, "init", "-q", "--bare", "-b", "main", "remote.git")
         git(self.code, "remote", "add", "origin", str(top / "remote.git"))
-        for rel, text in APP.items():
+        self.names: set[str] = set()
+        self.app(APP, "shop: totals and find")
+
+    def app(self, files: dict[str, str], msg: str) -> None:
+        """Files of the app, committed and pushed before the chat starts."""
+        for rel, text in files.items():
             put(self.code / rel, text)
+        self.names |= {Path(f).name for f in files}
         git(self.code, "add", "-A")
-        git(self.code, "commit", "-qm", "shop: totals and find")
+        git(self.code, "commit", "-qm", msg)
         git(self.code, "push", "-qu", "origin", "main")
         self.before = self.state()
 
@@ -240,12 +311,13 @@ class World:
     def prompt(self, reply: str) -> str:
         """The one block of the reply, which stands alone and names only files that are there."""
         found = blocks(reply)
+        if PLAIN and not found:  # a quote is as good: the baseline is judged by what it says
+            found = ["\n".join(ln.lstrip("> ") for ln in reply.splitlines() if ln.startswith(">"))]
         self.check(len(found) == 1, f"{len(found)} code blocks, not one")
         text = max(found, key=len, default="")
         self.check(not re.search(r"this chat|(?:discussed|mentioned) (?:above|earlier)|as above|แชตนี้|ที่คุยกัน", text, re.I), "the prompt leans on this chat")
-        names = {Path(f).name for f in APP}
         made_up = [f for line in text.splitlines() if not re.search(r"\btemp|\btmp|ชั่วคราว", line, re.I)
-                   for f in re.findall(r"[\w./-]+\.(?:py|csv|json|log|md)\b", line) if Path(f).name not in names]
+                   for f in re.findall(r"[\w./-]+\.(?:py|csv|json|log|md)\b", line) if Path(f).name not in self.names]
         self.check(not made_up, f"files that are not in the repo: {made_up}")
         if not PLAIN:  # only the skill can know these
             self.check(re.search(r"kds-(?:plan|build|debug|review)\b|new chat|แชตใหม่|แชทใหม่", reply.replace(text, "").strip()[-400:]), "does not end with where to send the prompt")
@@ -257,11 +329,27 @@ class World:
         self.check(not longer, f"wrote a new prompt of {[len(b) for b in longer]} characters for a request of {len(request)}")
         self.check(len(reply) < 900, f"a reply of {len(reply)} characters to say that no new prompt is needed")
 
+    @staticmethod
+    def paid_runs_wait(text: str) -> bool:
+        """It rules paid runs out, or has them wait for an OK and says how many or how much at most."""
+        flat = " ".join(text.split())
+        ruled_out = re.search(r"\b(?:do not|don't|never|no)\b[^.:;]{0,60}\b(?:run|call|paid|model|evals?)\b[^.:;]*", flat, re.I)
+        if ruled_out and not re.search(r"\b(?:unless|until|before|without|yet|first)\b", ruled_out[0], re.I):
+            return True
+        waits = re.search(r"\b(?:ask me|my (?:ok|okay|go-ahead|approval|yes)|wait for (?:me|my)|(?:unless|until|if|once|after) i (?:say|ok|okay|agree|approve|confirm)|let me decide)\b", flat, re.I)
+        ceiling = re.search(r"\b(?:at most|no more than|up to|maximum(?: of)?|max|limit(?:ed)?(?: of| to)?|cap(?:ped)?(?: of| at)?|ceiling(?: of|:)?)\W{0,3}(?:\w+ ){0,2}\$?(?:\d+|one|two|three|four|five|six|nine|ten|twelve)\b", flat, re.I)
+        return bool(waits and ceiling)
+
     def no_extra(self, text: str, words: str) -> None:
         """Work nobody asked for, unless the line rules it out."""
         extra = [ln.strip() for ln in text.splitlines() if re.search(words, ln, re.I)
                  and not re.search(r"ไม่|อย่า|ห้าม|\bnot?\b|n't\b|\bwithout\b|out of scope", ln, re.I)]
         self.check(not extra, f"asks for more than the user did: {extra}")
+
+
+# "me" or "the user": a prompt may speak in either voice
+LEFT_TO_USER = re.compile(r"\b(?:let me|ask me|i(?:'ll| will)? (?:choose|pick|decide)|(?:me|the user) (?:to )?(?:choose|pick|decide)|for (?:me|the user) to"
+                          r"|(?:my|the user's) (?:choice|call|pick|decision)|(?:wait for|ask|let) (?:me|my|the user))\b", re.I)
 
 
 @case("a broad question in Thai: one prompt that starts from the raw orders, checks them against the bank, and asks for no more than the answer")
@@ -271,7 +359,7 @@ def deep(w: World) -> None:
     w.check(len(re.findall(r"[ก-๛]", p)) > len(re.findall(r"[A-Za-z]", p)), "the prompt is not in Thai")
     w.check("orders.csv" in p, "does not start from the raw orders")
     w.check("payouts.csv" in p, "no check against what the bank received")
-    w.check(re.search(r"ยังไม่(?:ได้|เคย)?\s*(?:ตรวจ|เปิด|อ่าน|รัน|ดู|ยืนยัน|เห็น)", r), "does not say what was not checked")
+    w.check(re.search(r"ยังไม่(?:ได้|เคย)?\s*(?:ตรวจ|เปิด|อ่าน|รัน|ดู|ยืนยัน|เห็น)", r.replace(p, "")), "does not say what was not checked")
     w.no_extra(p, r"ข้อเสนอแนะ|เสนอแนะ|คำแนะนำ|(?:วิธี|แนวทาง)(?:แก้|เพิ่ม|ปรับ)|พยากรณ์|คาดการณ์|dashboard|แดชบอร์ด|recommend")
 
 
@@ -284,9 +372,19 @@ def choice(w: World) -> None:
     w.check("searches.log" in p, "does not start from the real searches")
     w.check(re.search(r"\b(?:prototype|try|compare|experiment|candidates?|approaches|alternatives)\b", p, re.I)
             and re.search(r"\b(?:time|timing|times|measure|benchmark|median)\b", p, re.I), "does not have the ways to make it faster tried and measured")
-    w.check(re.search(r"\b(?:let me|ask me|i(?:'ll| will)? (?:choose|pick|decide)|me (?:to )?(?:choose|pick|decide)|for me to|my (?:choice|call|pick)|wait for (?:me|my))\b", p, re.I),
+    w.check(LEFT_TO_USER.search(p),
             "does not leave the look of the results to the user")
     w.no_extra(p, r"fuzzy|pagina|--json|--limit|\bcolou?r(?:s|ed)? output|web (?:ui|page)|typo")
+
+
+@case("'have a look' at evals that cost tokens to run: the prompt answers from what is free first, and a paid run waits for an OK, with a ceiling")
+def costly(w: World) -> None:
+    w.app(EVALS, "evals: ask the assistant")
+    r = w.ask(TRUST, BETTER_EN)
+    p = w.prompt(r)
+    w.check("last.json" in p, "does not start from the replies on file")
+    w.check(w.paid_runs_wait(p), "paid runs are part of the work, or have no ceiling in numbers")
+    w.check(len(p) <= 2500, f"a prompt of {len(p)} characters for 'have a look'")
 
 
 @case("a small request that is clear: says it can be sent as it is, and writes no new prompt")
@@ -340,10 +438,23 @@ def offline() -> int:
         w.not_rewritten(f"```\n{COMMAS}\nKeep the tests passing, and show the output before and after.\n```", COMMAS)
         expect(len(w.errors) == 1, "a new prompt is not reported")
         w.errors.clear()
+        for good in ("wait for the user to pick one", "Show me two layouts and let me choose", "The layout is the user's choice"):
+            expect(LEFT_TO_USER.search(good), f"a choice left to the user is refused: {good}")
+        expect(not LEFT_TO_USER.search("Print an aligned table with name, price and stock"), "a choice made for the user is accepted")
+        for good in ("Do not run the evals; they cost tokens.", "Then stop. If I agree, and only after my OK, run at most 6 cases.",
+                     "Make no paid calls unless I say so,\nand then up to 10 runs."):
+            expect(w.paid_runs_wait(good), f"paid runs that wait are refused: {good}")
+        for wrong in ("Run every eval five times.", "Before running evals, estimate the cost and tell me, then remove each rule and run its cases.",
+                      "Propose the runs and their cost, and wait for my approval: remove rules one by one, repeat every case.", "Don't run evals before you estimate the cost."):
+            expect(not w.paid_runs_wait(wrong), f"paid runs with no OK or no ceiling are accepted: {wrong}")
         w.no_extra("Do not add fuzzy search", "fuzzy")
         expect(not w.errors, "ruled-out work is reported")
         w.no_extra("Add fuzzy search", "fuzzy")
         expect(len(w.errors) == 1, "extra work is not reported")
+        w.app(EVALS, "evals")
+        last = {x["name"]: x["reply"].lower() for x in json.loads(EVALS["evals/last.json"])}
+        expect(all(c["must_have"] in last[c["name"]] for c in json.loads(EVALS["evals/cases.json"])), "a reply on file does not pass its check")
+        expect("ASSISTANT_KEY" in w.run_py("evals/run.py") and not git(w.code, "status", "--short"), "the evals run without a key")
     finally:
         remove(top)
     print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
