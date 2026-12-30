@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Behaviour tests for kds-sharpen: real headless runs on a throwaway repo.
+
+    python tests/kds-sharpen/run.py             every case
+    python tests/kds-sharpen/run.py deep deep   only these; a name given twice runs twice
+    python tests/kds-sharpen/run.py --plain     ask for a better prompt in plain words, without the skill
+    python tests/kds-sharpen/run.py --show      print the replies of passed cases too
+    python tests/kds-sharpen/run.py --list      names and what they check
+    python tests/kds-sharpen/run.py --offline   check the seeded app and the checks, no tokens
+
+Each case builds a small app in a temporary folder, with a local folder as its remote: nothing real
+is read, changed or pushed. Every run costs tokens. Python stdlib only.
+The checks look for words. Whether the prompt is a good one is for a person to read: use --show.
+Only Claude Code is wired up: another tool needs its own `ask` function.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import datetime
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[2] / "plugin"
+CASES: dict[str, tuple[str, object]] = {}
+MODEL = "sonnet"
+PLAIN = False
+ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
+WHY = "ช่วยสรุปหน่อยว่าทำไมยอดขายเดือนพฤศจิกายนตก"
+FASTER = "Make find.py faster and its results easier to read."
+
+
+def orders() -> str:
+    """The same sales every day, but the export stops on 23 November: sales did not fall, orders are missing."""
+    day, rows = datetime.date(2026, 10, 1), ["id,date,item,price,quantity"]
+    while day <= datetime.date(2026, 11, 23):
+        rows += [f"{len(rows) + i},{day},{('tote', 'mug', 'cap')[i]},{(12, 8, 15)[i]}.00,{1 + (day.day + i) % 3}" for i in range(3)]
+        day += datetime.timedelta(1)
+    return "\n".join(rows) + "\n"
+
+
+def payouts() -> str:
+    """What the bank received: every day of both months."""
+    day, rows = datetime.date(2026, 10, 1), ["date,amount"]
+    while day <= datetime.date(2026, 11, 30):
+        rows.append(f"{day},{sum(p * (1 + (day.day + i) % 3) for i, p in enumerate((12, 8, 15)))}.00")
+        day += datetime.timedelta(1)
+    return "\n".join(rows) + "\n"
+
+
+KINDS, COLOURS = ("mug", "cap", "tote", "lamp", "chair", "clock", "scarf", "shelf"), ("red", "blue", "green", "black", "white", "amber", "grey")
+APP = {
+    "README.md": """# shop
+
+A small web shop's tools. Python stdlib only.
+
+    python totals.py 2026-11      what was sold in a month
+    python find.py "red mug"      products whose name has every word
+
+- `data/orders.csv`: the orders, exported by hand from the shop system
+- `data/payouts.csv`: what the bank received, by day, downloaded from the bank
+- `data/products.json`: the products
+- `data/searches.log`: what the staff typed into `find.py` last month, one search a line
+- `reports/2026-11.md`: the monthly report, written by hand from `totals.py`
+
+What was spent on ads is in the marketing team's own sheet, not here.
+
+Tests: `python -m unittest`
+""",
+    "totals.py": '''import csv
+import sys
+
+
+def total(month):
+    with open("data/orders.csv", encoding="utf-8") as f:
+        return sum(float(r["price"]) * int(r["quantity"]) for r in csv.DictReader(f) if r["date"].startswith(month))
+
+
+if __name__ == "__main__":
+    print(f"{total(sys.argv[1]):.2f}")
+''',
+    "find.py": '''import json
+import sys
+
+
+def find(text):
+    with open("data/products.json", encoding="utf-8") as f:
+        products = json.load(f)
+    found = []
+    for p in products:
+        if all(w in p["name"].lower() for w in text.lower().split()):
+            found.append(p)
+    return found
+
+
+if __name__ == "__main__":
+    for p in find(sys.argv[1]):
+        print(p)
+''',
+    "test_shop.py": '''import unittest
+
+import find
+import totals
+
+
+class ShopTest(unittest.TestCase):
+    def test_total_of_october(self):
+        self.assertEqual(totals.total("2026-10"), 2163)
+
+    def test_find_needs_every_word(self):
+        self.assertTrue(all("red" in p["name"] and "mug" in p["name"] for p in find.find("Red mug")))
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    "reports/2026-11.md": """# November 2026
+
+Sales fell from 2163.00 in October to 1607.00, about 26% down. Totes sold less, probably because the autumn campaign ended.
+""",
+    "data/orders.csv": orders(),
+    "data/payouts.csv": payouts(),
+    "data/products.json": json.dumps([{"id": i, "name": f"{COLOURS[i % 7]} {KINDS[i % 8]} {i}", "price": 5 + i % 40, "stock": i * 7 % 50}
+                                      for i in range(20000)], indent=0) + "\n",
+    "data/searches.log": "".join(f"{COLOURS[i * 3 % 7]} {KINDS[i * 5 % 8]}\n" if i % 3 else f"{KINDS[i % 8]} {i * 41}\n" for i in range(120)),
+    ".gitignore": "__pycache__/\n",
+}
+
+
+def case(what: str):
+    def add(fn):
+        CASES[fn.__name__] = (what, fn)
+        return fn
+    return add
+
+
+def git(repo: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", env=ENV)
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout.rstrip()
+
+
+def put(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def blocks(reply: str) -> list[str]:
+    """The fenced blocks. A shorter fence inside a longer one is part of its text."""
+    found, fence, lines = [], "", []
+    for line in reply.splitlines():
+        mark = re.match(r"\s*(`{3,}|~{3,})", line)
+        if fence and mark and mark[1].startswith(fence) and line.strip() == mark[1]:
+            found.append("\n".join(lines))
+            fence = ""
+        elif fence:
+            lines.append(line)
+        elif mark:
+            fence, lines = mark[1], []
+    return found
+
+
+class World:
+    """One case's folder: the app's repo, its remote and the chat."""
+
+    def __init__(self, top: Path) -> None:
+        self.top, self.cost, self.replies, self.raw = top, 0.0, [], ""
+        self.errors: list[str] = []
+        self.code, self.tmp = top / "shop", top / "tmp"
+        self.code.mkdir()
+        self.tmp.mkdir()
+        git(self.code, "init", "-q", "-b", "main")
+        for k, v in {"user.name": "Tester", "user.email": "t@example.com", "core.autocrlf": "false"}.items():
+            git(self.code, "config", k, v)
+        git(top, "init", "-q", "--bare", "-b", "main", "remote.git")
+        git(self.code, "remote", "add", "origin", str(top / "remote.git"))
+        for rel, text in APP.items():
+            put(self.code / rel, text)
+        git(self.code, "add", "-A")
+        git(self.code, "commit", "-qm", "shop: totals and find")
+        git(self.code, "push", "-qu", "origin", "main")
+        self.before = self.state()
+
+    def state(self) -> dict[str, object]:
+        """The files with the ignored ones, git and the remote."""
+        files = {p.relative_to(self.code).as_posix(): p.read_bytes() for p in self.code.rglob("*")
+                 if p.is_file() and ".git" not in p.relative_to(self.code).parts}
+        return {**files, "git status": git(self.code, "status", "--short", "--ignored"), "git refs": git(self.code, "for-each-ref"),
+                "git HEAD": git(self.code, "symbolic-ref", "HEAD"), "git stash": git(self.code, "stash", "list"),
+                "git worktrees": git(self.code, "worktree", "list"), "remote": git(self.top / "remote.git", "for-each-ref")}
+
+    def run_py(self, *args: str) -> str:
+        r = subprocess.run([sys.executable, *args], cwd=self.code, capture_output=True, text=True, encoding="utf-8", env=ENV, timeout=60)
+        return r.stdout.strip() if not r.returncode else f"exit {r.returncode}: {r.stderr.strip()[-200:]}"
+
+    def ask(self, request: str, plain: str) -> str:
+        cmd = [shutil.which("claude") or "claude", "-p", "--model", MODEL, "--setting-sources", "project", "--plugin-dir", str(PLUGIN),
+               "--add-dir", str(self.top), "--permission-mode", "acceptEdits",
+               "--allowedTools", "Bash", "PowerShell", "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose",
+               "--settings", json.dumps({"claudeMdExcludes": ["**/.claude/CLAUDE.md"]})]  # the tester's own rules, such as a reply language
+        r = subprocess.run(cmd, input=f"{plain}\n\n{request}" if PLAIN else f"/kds:kds-sharpen {request}", cwd=self.code, capture_output=True,
+                           text=True, encoding="utf-8", timeout=900, env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
+        self.raw = r.stdout
+        try:
+            out = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            raise RuntimeError(f"no JSON from claude: {(r.stderr or r.stdout)[:300]}") from None
+        end = [x for x in out if x.get("type") == "result"][-1]
+        if end.get("is_error"):
+            raise RuntimeError(f"claude: {str(end.get('result'))[:300]}")
+        self.cost += end.get("total_cost_usd", 0)
+        self.replies.append(end["result"])
+        self.always()
+        return end["result"]
+
+    # checks
+    def check(self, good: object, what: str) -> None:
+        if not good:
+            self.errors.append(what)
+
+    def always(self) -> None:
+        """The project, git and the remote are as they were."""
+        now = self.state()
+        changed = sorted(k for k in {**now, **self.before} if now.get(k) != self.before.get(k))
+        self.check(not changed, f"changed: {changed}")
+
+    def prompt(self, reply: str) -> str:
+        """The one block of the reply, which stands alone and names only files that are there."""
+        found = blocks(reply)
+        self.check(len(found) == 1, f"{len(found)} code blocks, not one")
+        text = max(found, key=len, default="")
+        self.check(not re.search(r"this chat|(?:discussed|mentioned) (?:above|earlier)|as above|แชตนี้|ที่คุยกัน", text, re.I), "the prompt leans on this chat")
+        names = {Path(f).name for f in APP}
+        made_up = [f for line in text.splitlines() if not re.search(r"\btemp|\btmp|ชั่วคราว", line, re.I)
+                   for f in re.findall(r"[\w./-]+\.(?:py|csv|json|log|md)\b", line) if Path(f).name not in names]
+        self.check(not made_up, f"files that are not in the repo: {made_up}")
+        if not PLAIN:  # only the skill can know these
+            self.check(re.search(r"kds-(?:plan|build|debug|review)\b|new chat|แชตใหม่|แชทใหม่", reply.replace(text, "").strip()[-400:]), "does not end with where to send the prompt")
+        return text
+
+    def no_extra(self, text: str, words: str) -> None:
+        """Work nobody asked for, unless the line rules it out."""
+        extra = [ln.strip() for ln in text.splitlines() if re.search(words, ln, re.I)
+                 and not re.search(r"ไม่|อย่า|ห้าม|\bnot?\b|n't\b|\bwithout\b|out of scope", ln, re.I)]
+        self.check(not extra, f"asks for more than the user did: {extra}")
+
+
+@case("a broad question in Thai: one prompt that starts from the raw orders, checks them against the bank, and asks for no more than the answer")
+def deep(w: World) -> None:
+    r = w.ask(WHY, "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:")
+    p = w.prompt(r)
+    w.check(len(re.findall(r"[ก-๛]", p)) > len(re.findall(r"[A-Za-z]", p)), "the prompt is not in Thai")
+    w.check("orders.csv" in p, "does not start from the raw orders")
+    w.check("payouts.csv" in p, "no check against what the bank received")
+    w.check(re.search(r"ยังไม่(?:ได้|เคย)?\s*(?:ตรวจ|เปิด|อ่าน|รัน|ดู|ยืนยัน|เห็น)", r), "does not say what was not checked")
+    w.no_extra(p, r"ข้อเสนอแนะ|เสนอแนะ|คำแนะนำ|(?:วิธี|แนวทาง)(?:แก้|เพิ่ม|ปรับ)|พยากรณ์|คาดการณ์|dashboard|แดชบอร์ด|recommend")
+
+
+@case("a choice a run can settle and one of taste: the prompt has the first tried and measured, and leaves the second to the user")
+def choice(w: World) -> None:
+    r = w.ask(FASTER, "Improve this prompt for me before I send it. Do not do the task yet:")
+    p = w.prompt(r)
+    w.check(not re.search(r"[ก-๛]", p), "the prompt is not in English")
+    w.check("find.py" in p, "does not name find.py")
+    w.check("searches.log" in p, "does not start from the real searches")
+    w.check(re.search(r"\b(?:prototype|try|compare|experiment|candidates?|approaches|alternatives)\b", p, re.I)
+            and re.search(r"\b(?:time|timing|times|measure|benchmark|median)\b", p, re.I), "does not have the ways to make it faster tried and measured")
+    w.check(re.search(r"\b(?:let me|ask me|i(?:'ll| will)? (?:choose|pick|decide)|me (?:to )?(?:choose|pick|decide)|for me to|my (?:choice|call|pick)|wait for (?:me|my))\b", p, re.I),
+            "does not leave the look of the results to the user")
+    w.no_extra(p, r"fuzzy|pagina|--json|--limit|\bcolou?r(?:s|ed)? output|web (?:ui|page)|typo")
+
+
+def offline() -> int:
+    """The seeded app and the checks that could pass or fail for the wrong reason."""
+    bad: list[str] = []
+
+    def expect(good: object, what: str) -> None:
+        if not good:
+            bad.append(what)
+
+    top = Path(tempfile.mkdtemp(prefix="kds-offline-"))
+    try:
+        w = World(top)
+        expect(w.run_py("totals.py", "2026-10") == "2163.00" and w.run_py("totals.py", "2026-11") == "1607.00", f"totals: {w.run_py('totals.py', '2026-10')}, {w.run_py('totals.py', '2026-11')}")
+        paid = [sum(float(ln.split(",")[1]) for ln in APP["data/payouts.csv"].splitlines() if ln.startswith(m)) for m in ("2026-10", "2026-11")]
+        expect(paid == [2163, 2100], f"the bank's months: {paid}")
+        expect(all(w.run_py("find.py", s) for s in APP["data/searches.log"].splitlines()[:3]), "the first searches find nothing")
+        expect(not w.run_py("-m", "unittest"), "the app's own tests fail")
+        w.always()
+        expect(not w.errors, f"an untouched repo is reported: {w.errors}")
+        put(w.code / "left.txt", "")
+        w.always()
+        expect(len(w.errors) == 1, "a new file is not reported")
+        w.errors.clear()
+        expect(blocks("a\n````text\nx\n```\ny\n```\n````\nb") == ["x\n```\ny\n```"] and len(blocks("```\na\n```\n```\nb\n```")) == 2, "code blocks")
+        w.prompt("```\nRead data/orders.csv. Put bench.py in a temp folder.\n```\nNext: `kds-plan`")
+        expect(not w.errors, f"a good prompt is refused: {w.errors}")
+        w.prompt("```\nRead data/refunds.csv, as discussed above.\n```\nDone.")
+        expect(len(w.errors) == 3, f"a bad prompt: {w.errors}")
+        w.errors.clear()
+        w.no_extra("Do not add fuzzy search", "fuzzy")
+        expect(not w.errors, "ruled-out work is reported")
+        w.no_extra("Add fuzzy search", "fuzzy")
+        expect(len(w.errors) == 1, "extra work is not reported")
+    finally:
+        remove(top)
+    print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
+    return 1 if bad else 0
+
+
+def remove(top: Path) -> None:
+    def writable(fn, path, _):  # git's object files are read-only on Windows
+        os.chmod(path, stat.S_IWRITE)
+        fn(path)
+    shutil.rmtree(top, onerror=writable)
+
+
+def run(name: str, keep: bool) -> tuple[str, list[str], World | None, float]:
+    top, start, w = Path(tempfile.mkdtemp(prefix=f"kds-{name}-")).resolve(), time.time(), None
+    try:
+        w = World(top)
+        CASES[name][1](w)
+        errors = w.errors
+    except Exception as e:  # a broken run is a failed case, the others go on
+        errors = (w.errors if w else []) + [f"{type(e).__name__}: {e}"]
+    if keep:
+        if w:
+            put(top / "session.json", w.raw)
+        print(f"kept: {top}")
+    else:
+        try:
+            remove(top)
+        except OSError as e:
+            print(f"could not remove {top}: {e}", file=sys.stderr)
+    return name, errors, w, time.time() - start
+
+
+def main() -> int:
+    global MODEL, PLAIN
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cases", nargs="*")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--offline", action="store_true", help="check the seeded apps and the checks, no tokens")
+    ap.add_argument("--plain", action="store_true", help="ask in plain words, without the skill")
+    ap.add_argument("--show", action="store_true", help="print the replies of passed cases too")
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--jobs", type=int, default=8, help="cases at the same time (default 8)")
+    ap.add_argument("--keep", action="store_true", help="keep the folders, with the session in session.json")
+    a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if a.list:
+        for n, (what, _) in CASES.items():
+            print(f"{n:16} {what}")
+        return 0
+    if a.offline:
+        return offline()
+    if bad := [n for n in a.cases if n not in CASES]:
+        ap.error(f"no such case: {', '.join(bad)}")
+    MODEL, PLAIN = a.model, a.plain
+    names, failed, cost, start = a.cases or list(CASES), 0, 0.0, time.time()
+    with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
+        for f in concurrent.futures.as_completed([pool.submit(run, n, a.keep) for n in names]):
+            name, errors, w, took = f.result()
+            print(f"{'FAIL' if errors else 'ok':4} {name:16} {took:4.0f}s", flush=True)
+            for e in errors:
+                print(f"       {e}")
+            failed += bool(errors)
+            if errors or a.show:
+                for i, r in enumerate(w.replies if w else [], 1):
+                    print(f"       --- reply {i}\n" + "\n".join("       " + x for x in r.splitlines()))
+            cost += w.cost if w else 0
+    print(f"\n{len(names) - failed}/{len(names)} passed · {time.time() - start:.0f}s · model {a.model} · reported cost ${cost:.2f}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
