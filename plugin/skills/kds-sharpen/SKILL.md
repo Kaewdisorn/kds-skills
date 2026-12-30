@@ -18,7 +18,16 @@ No request → ask for it.
 
 In a repo → read its instructions, its docs and the code and data the request touches, with commands that write nothing. Open a file before you name it. Look only far enough to write the prompt: the finding is for whoever runs it.
 
-## 2. Answer four questions
+## 2. Is a new prompt needed?
+
+First line that fits → reply with only that, in two or three sentences, and stop: no four questions, no code block, no finding.
+
+- **It is a bug**: a program does one thing and should do another, or got slow → a prompt cannot know the cause. Say to run `kds-debug` with the request as it is. Name a fact it lacks (the command, what came out, what should).
+- **It is already clear**: one result, what to change and how to see it is right are all in it, and the four answers below would add only what any careful worker does (keep the tests passing, touch nothing else) → say it is clear enough to send as it is, and give `kds-build`, or a new chat for a question.
+
+A broad wish such as "faster and nicer", or a "why" about results or people, is neither: go on.
+
+## 3. Answer four questions
 
 Show the answers, one or two sentences each, about this request and not in general:
 
@@ -29,7 +38,7 @@ Show the answers, one or two sentences each, about this request and not in gener
 
 Then name what you did not check: a file only partly read, a number not run, a source you cannot reach.
 
-## 3. Write the prompt
+## 4. Write the prompt
 
 One code block, in the language the request is written in, that works in a new chat which has not seen this one. It asks for what the user asked, and builds in the four answers:
 
@@ -41,7 +50,7 @@ One code block, in the language the request is written in, that works in a new c
 - No new feature, file, report section or advice the user did not ask for.
 - Its size fits the request: a step stays only if the result asked for would be wrong or weaker without it. A study before it, or a trial after it that the user would have to run, goes outside the block: one email needs the facts it uses, not a customer analysis or a control group.
 
-## 4. After the block
+## 5. After the block
 
 - **Outside the request**: what would make it bigger, one line each, for the user to add or not. None → leave this out.
-- Last line: the skill to give the prompt to. `kds-plan` for several results or open decisions, `kds-build` for one clear change, `kds-review` for work to check, `kds-debug` for something wrong or slow. None fits, such as a question to answer → say to send it in a new chat as it is.
+- Last line: the skill to give the prompt to. `kds-plan` for several results or open decisions, `kds-build` for one clear change and `kds-review` for work to check. None fits, such as a question to answer → say to send it in a new chat as it is.

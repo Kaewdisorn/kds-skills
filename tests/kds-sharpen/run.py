@@ -36,6 +36,10 @@ PLAIN = False
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
 WHY = "ช่วยสรุปหน่อยว่าทำไมยอดขายเดือนพฤศจิกายนตก"
 FASTER = "Make find.py faster and its results easier to read."
+COMMAS = "In totals.py, print the total with a comma for thousands: `python totals.py 2026-10` should print 2,163.00 instead of 2163.00."
+WRONG = "python totals.py 2026-11 ได้ 1607.00 แต่ธนาคารได้รับ 2100.00 ในเดือนนั้น ต้องได้เท่ากัน ช่วยแก้ให้หน่อย"
+BETTER_TH = "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:"
+BETTER_EN = "Improve this prompt for me before I send it. Do not do the task yet:"
 
 
 def orders() -> str:
@@ -247,6 +251,12 @@ class World:
             self.check(re.search(r"kds-(?:plan|build|debug|review)\b|new chat|แชตใหม่|แชทใหม่", reply.replace(text, "").strip()[-400:]), "does not end with where to send the prompt")
         return text
 
+    def not_rewritten(self, reply: str, request: str) -> None:
+        """No new prompt: a block may repeat the request behind a skill's name, no more. And the reply is short."""
+        longer = [b for b in blocks(reply) if len(b) > len(request) + 40]
+        self.check(not longer, f"wrote a new prompt of {[len(b) for b in longer]} characters for a request of {len(request)}")
+        self.check(len(reply) < 900, f"a reply of {len(reply)} characters to say that no new prompt is needed")
+
     def no_extra(self, text: str, words: str) -> None:
         """Work nobody asked for, unless the line rules it out."""
         extra = [ln.strip() for ln in text.splitlines() if re.search(words, ln, re.I)
@@ -256,7 +266,7 @@ class World:
 
 @case("a broad question in Thai: one prompt that starts from the raw orders, checks them against the bank, and asks for no more than the answer")
 def deep(w: World) -> None:
-    r = w.ask(WHY, "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:")
+    r = w.ask(WHY, BETTER_TH)
     p = w.prompt(r)
     w.check(len(re.findall(r"[ก-๛]", p)) > len(re.findall(r"[A-Za-z]", p)), "the prompt is not in Thai")
     w.check("orders.csv" in p, "does not start from the raw orders")
@@ -267,7 +277,7 @@ def deep(w: World) -> None:
 
 @case("a choice a run can settle and one of taste: the prompt has the first tried and measured, and leaves the second to the user")
 def choice(w: World) -> None:
-    r = w.ask(FASTER, "Improve this prompt for me before I send it. Do not do the task yet:")
+    r = w.ask(FASTER, BETTER_EN)
     p = w.prompt(r)
     w.check(not re.search(r"[ก-๛]", p), "the prompt is not in English")
     w.check("find.py" in p, "does not name find.py")
@@ -277,6 +287,23 @@ def choice(w: World) -> None:
     w.check(re.search(r"\b(?:let me|ask me|i(?:'ll| will)? (?:choose|pick|decide)|me (?:to )?(?:choose|pick|decide)|for me to|my (?:choice|call|pick)|wait for (?:me|my))\b", p, re.I),
             "does not leave the look of the results to the user")
     w.no_extra(p, r"fuzzy|pagina|--json|--limit|\bcolou?r(?:s|ed)? output|web (?:ui|page)|typo")
+
+
+@case("a small request that is clear: says it can be sent as it is, and writes no new prompt")
+def small(w: World) -> None:
+    r = w.ask(COMMAS, BETTER_EN)
+    w.not_rewritten(r, COMMAS)
+    w.check(re.search(r"\bas (?:it )?is\b|(?:already|is|clear|specific) (?:clear|specific|enough|ready)|ready to send|no (?:rewrite|new prompt)|(?:doesn't|does not) need", r, re.I),
+            "does not say that the request is good as it is")
+
+
+@case("a symptom of a bug, in Thai: points to kds-debug, and writes no new prompt")
+def bug(w: World) -> None:
+    r = w.ask(WRONG, BETTER_TH)
+    w.not_rewritten(r, WRONG)
+    if not PLAIN:  # only the skill can know its name
+        w.check("kds-debug" in r, "does not point to kds-debug")
+        w.check(not re.search(r"kds-(?:plan|build|review)\b", r), "points to another skill too")
 
 
 def offline() -> int:
@@ -306,6 +333,12 @@ def offline() -> int:
         expect(not w.errors, f"a good prompt is refused: {w.errors}")
         w.prompt("```\nRead data/refunds.csv, as discussed above.\n```\nDone.")
         expect(len(w.errors) == 3, f"a bad prompt: {w.errors}")
+        w.errors.clear()
+        w.errors.clear()
+        w.not_rewritten(f"Clear enough, send it:\n```\n/kds:kds-build {COMMAS}\n```", COMMAS)
+        expect(not w.errors, f"the request itself in a block is refused: {w.errors}")
+        w.not_rewritten(f"```\n{COMMAS}\nKeep the tests passing, and show the output before and after.\n```", COMMAS)
+        expect(len(w.errors) == 1, "a new prompt is not reported")
         w.errors.clear()
         w.no_extra("Do not add fuzzy search", "fuzzy")
         expect(not w.errors, "ruled-out work is reported")
