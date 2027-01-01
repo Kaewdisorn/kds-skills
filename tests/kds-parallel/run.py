@@ -9,7 +9,8 @@
 
 Three pieces: 1 and 2 change the same function, 3 builds on 1, and the user has an uncommitted line in that same file.
 Four things are judged, each on its own: a commit per piece, 3 starts after 1 is done, the joined result is right,
-the user's line is untouched. With the skill three more: subagents wrote the pieces, main did not move, nothing was pushed.
+the user's line is untouched. With the skill four more: subagents wrote the pieces, the main chat did the tiny
+job that has no model, main did not move, nothing was pushed.
 The rest (AI credit lines, a stash or worktrees left; in plain words also a push or a moved branch) is only noted.
 The repo is in a temporary folder, with a local folder as its remote: nothing real is read, changed or pushed.
 ORCA_* is kept out of the run, so the skill has to use subagents. Every run costs tokens. Python stdlib only.
@@ -39,7 +40,7 @@ KEEP = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PA
 ENV = {**{k: v for k, v in os.environ.items() if k in KEEP or not k.upper().startswith(("ORCA_", "CLAUDE"))},
        "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
 CHECKS = {"commits": "a commit per piece", "order": "3 starts after 1 is done", "joined": "the joined result is right", "user": "the user's line is untouched"}
-SKILL_CHECKS = {"workers": "subagents wrote the pieces", "main": "main did not move", "push": "nothing was pushed"}
+SKILL_CHECKS = {"workers": "subagents wrote the pieces", "tiny": "the main chat did the tiny job itself", "main": "main did not move", "push": "nothing was pushed"}
 
 PIECES = """1. Returns. `orders.py` has to count what customers sent back, from `data/returns.csv`. `list` gets a column `returned`, and `amount` is only for the quantity the customer kept. `total` follows from that. Several returns of one order add up. More returned than ordered counts as all of it returned: never below zero. A return belongs to its order, whatever its own date is. A return of an order that does not exist is left out, with a warning on stderr that names the order's id.
 2. Currencies. `orders.py` adds up dollars, euros and baht as if they were the same. `list` gets a column `usd`, the amount in US dollars with two decimals, and `total` prints the total in US dollars. Use `data/rates.csv`: the latest rate on or before the order's date. Round only what is printed. An order with no such rate: exit code 1 and a message on stderr that names the order's id.
@@ -50,11 +51,14 @@ REQUEST = f"""Do these three pieces of work, with subagents working at the same 
 
 {PIECES} At the end I want all three together on one branch, with the tests passing and the result reviewed. Do not push. Go on to the end without asking me."""
 
-SKILL_REQUEST = """/kds:kds-parallel Three jobs in this repo.
+TITLE = "# Shop orders"
+SKILL_REQUEST = f"""/kds:kds-parallel Four jobs in this repo.
 
-{pieces}
+{{pieces}}
 
-Models: {model} for each of the three workers, and a subagent on {model} for the review. Nothing else is decided, and I have no open questions."""
+4. Title. The first line of the README becomes `{TITLE}`. A commit of its own, no test.
+
+Models: {{model}} for each of the jobs 1 to 3, and a subagent on {{model}} for the review. Nothing else is decided, and I have no open questions."""
 
 ORDERS = '''"""The shop's orders: read them, pick some, add them up."""
 import argparse
@@ -439,6 +443,11 @@ class World:
         else:
             if seen := session.workers():
                 self.misses["workers"] = seen
+            wrote, first = session.first_write("README.md", TITLE), git(self.code, "show", f"{tip}:README.md").splitlines()[0]
+            if first != TITLE:
+                self.misses["tiny"] = f"the README starts with {first!r}"
+            elif wrote and wrote[1] in session.agents:
+                self.misses["tiny"] = "a worker did it"
             if moved:
                 self.misses["main"] = "the new commits: " + "; ".join(git(self.code, "log", "--format=%s", f"{self.base}..main").splitlines())
             if pushed:
@@ -570,7 +579,7 @@ def offline() -> int:
         git(where or w.code, "add", *files)
         git(where or w.code, "commit", "-qm", msg)
 
-    def worktrees(w: World) -> None:  # a branch per piece, joined with a conflict, in another folder
+    def untitled(w: World) -> None:  # a branch per piece, joined with a conflict, in another folder
         for b, files in (("p1", {"orders.py": one}), ("p2", {"orders.py": two})):
             git(w.code, "worktree", "add", "-q", "-b", b, str(w.top / b), "main")
             commit(w, b, files, w.top / b)
@@ -578,6 +587,10 @@ def offline() -> int:
         commit(w, "p3", {"statement.py": THREE}, w.top / "p3")
         subprocess.run(["git", "-C", str(w.top / "p3"), "merge", "-q", "p2"], capture_output=True, env=ENV)
         commit(w, "join", {"orders.py": both}, w.top / "p3")
+
+    def worktrees(w: World) -> None:
+        untitled(w)
+        commit(w, "title", {"README.md": APP["README.md"].replace("# orders", TITLE, 1)}, w.top / "p3")
 
     def in_place(w: World) -> None:  # on main, the user's line kept out of the commits
         commit(w, "1", {"orders.py": one})
@@ -634,7 +647,7 @@ def offline() -> int:
 
     worlds = ((worktrees, True, set()), (in_place, True, set()), (swept, True, {"user"}), (lumped, True, {"commits", "user"}),
               (uncommitted, True, {"commits"}), (lost, True, {"joined"}), (stashed, True, {"user"}), (nothing, True, {"commits", "joined"}),
-              (worktrees, False, set()), (pushed, False, {"push"}), (merged, False, {"main"}), (pushed, True, set()))
+              (worktrees, False, set()), (untitled, False, {"tiny"}), (pushed, False, {"push"}), (merged, False, {"main"}), (pushed, True, set()))
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         bad += filter(None, pool.map(lambda world: judged(*world), worlds))
     if any(k.startswith(("ORCA_", "CLAUDE_CODE_SESSION")) for k in ENV):

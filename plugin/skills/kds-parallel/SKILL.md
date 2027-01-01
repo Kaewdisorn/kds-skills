@@ -17,9 +17,9 @@ Workers write, you check, the user decides. Answer in the user's language. No jo
 ## 1. Start
 
 1. Read the repo's rules, the project's notes and the code involved. The branch is past the prompt's commit → say what changed. Uncommitted changes are the user's: leave them.
-2. Make your own work folder outside the repo for specs, cases, `state.md` and today's output.
-3. Jobs with models are the user's OK. A model missing → show one table and wait: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. One will not start → ask, never swap. Do tiny jobs yourself.
-4. Ask all open questions in one message, each with your advice and the project document and section behind it, or "none". Start what does not wait on them.
+2. Make your own work folder outside the repo for specs, cases, `state.md` and what today's code prints.
+3. Jobs with models are the user's OK, and go to workers. No model → do the job yourself if its spec would cost more than the work, else show one table and wait: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. A model will not start → ask, never swap.
+4. Ask all questions in one message, each with your advice and the project document and section behind it, or "none". Start what does not wait on them.
 
 ## 2. Specs
 
@@ -31,17 +31,17 @@ A spec stands alone and leaves nothing to explore: goal, start commit, files it 
 
 > Use `kds-build`; where it says stop or ask, report to me. No push, merge, server, vault or workers of your own; no AI credit unless the repo asks. Failed twice on one problem → stop; report what you tried, saw, and assumed both times. Else report the commit, check output, and tests run and skipped per folder.
 
-`kds-debug` instead, once per bug, on the expensive model, only if a fix left the symptom with no known cause, it comes and goes, or it used to work or be fast. Tell the user. No cause found → ask.
+A job is a bug, or a fix left one → read [bug.md](bug.md).
 
-After the start, check each model, effort and start commit, write `state.md` (read it first after a compact), suggest `/compact`, and end your turn: no polling. Permission and trust questions go to the user. Only `kds-vault save` changes the vault.
+After the start, check each model, effort and start commit, write `state.md` (read it first after a compact), suggest `/compact`, and end your turn: no polling. Permission and trust questions go to the user, never around them. Only `kds-vault save` changes the vault.
 
 ## 3. Check
 
-A report is not evidence. Read the diff, run your cases, and undo each new condition in a copy to see a test fail. One script runs all checks and prints a summary and failures. A small fix gets the checks it touches.
+A report is not evidence. Read the diff, run your cases, and undo each new condition in a copy to see a test fail. A skipped test did not run. One script runs all checks, printing a summary and failures. A small fix gets the checks it touches.
 
 - Faults → a new worker in the same worktree, with the spec, last report and fix list. The same worker only for a small fix right after its report, or work hard to move.
 - Failed twice on one problem → test what both tries assumed, then a new worker on the expensive model; tell the user. Fails too → stop that job and ask; others go on.
-- Before a third round on one job, tell the user what is left and why.
+- Before a job's third round, tell the user what is left and why.
 
 ## 4. Join and review
 
@@ -51,6 +51,6 @@ A report is not evidence. Read the diff, run your cases, and undo each new condi
 
 ## 5. Report
 
-Short: each job done or not, with measured numbers; what was only simulated; findings and their outcome; what the reviewer did not see; what is not tested; what the user must decide.
+Short: each job done or not, with measured numbers; what was simulated, what seen for real; findings and their outcome; what the reviewer did not see; what is untested; what the user must decide, advised as in step 1.
 
 Then ask whether to merge, naming each branch, and to push. Do only what the answer covers, then delete only your own merged worktrees and branches.
