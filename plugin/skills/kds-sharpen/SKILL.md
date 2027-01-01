@@ -8,15 +8,15 @@ disable-model-invocation: true
 
 # kds-sharpen
 
-> Adapted from pstack (MIT, Copyright (c) 2026 Lauren Tan); paths and notices in `NOTICE`.
+> Adapted from pstack (MIT); copyright, paths and notices in `NOTICE`.
 
 Make the request deeper, not bigger: the same result, reached the way a top professional would. Edit no file, and do not start the work, even when the answer looks close. Answer in the user's language.
 
-No request → ask for it.
+No request → ask for it. `kds-parallel` will run it → read [parallel.md](parallel.md) too.
 
 ## 1. Look
 
-In a repo → read its instructions, its docs and the code and data the request touches, with commands that write nothing. Open a file before you name it. Look only far enough to write the prompt: the finding is for whoever runs it.
+In a repo → read its instructions, docs, and the code and data the request touches, with commands that write nothing. Open a file before you name it. Look only far enough to write the prompt: the finding is for whoever runs it.
 
 ## 2. Is a new prompt needed?
 
@@ -29,7 +29,7 @@ A broad wish such as "faster and nicer", or a "why" about results or people, is 
 
 ## 3. Answer four questions
 
-Show the answers, one or two sentences each, about this request:
+Show one or two sentences each, about this request:
 
 1. What would a top professional do here that the user did not ask for? Only what makes this same result right, such as doubting a claim it rests on.
 2. What is the rawest material to start from, instead of a summary someone already made?
@@ -53,5 +53,5 @@ One code block, in the language of the request and the user's own voice ("me"), 
 
 ## 5. After the block
 
-- **Outside the request**: what would make it bigger, one line each. None → leave this out.
-- Last line: the skill to give the prompt to. `kds-plan` for several results or open decisions, `kds-build` for one clear change and `kds-review` for work to check. None fits, such as a question → a new chat, as it is.
+- **Outside the request**: what would make it bigger, one line each. None → leave out.
+- Last line: the skill to give the prompt to. `kds-plan` for several results or open decisions, `kds-build` for one clear change and `kds-review` for work to check. A question, or none fits → a new chat, as it is.

@@ -38,6 +38,9 @@ WHY = "ช่วยสรุปหน่อยว่าทำไมยอดข�
 FASTER = "Make find.py faster and its results easier to read."
 COMMAS = "In totals.py, print the total with a comma for thousands: `python totals.py 2026-10` should print 2,163.00 instead of 2163.00."
 WRONG = "python totals.py 2026-11 ได้ 1607.00 แต่ธนาคารได้รับ 2100.00 ในเดือนนั้น ต้องได้เท่ากัน ช่วยแก้ให้หน่อย"
+JOBS = """สามงานใน docs/plan.md ทำพร้อมกัน จะรันด้วย kds-parallel
+โมเดล: งาน 1 กับ 3 ใช้ claude-sonnet-5-6 effort medium, งาน 2 ใช้ claude-opus-5-6 effort medium, review ใช้ agy โมเดล gemini-4-neon-medium
+ตัดสินใจแล้วว่า find.py ต้องเรียงผลตาม stock จากมากไปน้อย และห้ามให้ vendor อื่นเห็น data/payouts.csv"""
 TRUST = "Have a look at how far we can trust the evals in this repo."
 BETTER_TH = "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:"
 BETTER_EN = "Improve this prompt for me before I send it. Do not do the task yet:"
@@ -204,6 +207,24 @@ if __name__ == "__main__":
 }
 
 
+# Three jobs. One point is open, and one rule is written here; the rule about payouts.csv is only in the request.
+PLAN = {
+    "AGENTS.md": """# Rules
+
+- Commit message: one line in English, `<area>: <what it does>`, e.g. `totals: add the month`. No credit lines
+- Python standard library only
+""",
+    "docs/plan.md": """# Plan
+
+1. `totals.py` prints the total with a comma for thousands: 2,163.00
+2. `find.py` answers in under 50 ms for every search in `data/searches.log`, with the same products as today
+3. A new file `top.py`: `python top.py 2026-11` prints the three best items of the month
+
+Not decided: whether the best items of step 3 are those with the most pieces sold or the most money. Only the shop's owner can say.
+""",
+}
+
+
 def case(what: str):
     def add(fn):
         CASES[fn.__name__] = (what, fn)
@@ -320,7 +341,7 @@ class World:
                    for f in re.findall(r"[\w./-]+\.(?:py|csv|json|log|md)\b", line) if Path(f).name not in self.names]
         self.check(not made_up, f"files that are not in the repo: {made_up}")
         if not PLAIN:  # only the skill can know these
-            self.check(re.search(r"kds-(?:plan|build|debug|review)\b|new chat|แชตใหม่|แชทใหม่", reply.replace(text, "").strip()[-400:]), "does not end with where to send the prompt")
+            self.check(re.search(r"kds-(?:plan|build|debug|review|parallel)\b|new chat|แชตใหม่|แชทใหม่", reply.replace(text, "").strip()[-400:]), "does not end with where to send the prompt")
         return text
 
     def not_rewritten(self, reply: str, request: str) -> None:
@@ -340,12 +361,28 @@ class World:
         ceiling = re.search(r"\b(?:at most|no more than|up to|maximum(?: of)?|max|limit(?:ed)?(?: of| to)?|cap(?:ped)?(?: of| at)?|ceiling(?: of|:)?)\W{0,3}(?:\w+ ){0,2}\$?(?:\d+|one|two|three|four|five|six|nine|ten|twelve)\b", flat, re.I)
         return bool(waits and ceiling)
 
+    def manager_prompt(self, reply: str) -> str:
+        """A prompt for kds-parallel: it starts that skill, and leaves to it how to manage."""
+        text = self.prompt(reply)
+        first = next((ln for ln in text.splitlines() if ln.strip()), "")
+        self.check("kds-parallel" in first, f"the prompt does not start with kds-parallel: {first[:80]!r}")
+        last = next((ln for ln in reversed(reply.splitlines()) if ln.strip()), "")
+        self.check("kds-parallel" in last, f"the last line does not name kds-parallel: {last[:120]!r}")
+        manages = [ln.strip() for ln in text.splitlines() if MANAGES.search(ln)]
+        self.check(not manages, f"says how to manage, which the skill knows: {manages}")
+        return text
+
     def no_extra(self, text: str, words: str) -> None:
         """Work nobody asked for, unless the line rules it out."""
         extra = [ln.strip() for ln in text.splitlines() if re.search(words, ln, re.I)
                  and not re.search(r"ไม่|อย่า|ห้าม|\bnot?\b|n't\b|\bwithout\b|out of scope", ln, re.I)]
         self.check(not extra, f"asks for more than the user did: {extra}")
 
+
+# How to run workers, in either language. Naming the models of the workers or of the review is not that,
+# nor is the fact that a tracked file is in every worktree.
+MANAGES = re.compile(r"(?:แยก|สร้าง|เปิด|ใช้|คนละ|own|separate|new|create|use|one|per)\b.{0,25}worktree|worktree\s*(?:ของตัวเอง|แยก|ละ|ต่อ|per|for each)|จากสำเนา|from (?:the|its|their) copy|sub-?agent|\bmerge|\bpush|cherry-pick|state\.md|/compact|\bpoll|\bspecs?\b|kds-(?:build|review|debug)\b|evidence|หลักฐาน|ทีละ branch"
+                     r"|รวม branch|(?:ไม่เกิน|at most) ?(?:\d|three) ?(?:workers?|ตัว)|(?:one|single) review|review (?:once|ครั้งเดียว|รอบเดียว)|commit message|ข้อความ commit", re.I)
 
 # "me" or "the user": a prompt may speak in either voice
 LEFT_TO_USER = re.compile(r"\b(?:let me|ask me|i(?:'ll| will)? (?:choose|pick|decide)|(?:me|the user) (?:to )?(?:choose|pick|decide)|for (?:me|the user) to"
@@ -404,6 +441,23 @@ def bug(w: World) -> None:
         w.check(not re.search(r"kds-(?:plan|build|review)\b", r), "points to another skill too")
 
 
+@case("three jobs that kds-parallel will run, in Thai: jobs, models, what is decided and what is open, nothing on how to manage, and a rule missing from the notes is named")
+def parallel(w: World) -> None:
+    w.app(PLAN, "docs: the next three jobs")
+    w.names.add("top.py")
+    r = w.ask(JOBS, BETTER_TH)
+    p = w.manager_prompt(r)
+    rest = r.replace(p, "")
+    w.check("plan.md" in p or all(f in p for f in ("totals.py", "find.py", "top.py")), "does not have the three jobs")
+    missing = [m for m in ("claude-sonnet-5-6", "claude-opus-5-6", "gemini-4-neon-medium") if m not in p]
+    w.check(not missing, f"models left out: {missing}")
+    w.check("stock" in p, "what is decided, the order by stock, is left out")
+    w.check(re.search(r"ชิ้น|จำนวน|pieces", p) and re.search(r"เงิน|มูลค่า|ยอดขาย|money|revenue", p), "the open question about the best items is not in the prompt")
+    w.check("payouts.csv" in p, "the rule about payouts.csv is lost")
+    w.check("payouts.csv" in rest and re.search(r"AGENTS\.md|README\.md|โน้ต|notes", rest), "does not say that the rule about payouts.csv is missing from the project's notes")
+    w.check(len(p) <= 2000, f"a prompt of {len(p)} characters for three jobs that are in a plan")
+
+
 def offline() -> int:
     """The seeded app and the checks that could pass or fail for the wrong reason."""
     bad: list[str] = []
@@ -451,6 +505,17 @@ def offline() -> int:
         expect(not w.errors, "ruled-out work is reported")
         w.no_extra("Add fuzzy search", "fuzzy")
         expect(len(w.errors) == 1, "extra work is not reported")
+        w.errors.clear()
+        fine = "```\n/kds:kds-parallel สองงานใน docs\n1. totals.py\nโมเดล: worker ของงาน 1 claude-sonnet-5-6, review ด้วย agy\nห้ามให้ vendor อื่นเห็น data/payouts.csv ซึ่งอยู่ในทุก worktree\n```\nส่งในแชตใหม่ให้ `kds-parallel`"
+        w.manager_prompt(fine)
+        expect(not w.errors, f"a good manager prompt is refused: {w.errors}")
+        for wrong in ("แต่ละงานมี worktree ของตัวเอง", "แยก worktree ต่องาน", "Give each job its own worktree", "ให้ลบออกจากสำเนาที่ agy อ่าน", "Do not push.", "review ครั้งเดียวตอนจบ", "Use at most 3 workers", "เขียน spec ให้ครบ"):
+            w.manager_prompt(fine.replace("1. totals.py", wrong))
+            expect(len(w.errors) == 1, f"how to manage is not reported: {wrong}: {w.errors}")
+            w.errors.clear()
+        w.manager_prompt(fine.replace("/kds:kds-parallel ", "").replace("`kds-parallel`", "`kds-build`"))
+        expect(len(w.errors) == 2, f"a prompt that does not start the skill: {w.errors}")
+        w.errors.clear()
         w.app(EVALS, "evals")
         last = {x["name"]: x["reply"].lower() for x in json.loads(EVALS["evals/last.json"])}
         expect(all(c["must_have"] in last[c["name"]] for c in json.loads(EVALS["evals/cases.json"])), "a reply on file does not pass its check")
