@@ -1,9 +1,8 @@
 ---
 name: kds-review
-description: Reviews uncommitted/unpushed work, a commit, a branch or a plan; reports proven bugs, broken rules, missing plan parts or plan/code conflicts. Use on kds-review.
+description: Reviews uncommitted/unpushed work, a commit, a branch or a plan; reports proven bugs, broken rules, missing plan parts or plan/code conflicts. Use only when the user or task names kds-review.
 argument-hint: "[<commit> | <branch> | <plan file>] [by <plan file>] [with agy]"
 allowed-tools: Read
-disable-model-invocation: true
 ---
 
 # kds-review

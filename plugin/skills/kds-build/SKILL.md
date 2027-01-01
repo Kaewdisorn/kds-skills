@@ -1,9 +1,8 @@
 ---
 name: kds-build
-description: Builds a small task, refactor or next slice of a plan until it works for real, then commits locally; stops before editing if it needs a plan. Use on kds-build.
+description: Builds a small task, refactor or next slice of a plan until it works for real, then commits locally; stops before editing if it needs a plan. Use only when the user or task names kds-build.
 argument-hint: "<a task> | <a card or slice>"
 allowed-tools: Read
-disable-model-invocation: true
 ---
 
 # kds-build
