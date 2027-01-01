@@ -1,9 +1,8 @@
 ---
 name: kds-debug
-description: Finds the cause of a bug or slow code from real runs, fixes it there and wherever it repeats, then commits locally; only explains when asked why. Use on kds-debug.
+description: Finds the cause of a bug or slow code from real runs, fixes it there and wherever it repeats, then commits locally; only explains when asked why. Use only when the user or task names kds-debug.
 argument-hint: "<what you ran, what came out, what should>"
 allowed-tools: Read
-disable-model-invocation: true
 ---
 
 # kds-debug

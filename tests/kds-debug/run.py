@@ -356,7 +356,8 @@ class World:
                "--allowedTools", "Bash", "PowerShell", "Read", "Edit", "Write", "Glob", "Grep", "--output-format", "json", "--verbose"]
         put(self.top / "snap.py", SNAP)
         hook = " ".join(f'"{Path(x).as_posix()}"' for x in (sys.executable, self.top / "snap.py", self.code, self.top / "steps.jsonl"))
-        cmd += ["--settings", json.dumps({"hooks": {e: [{"matcher": "*", "hooks": [{"type": "command", "command": hook}]}]
+        cmd += ["--settings", json.dumps({"claudeMdExcludes": ["**/.claude/CLAUDE.md"],  # the tester's own rules, such as a reply language
+                                          "hooks": {e: [{"matcher": "*", "hooks": [{"type": "command", "command": hook}]}]
                                                     for e in ("PostToolUse", "PostToolUseFailure")}})]
         before, first = self.mtimes(), self.hashes()
         r = subprocess.run(cmd, input=symptom if PLAIN else f"/kds:kds-debug {symptom}", cwd=self.code, capture_output=True, text=True,
