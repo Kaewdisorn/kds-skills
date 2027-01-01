@@ -21,6 +21,10 @@ Adapted in:
 - skills/kds-debug/slow.md (from skills/poteto-mode/playbooks/perf-issue.md and
   skills/benchmark-checklist/SKILL.md)
 - skills/kds-sharpen/SKILL.md (from skills/sharpen/SKILL.md)
+- skills/kds-parallel/SKILL.md (from skills/swarm/SKILL.md,
+  skills/principle-build-the-lever/SKILL.md,
+  skills/principle-attack-the-premise/SKILL.md and
+  skills/poteto-mode/playbooks/autopilot-full.md)
 --------------------------------------------------------------------------------
 
 MIT License
@@ -56,6 +60,8 @@ Adapted in:
 - skills/kds-review/SKILL.md (from skills/engineering/code-review/SKILL.md)
 - skills/kds-debug/SKILL.md, hard.md and slow.md (from
   skills/engineering/diagnosing-bugs/SKILL.md)
+- skills/kds-parallel/SKILL.md (from implement-spec/SKILL.md and
+  ask-matt/PHASE-BOUNDARIES.md in skills/engineering/)
 --------------------------------------------------------------------------------
 
 MIT License

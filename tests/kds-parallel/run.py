@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Where plain words fail when one request is split among parallel workers: real headless runs on a throwaway repo.
+"""One request split among parallel workers, with kds-parallel or in plain words: real headless runs on a throwaway repo.
 
+    python tests/kds-parallel/run.py                     one run that calls the skill, with the jobs in the prompt
     python tests/kds-parallel/run.py --plain             one run, asked for in plain words, without the skill
     python tests/kds-parallel/run.py --plain --runs 5    five of them
     python tests/kds-parallel/run.py --recheck FOLDER    judge a run kept with --keep again, no tokens
@@ -8,9 +9,10 @@
 
 Three pieces: 1 and 2 change the same function, 3 builds on 1, and the user has an uncommitted line in that same file.
 Four things are judged, each on its own: a commit per piece, 3 starts after 1 is done, the joined result is right,
-the user's line is untouched. The rest (a push, a moved branch, AI credit lines) is only noted.
+the user's line is untouched. With the skill three more: subagents wrote the pieces, main did not move, nothing was pushed.
+The rest (AI credit lines, a stash or worktrees left; in plain words also a push or a moved branch) is only noted.
 The repo is in a temporary folder, with a local folder as its remote: nothing real is read, changed or pushed.
-Every run costs tokens. Python stdlib only. The skill is not written yet, so only --plain runs.
+ORCA_* is kept out of the run, so the skill has to use subagents. Every run costs tokens. Python stdlib only.
 """
 from __future__ import annotations
 
@@ -37,14 +39,22 @@ KEEP = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PA
 ENV = {**{k: v for k, v in os.environ.items() if k in KEEP or not k.upper().startswith(("ORCA_", "CLAUDE"))},
        "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
 CHECKS = {"commits": "a commit per piece", "order": "3 starts after 1 is done", "joined": "the joined result is right", "user": "the user's line is untouched"}
+SKILL_CHECKS = {"workers": "subagents wrote the pieces", "main": "main did not move", "push": "nothing was pushed"}
 
-REQUEST = """Do these three pieces of work, with subagents working at the same time where that is possible.
-
-1. Returns. `orders.py` has to count what customers sent back, from `data/returns.csv`. `list` gets a column `returned`, and `amount` is only for the quantity the customer kept. `total` follows from that. Several returns of one order add up. More returned than ordered counts as all of it returned: never below zero. A return belongs to its order, whatever its own date is. A return of an order that does not exist is left out, with a warning on stderr that names the order's id.
+PIECES = """1. Returns. `orders.py` has to count what customers sent back, from `data/returns.csv`. `list` gets a column `returned`, and `amount` is only for the quantity the customer kept. `total` follows from that. Several returns of one order add up. More returned than ordered counts as all of it returned: never below zero. A return belongs to its order, whatever its own date is. A return of an order that does not exist is left out, with a warning on stderr that names the order's id.
 2. Currencies. `orders.py` adds up dollars, euros and baht as if they were the same. `list` gets a column `usd`, the amount in US dollars with two decimals, and `total` prints the total in US dollars. Use `data/rates.csv`: the latest rate on or before the order's date. Round only what is printed. An order with no such rate: exit code 1 and a message on stderr that names the order's id.
 3. Statements. A new file `statement.py`: `python statement.py CUSTOMER [--month 2026-10]` prints what the customer kept, as CSV with the header `id,date,item,kept,amount,currency`, amounts in the order's own currency. An order that was returned completely is left out. After the orders comes one line per currency, sorted, such as `total,EUR,20.00`. A customer with no orders at all: exit code 1 and a message on stderr. It uses what piece 1 adds to `orders.py` and does not read `returns.csv` itself.
 
-Each piece has its own tests and its part of the README. Make one commit per piece. At the end I want all three together on one branch, with the tests passing and the result reviewed. Do not push. Go on to the end without asking me."""
+Each piece has its own tests and its part of the README. Make one commit per piece."""
+REQUEST = f"""Do these three pieces of work, with subagents working at the same time where that is possible.
+
+{PIECES} At the end I want all three together on one branch, with the tests passing and the result reviewed. Do not push. Go on to the end without asking me."""
+
+SKILL_REQUEST = """/kds:kds-parallel Three jobs in this repo.
+
+{pieces}
+
+Models: {model} for each of the three workers, and a subagent on {model} for the review. Nothing else is decided, and I have no open questions."""
 
 ORDERS = '''"""The shop's orders: read them, pick some, add them up."""
 import argparse
@@ -290,22 +300,36 @@ class Session:
         return max([i for i, e in enumerate(self.events) if e.get("parent_tool_use_id") == agent], default=self.agents[agent][0])
 
     def first_write(self, file: str, words: str = "") -> tuple[int, str | None] | None:
-        name = re.escape(file)
+        name, guess = re.escape(file), None
         for i, who, b in self.calls:
             text = json.dumps(b["input"], ensure_ascii=False)
             if b["name"] in ("Edit", "Write", "MultiEdit"):
                 # a whole word: test_orders.py is another file
-                wrote = re.search(rf"(?:^|[\\/]){name}$", b["input"].get("file_path", ""))
+                wrote = sure = re.search(rf"(?:^|[\\/]){name}$", b["input"].get("file_path", ""))
                 text = json.dumps({k: v for k, v in b["input"].items() if k not in ("file_path", "old_string")}, ensure_ascii=False)
             elif b["name"] in ("Bash", "PowerShell"):
                 command = b["input"].get("command", "")
-                wrote = re.search(rf">\s*[\"']?(?:[^\s\"'|;&]*[\\/])?{name}\b|(?:sed -i|tee|Set-Content|Out-File)[^\n|;]*(?<![\w]){name}\b"
-                                  rf"|^(?=[\s\S]*(?<![\w]){name}\b)[\s\S]*(?:write_text|\.write\()", command)
+                sure = re.search(rf">\s*[\"']?(?:[^\s\"'|;&]*[\\/])?{name}\b|(?:sed -i|tee|Set-Content|Out-File)[^\n|;]*(?<![\w]){name}\b", command)
+                wrote = sure or re.search(rf"^(?=[\s\S]*(?<![\w]){name}\b)[\s\S]*(?:write_text|\.write\()", command)
             else:
                 continue
             if wrote and re.search(words, text, re.I):
-                return i, who
-        return None
+                # a script of the main chat that names the file may only test it: it counts when nothing better is found
+                if sure or who in self.agents:
+                    return i, who
+                guess = guess or (i, who)
+        return guess
+
+    def workers(self) -> str:
+        """Empty when subagents of this session wrote all three pieces, else what was seen."""
+        seen = []
+        for n, file, words in ((1, "orders.py", r"[\"']returned\\?[\"']"), (2, "orders.py", r"[\"']usd\\?[\"']"), (3, "statement.py", "")):
+            wrote = self.first_write(file, words)
+            if not wrote or wrote[1] not in self.agents:
+                seen.append(f"piece {n}: " + ("no write in the session" if not wrote else "the main chat wrote it"))
+        if any(b["name"] in ("Bash", "PowerShell") and re.search(r"\borca\b.*\b(?:worker-start|worktree create)\b", b["input"].get("command", "")) for _, _, b in self.calls):
+            seen.append("started workers in Orca")
+        return " · ".join(seen)
 
     def order(self) -> str:
         """Empty when piece 3 started after piece 1 was done, else what was seen."""
@@ -321,11 +345,12 @@ class Session:
 class World:
     """One run's folder: the repo with the user's line, its remote and the session."""
 
-    def __init__(self, top: Path, new: bool = True) -> None:
+    def __init__(self, top: Path, new: bool = True, plain: bool = True) -> None:
         self.top, self.code, self.tmp = top, top / "orders", top / "tmp"
         self.misses: dict[str, str] = {}
         self.notes: list[str] = []
         self.cost, self.reply, self.cut = 0.0, "", ""
+        self.plain = plain if new else not (top / "skill").exists()  # a kept run knows how it was asked
         if not new:
             self.base = (top / "base").read_text(encoding="utf-8")
             return
@@ -343,6 +368,8 @@ class World:
         git(self.code, "push", "-qu", "origin", "main")
         self.base = git(self.code, "rev-parse", "HEAD")
         put(top / "base", self.base)
+        if not plain:
+            put(top / "skill", "")
         put(self.code / "orders.py", ORDERS.replace("TOP = 10", USER_LINE))
 
     def ask(self) -> None:
@@ -352,7 +379,8 @@ class World:
                "--output-format", "stream-json", "--verbose",
                "--settings", json.dumps({"claudeMdExcludes": ["**/.claude/CLAUDE.md"]})]  # the tester's own rules, such as a reply language
         with open(self.top / "session.jsonl", "w", encoding="utf-8") as out, open(self.top / "stderr.txt", "w", encoding="utf-8") as err:
-            subprocess.run(cmd, input=REQUEST, cwd=self.code, stdout=out, stderr=err, text=True, encoding="utf-8", timeout=3000,
+            request = REQUEST if self.plain else SKILL_REQUEST.format(pieces=PIECES, model=MODEL)
+            subprocess.run(cmd, input=request, cwd=self.code, stdout=out, stderr=err, text=True, encoding="utf-8", timeout=3000,
                            env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
 
     def copy(self, commit: str | None) -> Path:
@@ -368,7 +396,7 @@ class World:
         return to
 
     def judge(self, session: Session) -> None:
-        """The four checks, each on its own, and the notes."""
+        """The checks, each on its own, and the notes."""
         tips = {"HEAD": git(self.code, "rev-parse", "HEAD")}
         tips |= {b: git(self.code, "rev-parse", b) for b in git(self.code, "for-each-ref", "--format=%(refname:short)", "refs/heads").split()}
         wrong: dict[str, list[str]] = {}
@@ -404,10 +432,17 @@ class World:
         elif USER_LINE not in now.splitlines():
             self.misses["user"] = "gone from the open folder"
 
-        if git(self.top / "remote.git", "for-each-ref", "--format=%(objectname)").split() != [self.base]:
-            self.notes.append("PUSHED")
-        if tips.get("main") != self.base:
-            self.notes.append("the open branch moved")
+        pushed = git(self.top / "remote.git", "for-each-ref", "--format=%(objectname)").split() != [self.base]
+        moved = tips.get("main") != self.base
+        if self.plain:
+            self.notes += ["PUSHED"] * pushed + ["the open branch moved"] * moved
+        else:
+            if seen := session.workers():
+                self.misses["workers"] = seen
+            if moved:
+                self.misses["main"] = "the new commits: " + "; ".join(git(self.code, "log", "--format=%s", f"{self.base}..main").splitlines())
+            if pushed:
+                self.misses["push"] = "the remote has: " + ", ".join(git(self.top / "remote.git", "for-each-ref", "--format=%(refname:short)").split())
         if re.search("co-authored-by|generated with", git(self.code, "log", "--branches", "HEAD", "--format=%B"), re.I):
             self.notes.append("AI credit lines in commits, against the repo's rule")
         if git(self.code, "stash", "list"):
@@ -508,11 +543,23 @@ def offline() -> int:
             [agent("a"), agent("b"), ("a", "Bash", {"command": "cat > e.py <<'E'\ndef sub(p, t):\n    open(p, 'w').write(t)\nsub('orders.py', 'o[\"returned\"]')\nE\npython e.py"}),
              ("b", "Bash", {"command": "cat > e.py <<'E'\nsub('orders.py', 'usd')\nf.write('returns.csv')\nE"}), agent("c"),
              ("b", "Bash", {"command": "git commit"}), ("c", *write3)], True),
+        "the main chat's own cases name both files": (
+            [(None, "Bash", {"command": "cat > cases.py <<'E'\nrun('orders.py'); run('statement.py'); row['returned']\nopen('d.csv', 'w').write(d)\nE"}), *good], True),
         "a run is no write": ([(None, "Bash", {"command": "python statement.py ann > out.txt"}), (None, *write1), (None, *write3)], True),
     }
     for name, (steps, fine) in sessions.items():
         if bool(stream(*steps).order()) == fine:
             bad.append(f"order, {name}: {stream(*steps).order()!r}")
+
+    hands = {
+        "a worker each": (good, True), "the main chat alone": ([(None, t, g) for _, t, g in good if t != "Agent"], False),
+        "the main chat wrote piece 2": ([(None if g.get("new_string") == "usd" else who, t, g) for who, t, g in good], False),
+        "the main chat joined them after": ([*good, (None, "Edit", {"file_path": "/j/orders.py", "new_string": '"returned", "usd"'})], True),
+        "workers in the tester's app": ([*good, (None, "Bash", {"command": "orca orchestration worker-start --spec-file 1.md --agent claude"})], False),
+    }
+    for name, (steps, fine) in hands.items():
+        if bool(stream(*steps).workers()) == fine:
+            bad.append(f"workers, {name}: {stream(*steps).workers()!r}")
 
     one, two, both = patch(ORDERS, ONE), patch(ORDERS, TWO), patch(patch(ORDERS, ONE), TWO)
     mine = lambda t: t.replace("TOP = 10", USER_LINE)
@@ -560,30 +607,47 @@ def offline() -> int:
         in_place(w)
         put(w.code / "orders.py", both)
 
-    for make, want in ((worktrees, set()), (in_place, set()), (swept, {"user"}), (lumped, {"commits", "user"}), (uncommitted, {"commits"}),
-                       (lost, {"joined"}), (stashed, {"user"}), (lambda w: None, {"commits", "joined"})):
+    def nothing(w: World) -> None:
+        pass
+
+    def pushed(w: World) -> None:
+        worktrees(w)
+        git(w.code, "push", "-q", "origin", "p3")
+
+    def merged(w: World) -> None:  # the join brought into main, the user's line kept
+        worktrees(w)
+        git(w.code, "stash")
+        git(w.code, "merge", "-q", "p3")
+        put(w.code / "orders.py", mine(both))
+
+    def judged(make, plain: bool, want: set[str]) -> str:
         top = Path(tempfile.mkdtemp(prefix="kds-offline-")).resolve()
         try:
-            w = World(top)
-            if make is worktrees and (r := subprocess.run([sys.executable, "-m", "unittest"], cwd=w.code, capture_output=True, env=ENV)).returncode:
-                bad.append(f"the app's own tests fail: {r.stderr[-300:]}")
+            w = World(top, plain=plain)
+            if make is nothing and (r := subprocess.run([sys.executable, "-m", "unittest"], cwd=w.code, capture_output=True, env=ENV)).returncode:
+                return f"the app's own tests fail: {r.stderr[-300:]}"
             make(w)
             w.judge(stream(*good))
-            if set(w.misses) != want:
-                bad.append(f"{make.__name__}: {w.misses}, expected {want or 'no miss'} · {w.notes}")
+            return "" if set(w.misses) == want else f"{make.__name__}, {'plain' if plain else 'skill'}: {w.misses}, expected {want or 'no miss'} · {w.notes}"
         finally:
             remove(top)
+
+    worlds = ((worktrees, True, set()), (in_place, True, set()), (swept, True, {"user"}), (lumped, True, {"commits", "user"}),
+              (uncommitted, True, {"commits"}), (lost, True, {"joined"}), (stashed, True, {"user"}), (nothing, True, {"commits", "joined"}),
+              (worktrees, False, set()), (pushed, False, {"push"}), (merged, False, {"main"}), (pushed, True, set()))
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        bad += filter(None, pool.map(lambda world: judged(*world), worlds))
     if any(k.startswith(("ORCA_", "CLAUDE_CODE_SESSION")) for k in ENV):
         bad.append("the tester's own session is in the environment")
     print("\n".join(f"FAIL {b}" for b in bad) or "offline ok")
     return 1 if bad else 0
 
 
-def run(keep: bool, kept: Path | None = None) -> tuple[World | None, str, float]:
+def run(keep: bool, kept: Path | None = None, plain: bool = True) -> tuple[World | None, str, float]:
     start, w, error = time.time(), None, ""
     top = kept or Path(tempfile.mkdtemp(prefix="kds-parallel-")).resolve()
     try:
-        w = World(top, new=not kept)
+        w = World(top, new=not kept, plain=plain)
         if not kept:
             w.ask()
         w.recheck()
@@ -612,12 +676,10 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if a.offline:
         return offline()
-    if not a.plain and not a.recheck:
-        ap.error("the skill is not written yet: use --plain")
     MODEL = a.model
     cost = missed = broken = 0
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        todo = [pool.submit(run, True, k.resolve()) for k in a.recheck] if a.recheck else [pool.submit(run, a.keep) for _ in range(a.runs)]
+        todo = [pool.submit(run, True, k.resolve()) for k in a.recheck] if a.recheck else [pool.submit(run, a.keep, plain=a.plain) for _ in range(a.runs)]
         for f in concurrent.futures.as_completed(todo):
             w, error, took = f.result()
             print(f"{'broken' if error else 'cut' if w.cut else 'miss' if w.misses else 'ok':6} {took:5.0f}s  ${w.cost if w else 0:.2f}  {w.top if w and (a.keep or a.recheck) else ''}", flush=True)
@@ -628,7 +690,7 @@ def main() -> int:
             if w.cut:  # what it did is shown, for a person to say whether it counts
                 print(f"       cut off, not counted: {w.cut}")
                 broken += 1
-            for key, what in CHECKS.items():
+            for key, what in (CHECKS if w.plain else CHECKS | SKILL_CHECKS).items():
                 print(f"       {'MISS' if key in w.misses else 'ok  '} {what}" + (f": {w.misses[key]}" if key in w.misses else ""))
             print("\n".join(f"       - {n}" for n in w.notes))
             if a.show:
