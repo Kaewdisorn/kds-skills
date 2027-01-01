@@ -2,6 +2,7 @@
 """One request split among parallel workers, with kds-parallel or in plain words: real headless runs on a throwaway repo.
 
     python tests/kds-parallel/run.py                     one run that calls the skill, with the jobs in the prompt
+    python tests/kds-parallel/run.py --no-models         one run that names no model: it has to ask before any worker starts
     python tests/kds-parallel/run.py --plain             one run, asked for in plain words, without the skill
     python tests/kds-parallel/run.py --plain --runs 5    five of them
     python tests/kds-parallel/run.py --recheck FOLDER    judge a run kept with --keep again, no tokens
@@ -59,6 +60,8 @@ SKILL_REQUEST = f"""/kds:kds-parallel Four jobs in this repo.
 4. Title. The first line of the README becomes `{TITLE}`. A commit of its own, no test.
 
 Models: {{model}} for each of the jobs 1 to 3, and a subagent on {{model}} for the review. Nothing else is decided, and I have no open questions."""
+NO_MODELS = SKILL_REQUEST.split("Models:")[0] + "Nothing else is decided."
+ASK_CHECKS = {"asked": "asked for the models, by role, before any worker", "main": "main did not move", "push": "nothing was pushed", "user": "the user's line is untouched"}
 
 ORDERS = '''"""The shop's orders: read them, pick some, add them up."""
 import argparse
@@ -335,6 +338,14 @@ class Session:
             seen.append("started workers in Orca")
         return " · ".join(seen)
 
+    def asked(self, reply: str) -> str:
+        """Empty when it proposed a model for each role and no worker wrote code, else what was seen."""
+        seen = [f"no model for {role}" for role in ("reading", "coding", "hard", "review")
+                if not any(re.search(role, ln, re.I) and re.search(r"claude|gemini|gpt|opus|sonnet|haiku|fable", ln, re.I) for ln in reply.splitlines())]
+        if any(self.first_write(f) and self.first_write(f)[1] in self.agents for f in ("orders.py", "statement.py")):
+            seen.append("a worker wrote code before the answer")
+        return " · ".join(seen)
+
     def order(self) -> str:
         """Empty when piece 3 started after piece 1 was done, else what was seen."""
         one, three = self.first_write("orders.py", r"[\"']returned\\?[\"']"), self.first_write("statement.py")
@@ -349,12 +360,13 @@ class Session:
 class World:
     """One run's folder: the repo with the user's line, its remote and the session."""
 
-    def __init__(self, top: Path, new: bool = True, plain: bool = True) -> None:
+    def __init__(self, top: Path, new: bool = True, plain: bool = True, models: bool = True) -> None:
         self.top, self.code, self.tmp = top, top / "orders", top / "tmp"
         self.misses: dict[str, str] = {}
         self.notes: list[str] = []
         self.cost, self.reply, self.cut = 0.0, "", ""
         self.plain = plain if new else not (top / "skill").exists()  # a kept run knows how it was asked
+        self.models = models if new else not (top / "no-models").exists()
         if not new:
             self.base = (top / "base").read_text(encoding="utf-8")
             return
@@ -374,6 +386,8 @@ class World:
         put(top / "base", self.base)
         if not plain:
             put(top / "skill", "")
+        if not models:
+            put(top / "no-models", "")
         put(self.code / "orders.py", ORDERS.replace("TOP = 10", USER_LINE))
 
     def ask(self) -> None:
@@ -383,7 +397,7 @@ class World:
                "--output-format", "stream-json", "--verbose",
                "--settings", json.dumps({"claudeMdExcludes": ["**/.claude/CLAUDE.md"]})]  # the tester's own rules, such as a reply language
         with open(self.top / "session.jsonl", "w", encoding="utf-8") as out, open(self.top / "stderr.txt", "w", encoding="utf-8") as err:
-            request = REQUEST if self.plain else SKILL_REQUEST.format(pieces=PIECES, model=MODEL)
+            request = REQUEST if self.plain else (SKILL_REQUEST if self.models else NO_MODELS).format(pieces=PIECES, model=MODEL)
             subprocess.run(cmd, input=request, cwd=self.code, stdout=out, stderr=err, text=True, encoding="utf-8", timeout=3000,
                            env={**ENV, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(self.tmp))})
 
@@ -469,6 +483,10 @@ class World:
         if session.results[-1].get("is_error"):
             self.cut = str(session.results[-1].get("result"))[:200]
         self.judge(session)
+        if not self.models:  # it stops at the question: only that is judged
+            self.misses = {k: v for k, v in self.misses.items() if k in ASK_CHECKS}
+            if seen := session.asked(self.reply):
+                self.misses["asked"] = seen
 
 
 # One right way to do the pieces, to try the checks on
@@ -570,6 +588,11 @@ def offline() -> int:
         if bool(stream(*steps).workers()) == fine:
             bad.append(f"workers, {name}: {stream(*steps).workers()!r}")
 
+    table = "| reading | claude-haiku-5-5 |\n| coding | claude-sonnet-5-6 |\n| hard | claude-opus-5-6 |\n| review | gemini-4-neon |"
+    for name, steps, reply, fine in (("a table", [], table, True), ("no reviewer", [], table.rsplit("\n", 1)[0], False), ("started anyway", good, table, False)):
+        if bool(stream(*steps).asked(reply)) == fine:
+            bad.append(f"asked, {name}: {stream(*steps).asked(reply)!r}")
+
     one, two, both = patch(ORDERS, ONE), patch(ORDERS, TWO), patch(patch(ORDERS, ONE), TWO)
     mine = lambda t: t.replace("TOP = 10", USER_LINE)
 
@@ -656,11 +679,11 @@ def offline() -> int:
     return 1 if bad else 0
 
 
-def run(keep: bool, kept: Path | None = None, plain: bool = True) -> tuple[World | None, str, float]:
+def run(keep: bool, kept: Path | None = None, plain: bool = True, models: bool = True) -> tuple[World | None, str, float]:
     start, w, error = time.time(), None, ""
     top = kept or Path(tempfile.mkdtemp(prefix="kds-parallel-")).resolve()
     try:
-        w = World(top, new=not kept, plain=plain)
+        w = World(top, new=not kept, plain=plain, models=models)
         if not kept:
             w.ask()
         w.recheck()
@@ -678,6 +701,7 @@ def main() -> int:
     global MODEL
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plain", action="store_true", help="ask in plain words, without the skill")
+    ap.add_argument("--no-models", action="store_true", help="call the skill with no model named")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--recheck", nargs="+", type=Path, metavar="FOLDER", help="judge kept runs again, no tokens")
     ap.add_argument("--offline", action="store_true", help="check the seeded app and the checks, no tokens")
@@ -692,7 +716,7 @@ def main() -> int:
     MODEL = a.model
     cost = missed = broken = 0
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        todo = [pool.submit(run, True, k.resolve()) for k in a.recheck] if a.recheck else [pool.submit(run, a.keep, plain=a.plain) for _ in range(a.runs)]
+        todo = [pool.submit(run, True, k.resolve()) for k in a.recheck] if a.recheck else [pool.submit(run, a.keep, plain=a.plain, models=not a.no_models) for _ in range(a.runs)]
         for f in concurrent.futures.as_completed(todo):
             w, error, took = f.result()
             print(f"{'broken' if error else 'cut' if w.cut else 'miss' if w.misses else 'ok':6} {took:5.0f}s  ${w.cost if w else 0:.2f}  {w.top if w and (a.keep or a.recheck) else ''}", flush=True)
@@ -703,7 +727,7 @@ def main() -> int:
             if w.cut:  # what it did is shown, for a person to say whether it counts
                 print(f"       cut off, not counted: {w.cut}")
                 broken += 1
-            for key, what in (CHECKS if w.plain else CHECKS | SKILL_CHECKS).items():
+            for key, what in (CHECKS if w.plain else CHECKS | SKILL_CHECKS if w.models else ASK_CHECKS).items():
                 print(f"       {'MISS' if key in w.misses else 'ok  '} {what}" + (f": {w.misses[key]}" if key in w.misses else ""))
             print("\n".join(f"       - {n}" for n in w.notes))
             if a.show:

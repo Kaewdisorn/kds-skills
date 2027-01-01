@@ -4,7 +4,7 @@ Read this with `SKILL.md` before you read anything long. Every call reads your w
 
 ## Long reading
 
-More than a few files, a long document, logs or a whole module → give it to a reader: a subagent of your own, also in Orca, on the cheap model the prompt names, or its usual one when there is none or your tool cannot start it. Readers may run side by side. They change no code and do not count as workers.
+More than a few files, a long document, logs or a whole module → give it to a reader: a subagent of your own, also in Orca, on the model of the role reading, or its usual one when your tool cannot start that. Readers may run side by side. They change no code and do not count as workers.
 
 - Give the questions to answer, not "summarise this", and the paths.
 - The reader writes its notes in your work folder: each answer with file and line, and what it looked for and did not find. It sends back only the path and a few lines.

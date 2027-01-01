@@ -20,7 +20,7 @@ Read [context.md](context.md) now: it keeps your context small.
 
 1. Read the repo's rules, project notes and code involved. The branch is past the prompt's commit → say what changed. Uncommitted changes are the user's: leave them.
 2. Make your own work folder outside the repo for specs, cases, `state.md` and what today's code prints.
-3. Jobs with models are the user's OK, and go to workers. No model → do the job yourself if its spec would cost more than the work, else show one table and wait: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. A model will not start → ask, never swap.
+3. Models go by role: reading, coding, hard, review. Jobs with a model or a role are the user's OK, and go to workers. Neither → a few lines whose spec would cost more than the work are yours, any other gets a role. A role has no model → read [roles.md](roles.md). A model will not start → ask, never swap.
 4. Ask all questions in one message, each with your advice and the project document and section behind it, or "none". Start what does not wait on them.
 
 ## 2. Specs
@@ -42,7 +42,7 @@ After the start, check each model, effort and start commit, write `state.md` (re
 A report is not evidence. Read the diff, run your cases, and undo each new condition in a copy to see a test fail. A skipped test did not run. A small fix gets the checks it touches.
 
 - Faults → a new worker in the same worktree, with the spec, last report and fix list. The same worker only for a small fix right after its report, or work hard to move.
-- Failed twice on one problem → test what both tries assumed, then a new worker on the expensive model; tell the user. Fails too → stop that job and ask; others go on.
+- Failed twice on one problem → test what both tries assumed, then a new worker on the model for hard work; tell the user. Fails too → stop that job and ask; others go on.
 - Before a job's third round, tell the user what is left and why.
 
 ## 4. Join and review
