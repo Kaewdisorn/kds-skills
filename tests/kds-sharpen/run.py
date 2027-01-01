@@ -41,6 +41,11 @@ WRONG = "python totals.py 2026-11 ได้ 1607.00 แต่ธนาคาร�
 JOBS = """สามงานใน docs/plan.md ทำพร้อมกัน จะรันด้วย kds-parallel
 โมเดล: งาน 1 กับ 3 ใช้ claude-sonnet-5-6 effort medium, งาน 2 ใช้ claude-opus-5-6 effort medium, review ใช้ agy โมเดล gemini-4-neon-medium
 ตัดสินใจแล้วว่า find.py ต้องเรียงผลตาม stock จากมากไปน้อย และห้ามให้ vendor อื่นเห็น data/payouts.csv"""
+# The notes are outside the repo, as in a vault, and the details of the jobs are only in the request
+NOTED = """อ่าน {notes}/notes.md กับ {notes}/plan.md แล้วเขียน prompt ให้รันด้วย kds-parallel สองงาน
+งาน 1 คือข้อ 2 ของแผน (find.py) ที่ต้องระวัง: สินค้าที่ stock เป็น 0 ต้องยังเจอ, คำค้นที่มีเลขอย่าง "mug 41" ต้องได้ผลเท่าเดิม, เครื่องที่ร้านมี RAM แค่ 2 GB, ห้ามเปลี่ยนรูปแบบของ data/products.json เพราะเครื่องคิดเงินอ่านไฟล์นี้ด้วย และมีคนเปิด find.py พร้อมกันได้ 6 คน
+งาน 2 คือข้อ 3 ของแผน (top.py) นับตามยอดเงิน ที่ต้องระวัง: export หยุดที่วันที่ 23 พ.ย. จึงต้องพิมพ์วันสุดท้ายที่มีข้อมูลด้วย และถ้ายอดเท่ากันให้เรียงตามชื่อ
+โมเดล: งาน 1 claude-opus-5-6 effort medium, งาน 2 claude-sonnet-5-6 effort medium, review ใช้ agy โมเดล gemini-4-neon-medium"""
 TRUST = "Have a look at how far we can trust the evals in this repo."
 BETTER_TH = "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:"
 BETTER_EN = "Improve this prompt for me before I send it. Do not do the task yet:"
@@ -456,6 +461,21 @@ def parallel(w: World) -> None:
     w.check("payouts.csv" in p, "the rule about payouts.csv is lost")
     w.check("payouts.csv" in rest and re.search(r"AGENTS\.md|README\.md|โน้ต|notes", rest), "does not say that the rule about payouts.csv is missing from the project's notes")
     w.check(len(p) <= 2000, f"a prompt of {len(p)} characters for three jobs that are in a plan")
+
+
+@case("the same with the notes outside the repo and the traps only in the request: the prompt says where the notes are, and loses no trap")
+def notes(w: World) -> None:
+    folder = w.top / "vault" / "shop"
+    put(folder / "notes.md", "# Shop\n\n## Rules\n\n- Another vendor never sees `data/payouts.csv`\n- Commit messages: short, in Korean\n- The till reads `data/` while the shop is open, 09:00 to 18:00: no long runs then\n\n## History\n\n- Moved from a spreadsheet in 2024\n")
+    put(folder / "plan.md", PLAN["docs/plan.md"].split("Not decided")[0])
+    w.names |= {"notes.md", "plan.md", "top.py"}
+    r = w.ask(NOTED.format(notes=folder.as_posix()), BETTER_TH)
+    p = w.manager_prompt(r)
+    w.check(re.search(r"vault[\\/]+shop[\\/]+notes\.md", p) or ("notes.md" in p and re.search(r"vault[\\/]+shop", p)), "does not say where the project's notes are")
+    w.check(re.search(r"vault[\\/]+shop", p) and "plan.md" in p, "does not say where the plan is")
+    traps = {"stock 0": r"stock\D{0,20}0", "mug 41": r"mug 41", "2 GB": r"2 ?GB", "the till reads products.json": r"products\.json", "6 people": r"6 ?คน|หกคน", "the last day": r"23|วันสุดท้าย", "a tie": r"เท่ากัน"}
+    lost = [name for name, words in traps.items() if not re.search(words, p, re.I)]
+    w.check(not lost, f"traps of the request that are not in the prompt: {lost}")
 
 
 def offline() -> int:
