@@ -17,7 +17,8 @@ In the language of the request. Leave out a part that is empty:
 2. **Jobs**, numbered. Each has its result, the check that shows it, and what step 3 found for this job only. A plan has the job → name the file and the step, and add only what it lacks. A job that needs another one says so.
 3. **Models**: one for each job and one for the review, with the effort, by their real names.
    - The user named them → as they said.
-   - Not named → propose by the work: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. Use names found in the request, the notes or the tool's own list. None found → leave it out: the manager asks.
+   - Not named, and explaining the job costs more than doing it → write that the manager does it itself. A job with a model always goes to a worker.
+   - Else → propose by the work: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. Use names found in the request, the notes or the tool's own list. None found → leave it out: the manager asks.
 4. **Decided**: what the user or the plan has settled, and the rules that are not in the notes. Your own choices are not decisions.
 5. **Ask me first**: each open point, with what it changes and your advice, and which job waits on it. Do not settle it here.
 
