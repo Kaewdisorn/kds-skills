@@ -15,11 +15,16 @@ In the language of the request. Leave out a part that is empty:
 
 1. First line: this tool's command for the skill, with the jobs in a few words, such as `/kds:kds-parallel three jobs in docs/plan.md, from commit 1a2b3c4 on main`. The skill starts only when the prompt begins with it.
 2. **Read first**: the project's notes, the plan, and other code or data the jobs need, by their full path when outside the repo. Name the section or lines that matter, not the whole file, and say what may only be read. The manager is a new chat: it knows nothing you have read.
-3. **Jobs**, numbered. Each has its result, the check that shows it, and what step 3 found for this job only. A plan has the job → name the file and the step, and add only what it lacks. A job that needs another one says so.
-4. **Models**: one for each job and one for the review, with the effort, by their real names.
-   - The user named them → as they said.
-   - Not named, and explaining the job costs more than doing it → write that the manager does it itself. A job with a model always goes to a worker.
-   - Else → propose by the work: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. Use names found in the request, the notes or the tool's own list. None found → leave it out: the manager asks.
+3. **Jobs**, numbered. Each has its result, the check that shows it, and what step 3 found for this job only. A plan has the job → name the file and the step, and add only what it lacks. A job that needs another one says so. Each has its role, see **Models**.
+4. **Models**: a table of the four roles, each with a model and its effort, by their real names:
+   - **reading**: searching code, long documents and logs
+   - **coding**: features, tests, plain refactoring
+   - **hard**: tangled code, the cause of a bug, analysis, a job that failed twice
+   - **review**: the joined work, by another vendor's model
+
+   For each, the first that is there: what the user named, what the project's notes name, your proposal. Propose the cheapest that reads well, the normal one, the strongest, and the strongest general one of another vendor, only from the tools' own lists (`orca agent models`, `agy models`), written as the list has them, with an effort that is part of the name. No list → leave that model out: the manager asks.
+
+   A model the user gave one job stays with that job. Explaining a job costs more than doing it → no role: write that the manager does it itself.
 5. **Decided**: what the user or the plan has settled, and the rules that are not in the notes. Your own choices are not decisions.
 6. **Ask me first**: each open point, with what it changes and your advice, and which job waits on it. Do not settle it here.
 
@@ -28,5 +33,5 @@ Short comes from leaving out how to manage, never from dropping what is known ab
 ## After the block
 
 - **Not in the project's notes**: each such rule, with the file it should go in, so that the next prompt can leave it out. Do not write it there yourself.
-- **My proposals**: the models you picked, if any.
+- **My proposals**: each model you picked, and for which role. Do not wait for an answer: pasting the block is the OK.
 - Last line: paste the block as it is into a new chat, which starts `kds-parallel`.

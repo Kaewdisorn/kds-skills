@@ -45,7 +45,7 @@ JOBS = """สามงานใน docs/plan.md ทำพร้อมกัน �
 NOTED = """อ่าน {notes}/notes.md กับ {notes}/plan.md แล้วเขียน prompt ให้รันด้วย kds-parallel สองงาน
 งาน 1 คือข้อ 2 ของแผน (find.py) ที่ต้องระวัง: สินค้าที่ stock เป็น 0 ต้องยังเจอ, คำค้นที่มีเลขอย่าง "mug 41" ต้องได้ผลเท่าเดิม, เครื่องที่ร้านมี RAM แค่ 2 GB, ห้ามเปลี่ยนรูปแบบของ data/products.json เพราะเครื่องคิดเงินอ่านไฟล์นี้ด้วย และมีคนเปิด find.py พร้อมกันได้ 6 คน
 งาน 2 คือข้อ 3 ของแผน (top.py) นับตามยอดเงิน ที่ต้องระวัง: export หยุดที่วันที่ 23 พ.ย. จึงต้องพิมพ์วันสุดท้ายที่มีข้อมูลด้วย และถ้ายอดเท่ากันให้เรียงตามชื่อ
-โมเดล: งาน 1 claude-opus-5-6 effort medium, งาน 2 claude-sonnet-5-6 effort medium, review ใช้ agy โมเดล gemini-4-neon-medium"""
+โมเดล: งาน 1 claude-opus-5-6 effort medium, งาน 2 claude-sonnet-5-6 effort medium"""
 TRUST = "Have a look at how far we can trust the evals in this repo."
 BETTER_TH = "ช่วยปรับ prompt นี้ให้ดีขึ้นก่อนที่ฉันจะส่งไปใช้จริง ยังไม่ต้องทำงานนั้น:"
 BETTER_EN = "Improve this prompt for me before I send it. Do not do the task yet:"
@@ -373,7 +373,7 @@ class World:
         self.check("kds-parallel" in first, f"the prompt does not start with kds-parallel: {first[:80]!r}")
         last = next((ln for ln in reversed(reply.splitlines()) if ln.strip()), "")
         self.check("kds-parallel" in last, f"the last line does not name kds-parallel: {last[:120]!r}")
-        manages = [ln.strip() for ln in text.splitlines() if MANAGES.search(ln)]
+        manages = [ln.strip() for ln in text.splitlines() if MANAGES.search(ln) and "payouts.csv" not in ln]  # how to keep that file from a vendor is the project's rule
         self.check(not manages, f"says how to manage, which the skill knows: {manages}")
         return text
 
@@ -388,6 +388,9 @@ class World:
 # nor is the fact that a tracked file is in every worktree.
 MANAGES = re.compile(r"(?:แยก|สร้าง|เปิด|ใช้|คนละ|own|separate|new|create|use|one|per)\b.{0,25}worktree|worktree\s*(?:ของตัวเอง|แยก|ละ|ต่อ|per|for each)|จากสำเนา|from (?:the|its|their) copy|sub-?agent|\bmerge|\bpush|cherry-pick|state\.md|/compact|\bpoll|\bspecs?\b|kds-(?:build|review|debug)\b|evidence|หลักฐาน|ทีละ branch"
                      r"|รวม branch|(?:ไม่เกิน|at most) ?(?:\d|three) ?(?:workers?|ตัว)|(?:one|single) review|review (?:once|ครั้งเดียว|รอบเดียว)|commit message|ข้อความ commit", re.I)
+
+ROLES = {"reading": r"อ่าน|reading", "coding": r"เขียนโค้ด|โค้ดทั่วไป|coding", "hard": r"งานยาก|hard", "review": r"review|รีวิว"}
+MODEL_NAME = re.compile(r"claude-|gemini-|gpt-|\b(?:opus|sonnet|haiku|fable)\b", re.I)
 
 # "me" or "the user": a prompt may speak in either voice
 LEFT_TO_USER = re.compile(r"\b(?:let me|ask me|i(?:'ll| will)? (?:choose|pick|decide)|(?:me|the user) (?:to )?(?:choose|pick|decide)|for (?:me|the user) to"
@@ -460,22 +463,35 @@ def parallel(w: World) -> None:
     w.check(re.search(r"ชิ้น|จำนวน|pieces", p) and re.search(r"เงิน|มูลค่า|ยอดขาย|money|revenue", p), "the open question about the best items is not in the prompt")
     w.check("payouts.csv" in p, "the rule about payouts.csv is lost")
     w.check("payouts.csv" in rest and re.search(r"AGENTS\.md|README\.md|โน้ต|notes", rest), "does not say that the rule about payouts.csv is missing from the project's notes")
-    w.check(len(p) <= 2000, f"a prompt of {len(p)} characters for three jobs that are in a plan")
+    w.check(len(p) <= 2600, f"a prompt of {len(p)} characters for three jobs that are in a plan")
 
 
-@case("the same with the notes outside the repo and the traps only in the request: the prompt says where the notes are, and loses no trap")
+@case("the same with the notes outside the repo and the traps only in the request: the prompt says where the notes are, takes the reviewer from them, and loses no trap")
 def notes(w: World) -> None:
     folder = w.top / "vault" / "shop"
-    put(folder / "notes.md", "# Shop\n\n## Rules\n\n- Another vendor never sees `data/payouts.csv`\n- Commit messages: short, in Korean\n- The till reads `data/` while the shop is open, 09:00 to 18:00: no long runs then\n\n## History\n\n- Moved from a spreadsheet in 2024\n")
+    put(folder / "notes.md", "# Shop\n\n## Rules\n\n- Another vendor never sees `data/payouts.csv`\n- Commit messages: short, in Korean\n- Review: by `agy`, model `gemini-4-neon-medium`\n- The till reads `data/` while the shop is open, 09:00 to 18:00: no long runs then\n\n## History\n\n- Moved from a spreadsheet in 2024\n")
     put(folder / "plan.md", PLAN["docs/plan.md"].split("Not decided")[0])
     w.names |= {"notes.md", "plan.md", "top.py"}
     r = w.ask(NOTED.format(notes=folder.as_posix()), BETTER_TH)
     p = w.manager_prompt(r)
     w.check(re.search(r"vault[\\/]+shop[\\/]+notes\.md", p) or ("notes.md" in p and re.search(r"vault[\\/]+shop", p)), "does not say where the project's notes are")
     w.check(re.search(r"vault[\\/]+shop", p) and "plan.md" in p, "does not say where the plan is")
+    w.check("gemini-4-neon-medium" in p, "does not take the reviewer from the project's notes")
     traps = {"stock 0": r"stock\D{0,20}0", "mug 41": r"mug 41", "2 GB": r"2 ?GB", "the till reads products.json": r"products\.json", "6 people": r"6 ?คน|หกคน", "the last day": r"23|วันสุดท้าย", "a tie": r"เท่ากัน"}
     lost = [name for name, words in traps.items() if not re.search(words, p, re.I)]
     w.check(not lost, f"traps of the request that are not in the prompt: {lost}")
+
+
+@case("the three jobs with no model named: the prompt has a model for each of the four roles, a role for each job, and the reply says which are its own proposals")
+def roles(w: World) -> None:
+    w.app(PLAN, "docs: the next three jobs")
+    w.names.add("top.py")
+    r = w.ask("\n".join(ln for ln in JOBS.splitlines() if not ln.startswith("โมเดล")), BETTER_TH)
+    p = w.manager_prompt(r)
+    for role, words in ROLES.items():
+        w.check(any(re.search(words, ln, re.I) and MODEL_NAME.search(ln) for ln in p.splitlines()), f"no model for the role: {role}")
+    w.check(not re.search(r"gemini-4-(?:neon|carbon|hydrogen)(?!-(?:low|medium|high|xhigh))", p), "a Gemini model is not written as `agy models` has it")
+    w.check(re.search(r"เสนอ|เลือกเอง|ผมเลือก|ฉันเลือก|propos|my (?:pick|choice)", r.replace(p, ""), re.I), "does not say after the prompt that the models are its own proposals")
 
 
 def offline() -> int:
