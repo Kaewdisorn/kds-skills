@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # kds-parallel
 
-> Adapted from pstack and mattpocock/skills (MIT); paths and notices in `NOTICE`.
+> Adapted from pstack and mattpocock/skills (MIT); see `NOTICE`.
 
 Workers write, you check, the user decides. Answer in the user's language. No jobs in the prompt or a plan it names → ask.
 
@@ -16,14 +16,14 @@ Workers write, you check, the user decides. Answer in the user's language. No jo
 
 ## 1. Start
 
-1. Read the repo's rules, the project's notes and the code involved. The branch is past the prompt's commit → say what changed. Uncommitted changes are the user's: leave them.
+1. Read the repo's rules, project notes and the code involved. The branch is past the prompt's commit → say what changed. Uncommitted changes are the user's: leave them.
 2. Make your own work folder outside the repo for specs, cases, `state.md` and what today's code prints.
 3. Jobs with models are the user's OK, and go to workers. No model → do the job yourself if its spec would cost more than the work, else show one table and wait: cheap for long reading, normal for plain code, expensive for tangled work, another vendor's for the review. A model will not start → ask, never swap.
 4. Ask all questions in one message, each with your advice and the project document and section behind it, or "none". Start what does not wait on them.
 
 ## 2. Specs
 
-Each job gets a new worker, branch and worktree, at most 3 at a time. First set the files each owns and the joining order. One that builds on another starts from its checked commit.
+Each job gets a new worker, branch and worktree, at most 3 at a time. First set each one's files and the joining order. One that builds on another starts from its checked commit.
 
 Before any code, write expected results and your own cases, unseen by workers.
 
@@ -51,6 +51,6 @@ A report is not evidence. Read the diff, run your cases, and undo each new condi
 
 ## 5. Report
 
-Short: each job done or not, with measured numbers; what was simulated, what seen for real; findings and their outcome; what the reviewer did not see; what is untested; what the user must decide, advised as in step 1.
+Short: each job done or not, with measured numbers; what was simulated or seen for real; findings and their outcome; what the reviewer did not see; what is untested; what the user must decide, advised as in step 1.
 
-Then ask whether to merge, naming each branch, and to push. Do only what the answer covers, then delete only your own merged worktrees and branches.
+Then ask whether to merge the joined branch, naming its jobs, and to push. Do only what the answer covers, then delete only your own worktrees and branches whose work was merged.
