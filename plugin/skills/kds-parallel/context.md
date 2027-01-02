@@ -21,6 +21,6 @@ More than a few files, a long document, logs or a whole module → give it to a 
 
 ## `/compact`
 
-Only the user can run it. Suggest it when you end your turn to wait and a phase is over: after the workers have started, and while the last job is out, before you join. Never in the middle of a check, and do not stop the round for it.
+Only the user can run it. Give the line each time you end your turn to wait: after the workers have started, and after every job you have checked. The user is away → give it all the same, they may look in before the next report. Never in the middle of a check, and do not stop the round for it.
 
-Bring `state.md` up to date first: jobs, branches, commits, what is checked, what was decided, open questions, paths of specs, cases and notes, the next step. Then give the line to paste, such as `/compact next: join the branches and review. First read <work folder>/state.md`.
+Bring `round.md` up to date first: jobs, branches, commits, what is checked, what was decided, open questions, paths of specs, cases and notes, the next step. Then give the line to paste, such as `/compact next: join the branches and review. First read <work folder>/round.md`.

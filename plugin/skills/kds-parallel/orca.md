@@ -11,7 +11,7 @@ Read this with `SKILL.md`. How to start, message and end a worker is in Orca's o
 ## Checks and fixes
 
 - The guide reruns checks only for a gap or a contradiction. Here every report gets the whole of step 3 in `SKILL.md`.
-- The guide sends fixes to the worker that did the job. Here a round of fixes is an explicit fresh start: `worker-start --worktree <selector of that job's worktree>` with a new spec file, and no `--name` or `--base-branch`. The first worker must have ended its turn, so that two never write in one worktree. `send` is for the same-worker cases in step 3 and for answers.
+- The guide sends fixes to the worker that did the job. Here a round of fixes is an explicit fresh start: `worker-start --worktree <selector of that job's worktree>` with a new spec file, and no `--name` or `--base-branch`. The first worker must have ended its turn, so that two never write in one worktree. `send` is for the same-worker cases in `fixes.md` and for answers.
 - A worker that stands still at a usage limit is not a failed one: Orca goes on with it. Start no second worker for its job.
 
 ## Joining, review and the end
